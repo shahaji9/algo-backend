@@ -14,37 +14,42 @@ from s2trade.settings import redis_client
 # Callback function to handle incoming messages from the WebSocket.
 def onmessage(message):
     """
-    Callback function to handle incoming messages from the FyersDataSocket WebSocket.
+    Callback function to handle incoming messages from the WebSocket and update LTP in Redis and SQLite.
 
     Parameters:
         message (dict): The received message from the WebSocket.
     """
+    # Retrieve 'ltp' and 'symbol' from the message using .get(), which avoids key errors
+    ltp = message.get('ltp')
+    symbol = message.get('symbol')
 
-    # Ensure the 'ltp' and 'symbol' fields are in the message
-    if 'ltp' in message and 'symbol' in message:
-        ltp = message['ltp']
-        symbol = message['symbol']
+    # If either 'ltp' or 'symbol' is missing, skip processing and log the error
+    if not ltp or not symbol:
+        print(f"Invalid message: {message}. Both 'ltp' and 'symbol' are required.")
+        return
 
-        # Log the real-time LTP
-        print(f"Real-time LTP for {symbol}: {ltp}")
+    # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
+    redis_client.set(symbol, ltp)
 
-        # Update the LTP in Redis
-        redis_client.set(symbol, ltp)  # This will update the existing key or add a new one
+    # Step 2: Fetch the LTP from Redis to update SQLite
+    ltp_from_redis = redis_client.get(symbol)
 
-        # Update SQLite with the LTP value
+    if ltp_from_redis:
+        # Convert bytes to float (ensure data is in the correct format for SQLite)
+        ltp_from_redis = float(ltp_from_redis)
+
+        # Step 3: Update SQLite in an optimized way
         try:
-            # Get the Strategy object corresponding to the symbol
             strategy = Strategy.objects.get(symbol=symbol)
-            strategy.live_ltp = ltp  # Update the LTP field
-            strategy.save()  # Save the updated Strategy object to the database
+            # Use `save(update_fields=[...])` to only update the `live_ltp` field and avoid unnecessary writes
+            strategy.live_ltp = ltp_from_redis
+            strategy.save(update_fields=['live_ltp'])  # Minimize write time by updating only the relevant field
+            print(f"SQLite updated for {symbol} with LTP: {ltp_from_redis}")
         except Strategy.DoesNotExist:
-            # Handle case where the symbol does not exist in the database
-            print(f"Symbol {symbol} does not exist in the database. LTP not saved to SQLite.")
+            # If symbol not found in database, skip update
+            print(f"Symbol {symbol} not found in database. LTP not updated.")
     else:
-        # If 'ltp' or 'symbol' is missing, log the entire message
-        print(f"Invalid message received: {message}. Both 'ltp' and 'symbol' are required.")
-
-
+        print(f"LTP for {symbol} not found in Redis. Skipping SQLite update.")
 # Callback function to handle WebSocket errors.
 def onerror(message):
     print("Error:", message)
