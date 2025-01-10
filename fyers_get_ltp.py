@@ -50,6 +50,9 @@ def onmessage(message):
             print(f"Symbol {symbol} not found in database. LTP not updated.")
     else:
         print(f"LTP for {symbol} not found in Redis. Skipping SQLite update.")
+
+
+        
 # Callback function to handle WebSocket errors.
 def onerror(message):
     print("Error:", message)
