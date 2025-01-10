@@ -13,9 +13,6 @@ class StrategyAdmin(admin.ModelAdmin):
     # Add search functionality to search by symbol or signal
     search_fields = ('symbol', 'signal')
     
-    # Optionally, you can add editable fields in the list view for convenience
-    list_editable = ('buy', 'stop_loss', 'quantity', 'live_ltp', 'buy_status')
-
     # Enable the display of `get_stop_loss_trail` property as a calculated column
     readonly_fields = ('get_stop_loss_trail',)
 

@@ -8,6 +8,8 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 from s2trade.apps.accounts.models import BrokerAccount
+from s2trade.apps.strategy.models import Strategy
+from s2trade.settings import redis_client
 
 # Callback function to handle incoming messages from the WebSocket.
 def onmessage(message):
@@ -17,11 +19,31 @@ def onmessage(message):
     Parameters:
         message (dict): The received message from the WebSocket.
     """
-    # Check if 'ltp' (Last Traded Price) is in the message
-    if 'ltp' in message:
+
+    # Ensure the 'ltp' and 'symbol' fields are in the message
+    if 'ltp' in message and 'symbol' in message:
         ltp = message['ltp']
         symbol = message['symbol']
+
+        # Log the real-time LTP
         print(f"Real-time LTP for {symbol}: {ltp}")
+
+        # Update the LTP in Redis
+        redis_client.set(symbol, ltp)  # This will update the existing key or add a new one
+
+        # Update SQLite with the LTP value
+        try:
+            # Get the Strategy object corresponding to the symbol
+            strategy = Strategy.objects.get(symbol=symbol)
+            strategy.live_ltp = ltp  # Update the LTP field
+            strategy.save()  # Save the updated Strategy object to the database
+        except Strategy.DoesNotExist:
+            # Handle case where the symbol does not exist in the database
+            print(f"Symbol {symbol} does not exist in the database. LTP not saved to SQLite.")
+    else:
+        # If 'ltp' or 'symbol' is missing, log the entire message
+        print(f"Invalid message received: {message}. Both 'ltp' and 'symbol' are required.")
+
 
 # Callback function to handle WebSocket errors.
 def onerror(message):
@@ -36,9 +58,11 @@ def onopen():
     # Specify the data type and symbols you want to subscribe to
     data_type = "SymbolUpdate"
 
-    # Subscribe to the specified symbols and data type
-    symbols = ['NSE:BANKNIFTY25JAN48200PE', 'NSE:BANKNIFTY25JAN49000CE']
-    fyers.subscribe(symbols=symbols, data_type=data_type)
+    symbols = Strategy.objects.filter(is_active=True).values_list('symbol', flat=True)
+
+    symbols_list = list(symbols)
+
+    fyers.subscribe(symbols=symbols_list, data_type=data_type)
 
     # Keep the socket running to receive real-time data
     fyers.keep_running()

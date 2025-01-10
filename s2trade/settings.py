@@ -93,6 +93,9 @@ CELERY_BROKER_URL = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
 CELERY_RESULT_BACKEND = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
 
 
+# Initialize Redis connection
+redis_client = redis.Redis(host=REDIS_HOSTNAME, port=REDIS_PORT, db=0)
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators

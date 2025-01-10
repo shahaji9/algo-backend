@@ -5,7 +5,7 @@ class Strategy(models.Model):
         ('BUY', 'BUY'),
         ('SELL', 'SELL'),
     )
-    symbol = models.CharField(max_length=100, blank=True, null=True)
+    symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     symbol_ltp = models.CharField(max_length=100, blank=True, null=True)
     signal = models.CharField(max_length=20, choices=SIGNAL_CHOICES, blank=True, null=True)
     buy = models.FloatField(default= 1,blank=True, null=True)
