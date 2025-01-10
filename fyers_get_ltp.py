@@ -58,9 +58,13 @@ def onopen():
     # Specify the data type and symbols you want to subscribe to
     data_type = "SymbolUpdate"
 
-    symbols = Strategy.objects.filter(is_active=True).values_list('symbol', flat=True)
+    symbols_list = list(Strategy.objects.filter(is_active=True).values_list('symbol', flat=True))
 
-    symbols_list = list(symbols)
+    # Check if there are active symbols to subscribe to
+    if not symbols_list:
+        print("No active symbols found to subscribe to.")
+        return  # Exit the function early if the list is empty
+
 
     fyers.subscribe(symbols=symbols_list, data_type=data_type)
 
