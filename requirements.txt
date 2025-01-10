@@ -2,3 +2,6 @@ Django==5.1.4
 redis==5.2.1
 django-cors-headers==4.6.0
 djangorestframework==3.15.2
+fyers-apiv3==3.1.4
+pyotp==2.9.0
+djangorestframework-simplejwt==5.4.0

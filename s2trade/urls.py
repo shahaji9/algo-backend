@@ -15,8 +15,16 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+
+admin.site.site_header = 'S2Trade' # default: "Django Administration"
+admin.site.index_title = 'S2Trade' # default: "Site administration"
+admin.site.site_title = 'S2Trade' # default: "Django site admin"
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/accounts/', include('s2trade.apps.accounts.urls')),
+    # path('api/strategy/', include('s2trade.apps.strategy.urls')),
+
 ]

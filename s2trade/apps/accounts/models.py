@@ -8,9 +8,9 @@ class BrokerAccount(models.Model):
         ('kite', 'Kite'),
     ], verbose_name="Broker Name")
 
-    appId = models.CharField(max_length=250)
-    secretId = models.CharField(max_length=250)
-    redirectUri = models.CharField(max_length=250)
+    app_id = models.CharField(max_length=250)
+    secret_id = models.CharField(max_length=250)
+    redirect_uri = models.CharField(max_length=250)
     access_token = models.TextField(null=True, blank=True)
     app_type = models.CharField(max_length=10, null=True, blank=True, verbose_name="App Type")
     fy_id = models.CharField(max_length=50, null=True, blank=True, verbose_name="Fyers ID")
@@ -22,5 +22,5 @@ class BrokerAccount(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="Is Active")
 
     def __str__(self):
-        return self.appId
+        return self.app_id
 
