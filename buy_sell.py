@@ -71,7 +71,7 @@ class StrategyTrader:
         print(float(redis_client.get(strategy.symbol)))
         
         # If live LTP is less than or equal to buy price, set signal to BUY
-        if float(redis_client.get(strategy.symbol)) <= strategy.buy:
+        if self.sl_first <= float(redis_client.get(strategy.symbol)) <= strategy.entry:
             if strategy.signal != Strategy.SignalChoices.BUY:
                 print("Done")
                 strategy.signal = Strategy.SignalChoices.BUY
