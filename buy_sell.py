@@ -7,8 +7,10 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 from s2trade.apps.strategy.models import Strategy
-from s2trade.apps.accounts.models import BrokerAccount
+from s2trade.apps.broker.models import UserDematAccount
 from fyers_apiv3 import fyersModel
+
+from s2trade.settings import redis_client
 
 
 class StrategyTrader:
@@ -21,10 +23,10 @@ class StrategyTrader:
 
     def get_credentials(self):
         """Retrieve broker credentials and initialize fyers object."""
-        bk = BrokerAccount.objects.filter(is_active=True).first()
+        bk = UserDematAccount.objects.filter(is_active=True).first()
         if bk:
-            APP_ID = bk.app_id
-            APP_TYPE = bk.app_type
+            APP_ID = bk.client_id
+            APP_TYPE = bk.broker_credentials.get("app_type")
             client_id = f'{APP_ID}-{APP_TYPE}'
             self.fyers = fyersModel.FyersModel(client_id=client_id, token=bk.access_token, is_async=False, log_path="")
             print("Fyers object initialized successfully.")
@@ -56,22 +58,20 @@ class StrategyTrader:
 
         if order_response.get("s") == "ok":
             print("Order placed successfully!")
-            strategy.signal=None
-            strategy.buy=0.0
-            strategy.save()
         else:
             print("Failed to place order:", order_response)
 
     def sell_order():
         pass        
 
+
     def process_strategy(self, strategy):
         """Process a single strategy for buy/sell conditions."""
         print("*" * 100)
-        print(strategy.live_ltp)
-
+        print(float(redis_client.get(strategy.symbol)))
+        
         # If live LTP is less than or equal to buy price, set signal to BUY
-        if strategy.live_ltp <= strategy.buy:
+        if float(redis_client.get(strategy.symbol)) <= strategy.buy:
             if strategy.signal != Strategy.SignalChoices.BUY:
                 print("Done")
                 strategy.signal = Strategy.SignalChoices.BUY
@@ -79,7 +79,7 @@ class StrategyTrader:
                 strategy.save()
 
         # If signal is BUY and live LTP is greater than or equal to buy price, place an order and reset signal
-        elif strategy.signal == Strategy.SignalChoices.BUY and strategy.live_ltp >= strategy.buy:
+        elif strategy.signal == Strategy.SignalChoices.BUY and float(redis_client.get(strategy.symbol)) >= strategy.buy:
             self.place_order(strategy)
 
     def run(self):
