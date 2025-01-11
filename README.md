@@ -4,6 +4,9 @@
 
 python3 manage.py startapp accounts s2trade/apps/accounts
 python3 manage.py startapp strategy s2trade/apps/strategy
+python3 manage.py startapp configurations s2trade/apps/configurations
+python manage.py startapp logs s2trade/apps/logs
+python3 manage.py startapp configurations s2trade/apps/configurations
 
 ```
 

@@ -42,9 +42,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'corsheaders',
+    'rest_framework',
+    'guardian',
+    'django_filters',
     's2trade.apps.accounts.apps.AccountsConfig',
     's2trade.apps.strategy.apps.StrategyConfig',
-
+    's2trade.apps.configurations.apps.ConfigurationsConfig',
+    's2trade.apps.logs.apps.LogsConfig',
+    's2trade.apps.permission_management.apps.PermissionManagementConfig',
 ]
 
 MIDDLEWARE = [
@@ -91,7 +96,7 @@ DATABASES = {
 
 CELERY_BROKER_URL = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
 CELERY_RESULT_BACKEND = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
-
+redis_connection = redis.Redis(host='localhost', port=6379, db=0)
 
 # Initialize Redis connection
 redis_client = redis.Redis(host=REDIS_HOSTNAME, port=REDIS_PORT, db=0)
@@ -137,7 +142,13 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# custom added
+AUTH_USER_MODEL = 'accounts.User'
 
+AUTHENTICATION_BACKENDS = (
+    'django.contrib.auth.backends.ModelBackend',  # Default Django authentication backend
+    'guardian.backends.ObjectPermissionBackend',  # Guardian authentication backend
+)
 REST_FRAMEWORK = {
     # other DRF settings here
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
