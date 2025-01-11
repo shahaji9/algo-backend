@@ -25,6 +25,7 @@ admin.site.site_title = 'S2Trade' # default: "Django site admin"
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/accounts/', include('s2trade.apps.accounts.urls')),
+    path('api/broker/', include('s2trade.apps.broker.urls')),
     # path('api/strategy/', include('s2trade.apps.strategy.urls')),
 
 ]

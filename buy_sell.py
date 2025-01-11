@@ -58,7 +58,7 @@ class StrategyTrader:
             print("Order placed successfully!")
             strategy.signal=None
             strategy.buy=0.0
-            strategy.
+            strategy.save()
         else:
             print("Failed to place order:", order_response)
 

@@ -3,7 +3,19 @@ from s2trade.apps.accounts.models import Comman
 
 # class Brokers
 class Brokers(Comman):
-    broker_name = models.CharField(max_length=50, null=False, blank=False)
+    broker_name = models.CharField(max_length=50, null=False, blank=False, unique=True)
 
     def __str__(self):
         return self.broker_name
+    
+
+# class UserDematAccount
+class UserDematAccount(Comman):
+
+    broker = models.ForeignKey(Brokers, related_name='brokers', on_delete=models.PROTECT)
+    client_id = models.CharField(max_length=250, null=False, blank=False, unique=True)
+    access_token = models.TextField(null=True, blank=True)
+    broker_credentials = models.JSONField(default=dict, null=False, blank=False)
+
+    def __str__(self):
+        return f"{self.broker.broker_name} - {self.client_id}"
