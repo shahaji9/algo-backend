@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'corsheaders',
     's2trade.apps.accounts.apps.AccountsConfig',
     's2trade.apps.strategy.apps.StrategyConfig',
+    's2trade.apps.broker.apps.BrokerConfig',
 
 ]
 
