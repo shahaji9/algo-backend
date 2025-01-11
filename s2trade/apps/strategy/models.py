@@ -12,12 +12,12 @@ class Strategy(models.Model):
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
-    entry = models.FloatField()
-    sl_first = models.FloatField()
-    target = models.FloatField()
-    sl_second = models.FloatField()
-    full_exit = models.FloatField()
-    book_50 = models.FloatField()
+    entry = models.FloatField(blank=True, null=True)
+    sl_first = models.FloatField(blank=True, null=True)
+    target = models.FloatField(blank=True, null=True)
+    sl_second = models.FloatField(blank=True, null=True)
+    full_exit = models.FloatField(blank=True, null=True)
+    book_50 = models.FloatField(blank=True, null=True)
 
     # Status & Control Flags
     buy_status = models.BooleanField(blank=True, null=True)
@@ -28,9 +28,9 @@ class Strategy(models.Model):
     is_active_50 = models.BooleanField(default=True, null=True)
 
     # Position Management
-    freeze_qty = models.IntegerField()
-    lot_size = models.IntegerField()
-    capital = models.FloatField()
+    freeze_qty = models.IntegerField(blank=True, null=True)
+    lot_size = models.IntegerField(blank=True, null=True)
+    capital = models.FloatField(blank=True, null=True)
 
     # Real-Time Market Data
     live_ltp = models.FloatField(blank=True, null=True)
