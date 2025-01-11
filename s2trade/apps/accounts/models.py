@@ -5,14 +5,6 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.utils.translation import gettext_lazy as _
 from s2trade.apps.permission_management.models import Role
 
-# Comman class 
-class Comman(models.Model):
-    created_on = models.DateTimeField(auto_now_add=True, null=True)
-    updated_on = models.DateTimeField(auto_now=True, null=True)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        abstract = True
 
 class AccountManager(BaseUserManager):
     use_in_migrations = True
@@ -69,3 +61,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+    
+
+# Comman class 
+class Comman(models.Model):
+    created_by = models.ForeignKey(User, related_name="%(class)s_created_by", on_delete=models.PROTECT)
+    updated_by = models.ForeignKey(User, related_name="%(class)s_updated_by", on_delete=models.PROTECT)
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        abstract = True    

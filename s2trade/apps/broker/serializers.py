@@ -1,6 +1,14 @@
 from rest_framework import serializers
-from .models import UserDematAccount
+from .models import Brokers, UserDematAccount, IndicesMaster
 
+# BrokersSerializer
+class BrokersSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        fields = ('id', 'broker_name')
+        model = Brokers
+
+# UserDematAccountSerializer
 class UserDematAccountSerializer(serializers.ModelSerializer):
     broker_name = serializers.CharField(source='broker.broker_name', read_only=True)
 
@@ -9,20 +17,10 @@ class UserDematAccountSerializer(serializers.ModelSerializer):
         fields = ['id', 'broker', 'broker_name', 'client_id', 'access_token', 'broker_credentials']
         read_only_fields = ['id', 'broker_name']
 
-    # def validate_broker_credentials(self, value):
-    #     required_keys = [
-    #         "secret_id", 
-    #         "redirect_uri", 
-    #         "app_type", 
-    #         "fy_id", 
-    #         "app_id_type", 
-    #         "totp_key", 
-    #         "pin"
-    #     ]
-        
-    #     missing_keys = [key for key in required_keys if key not in value]
-        
-    #     if missing_keys:
-    #         raise serializers.ValidationError(f"Missing required keys in broker_credentials: {', '.join(missing_keys)}")
-        
-    #     return value
+
+# IndicesMasterSerializer
+class IndicesMasterSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        fields = ('id', 'symbol', 'lot', 'lot_size', 'freeze_qty')
+        model = Brokers

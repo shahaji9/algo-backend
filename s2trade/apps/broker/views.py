@@ -1,3 +1,20 @@
+# import DRF packages
+from rest_framework import generics
+
+# import Models
+from .models import Brokers, UserDematAccount, IndicesMaster
+
+# import Serializer 
+from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer
+
+# import utils
+from s2trade.apps.utils import ok_response, error_response
+
+# import Auth
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+
 from rest_framework.views import APIView
 from rest_framework import status
 import requests
@@ -133,3 +150,120 @@ class FyersLoginAPIView(APIView):
 
         return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Failed to retrieve access token", error_details=access_token)
         
+
+# ViewBrokers
+class ViewBrokers(generics.ListAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+
+    serializer_class = BrokersSerializer
+    
+    def get_queryset(self):
+        queryset = Brokers.objects.filter(is_active=True, url_is_active=True)
+        
+        url = self.request.query_params.get('url', None)
+        
+        if any([url]):
+            filter_kwargs = {}
+            
+            if url is not None:
+                filter_kwargs['broker_name__istartswith'] = url
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset
+
+    
+# CreateBroker
+class CreateBroker(generics.CreateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = BrokersSerializer
+
+    def get_queryset(self):
+        return Brokers.objects.filter(is_active=True)
+    
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully create new broker.")
+    
+    def perform_create(self, serializer):
+        serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)    
+        
+# GetBroker 
+class GetBroker(generics.RetrieveAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = BrokersSerializer    
+    
+    def get_queryset(self):
+        return Brokers.objects.filter(is_active=True)
+    
+    def get(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Broker not found.", error_details=str(e))
+
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+        return ok_response(data=response_data, message="Successfully get broker.")
+                  
+                  
+# UpdateBroker
+class UpdateBroker(generics.RetrieveUpdateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = BrokersSerializer
+    
+    def get_queryset(self):
+        return Brokers.objects.filter(is_active=True)
+       
+    def put(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Broker not found.", error_details=str(e))
+
+        response = super().update(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully update broker.")
+       
+    # save current login user id root
+    def perform_update(self, serializer):
+        serializer.save(updated_by_id=self.request.user.id)                   
+
+
+# DeleteBroker
+class DeleteBroker(generics.RetrieveDestroyAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = BrokersSerializer
+    
+    def get_queryset(self):
+        return Brokers.objects.filter(is_active=True)
+   
+    def delete(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Broker not found.", error_details=str(e))
+
+        instance.is_active=False
+        instance.save()
+        serializer = self.get_serializer(instance)
+        
+        return ok_response(data=serializer.data, message="Successfully delete broker.")   
+
