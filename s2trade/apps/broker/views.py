@@ -267,3 +267,120 @@ class DeleteBroker(generics.RetrieveDestroyAPIView):
         
         return ok_response(data=serializer.data, message="Successfully delete broker.")   
 
+
+
+# ViewUserDematAccount
+class ViewUserDematAccount(generics.ListAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = UserDematAccountSerializer
+    
+    def get_queryset(self):
+        queryset = UserDematAccount.objects.filter(is_active=True, url_is_active=True)
+        
+        client_id = self.request.query_params.get('client_id', None)
+        
+        if any([client_id]):
+            filter_kwargs = {}
+            
+            if client_id is not None:
+                filter_kwargs['client_id__istartswith'] = client_id
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset
+
+    
+# CreateUserDematAccount
+class CreateUserDematAccount(generics.CreateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = UserDematAccountSerializer
+
+    def get_queryset(self):
+        return UserDematAccount.objects.filter(is_active=True)
+    
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully create user demat account.")
+    
+    def perform_create(self, serializer):
+        serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)    
+        
+# GetUserDematAccount 
+class GetUserDematAccount(generics.RetrieveAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = UserDematAccountSerializer    
+    
+    def get_queryset(self):
+        return UserDematAccount.objects.filter(is_active=True)
+    
+    def get(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Demat account not found.", error_details=str(e))
+
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+        return ok_response(data=response_data, message="Successfully get demat account.")
+                  
+                  
+# UpdateUserDematAccount
+class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = UserDematAccountSerializer
+    
+    def get_queryset(self):
+        return UserDematAccount.objects.filter(is_active=True)
+       
+    def put(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Demat account not found.", error_details=str(e))
+
+        response = super().update(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully update demat account.")
+       
+    # save current login user id root
+    def perform_update(self, serializer):
+        serializer.save(updated_by_id=self.request.user.id)                   
+
+
+# DeleteUserDematAccount
+class DeleteUserDematAccount(generics.RetrieveDestroyAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = UserDematAccountSerializer
+    
+    def get_queryset(self):
+        return UserDematAccount.objects.filter(is_active=True)
+   
+    def delete(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Demat account not found.", error_details=str(e))
+
+        instance.is_active=False
+        instance.save()
+        serializer = self.get_serializer(instance)
+        
+        return ok_response(data=serializer.data, message="Successfully delete demat account.")   
+
