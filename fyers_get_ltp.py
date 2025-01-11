@@ -7,7 +7,7 @@ from fyers_apiv3.FyersWebsocket import data_ws
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
-from s2trade.apps.accounts.models import BrokerAccount
+from s2trade.apps.broker.models import UserDematAccount
 from s2trade.apps.strategy.models import Strategy
 from s2trade.settings import redis_client
 
@@ -25,7 +25,7 @@ class WebSocketClient:
         """
         Initializes the WebSocket connection and starts the connection process.
         """
-        self.token = BrokerAccount.objects.filter(is_active=True).first()
+        self.token = UserDematAccount.objects.filter(is_active=True).first()
         if not self.token:
             print("No active broker account found.")
             return
