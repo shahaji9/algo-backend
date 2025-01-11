@@ -19,3 +19,15 @@ class UserDematAccount(Comman):
 
     def __str__(self):
         return f"{self.broker.broker_name} - {self.client_id}"
+    
+
+# class IndicesMaster
+class IndicesMaster(Comman):
+
+    symbol = models.CharField(max_length=20, null=False, blank=False, unique=True)
+    lot = models.IntegerField(null=False, blank=False, default=0)
+    lot_size = models.IntegerField(null=False, blank=False, default=0)
+    freeze_qty = models.IntegerField(null=False, blank=False, default=0)
+
+    def __str__(self):
+        return self.symbol
