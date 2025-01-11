@@ -12,8 +12,13 @@ from .views import (
     GetUserDematAccount,
     UpdateUserDematAccount,
     DeleteUserDematAccount,
-    
 
+    ViewIndicesMaster,
+    CreateIndicesMaster,
+    GetIndicesMaster,
+    UpdateIndicesMaster,
+    DeleteIndicesMaster,
+    
 )
 
 urlpatterns = [
@@ -26,11 +31,18 @@ urlpatterns = [
     path('update-broker/<int:pk>/', UpdateBroker.as_view(), name='update-broker'),
     path('delete-broker/<int:pk>/', DeleteBroker.as_view(), name='delete-broker'),
 
+    # UserDematAccount urls
     path('view-demat-accounts/', ViewUserDematAccount.as_view(), name='view-demat-accounts'),
     path('create-demat-account/', CreateUserDematAccount.as_view(), name='create-demat-account'),
     path('get-demat-account/<int:pk>/', GetUserDematAccount.as_view(), name='get-demat-account'),
     path('update-demat-account/<int:pk>/', UpdateUserDematAccount.as_view(), name='update-demat-account'),
     path('delete-demat-account/<int:pk>/', DeleteUserDematAccount.as_view(), name='delete-demat-account'),
 
-   
+    # IndicesMaster urls
+    path('view-indice-masters/', ViewIndicesMaster.as_view(), name='view-indice-masters'),
+    path('create-indice-master/', CreateIndicesMaster.as_view(), name='create-indice-master'),
+    path('get-indice-master/<int:pk>/', GetIndicesMaster.as_view(), name='get-indice-master'),
+    path('update-indice-master/<int:pk>/', UpdateIndicesMaster.as_view(), name='update-indice-master'),
+    path('delete-indice-master/<int:pk>/', DeleteIndicesMaster.as_view(), name='delete-indice-master'),
+
 ]

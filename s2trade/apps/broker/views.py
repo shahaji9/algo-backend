@@ -163,13 +163,13 @@ class ViewBrokers(generics.ListAPIView):
     def get_queryset(self):
         queryset = Brokers.objects.filter(is_active=True, url_is_active=True)
         
-        url = self.request.query_params.get('url', None)
+        broker_name = self.request.query_params.get('broker_name', None)
         
-        if any([url]):
+        if any([broker_name]):
             filter_kwargs = {}
             
-            if url is not None:
-                filter_kwargs['broker_name__istartswith'] = url
+            if broker_name is not None:
+                filter_kwargs['broker_name__istartswith'] = broker_name
                 
             return queryset.filter(**filter_kwargs)
         
@@ -383,4 +383,120 @@ class DeleteUserDematAccount(generics.RetrieveDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return ok_response(data=serializer.data, message="Successfully delete demat account.")   
+
+
+# ViewIndicesMaster
+class ViewIndicesMaster(generics.ListAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = IndicesMasterSerializer
+    
+    def get_queryset(self):
+        queryset = IndicesMaster.objects.filter(is_active=True, url_is_active=True)
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset
+
+    
+# CreateIndicesMaster
+class CreateIndicesMaster(generics.CreateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = IndicesMasterSerializer
+
+    def get_queryset(self):
+        return IndicesMaster.objects.filter(is_active=True)
+    
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully create indice.")
+    
+    def perform_create(self, serializer):
+        serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)    
+        
+# GetIndicesMaster 
+class GetIndicesMaster(generics.RetrieveAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = IndicesMasterSerializer    
+    
+    def get_queryset(self):
+        return IndicesMaster.objects.filter(is_active=True)
+    
+    def get(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Indice not found.", error_details=str(e))
+
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+        return ok_response(data=response_data, message="Successfully get indice.")
+                  
+                  
+# UpdateIndicesMaster
+class UpdateIndicesMaster(generics.RetrieveUpdateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = IndicesMasterSerializer
+    
+    def get_queryset(self):
+        return IndicesMaster.objects.filter(is_active=True)
+       
+    def put(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Indice not found.", error_details=str(e))
+
+        response = super().update(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully update indice.")
+       
+    # save current login user id root
+    def perform_update(self, serializer):
+        serializer.save(updated_by_id=self.request.user.id)                   
+
+
+# DeleteIndicesMaster
+class DeleteIndicesMaster(generics.RetrieveDestroyAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    serializer_class = IndicesMasterSerializer
+    
+    def get_queryset(self):
+        return IndicesMaster.objects.filter(is_active=True)
+   
+    def delete(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Indice not found.", error_details=str(e))
+
+        instance.is_active=False
+        instance.save()
+        serializer = self.get_serializer(instance)
+        
+        return ok_response(data=serializer.data, message="Successfully delete indice.")   
 
