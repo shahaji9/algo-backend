@@ -11,7 +11,6 @@ from s2trade.apps.broker.models import UserDematAccount
 from s2trade.apps.strategy.models import Strategy
 from s2trade.settings import redis_client
 
-
 class WebSocketClient:
     """
     Class to manage the WebSocket connection and handle incoming messages.
