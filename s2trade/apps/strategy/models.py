@@ -1,10 +1,13 @@
 from django.db import models
+from s2trade.apps.broker.models import IndicesMaster
 
 class Strategy(models.Model):
     
     class SignalChoices(models.TextChoices):
         BUY = 'BUY', 'BUY'
         SELL = 'SELL', 'SELL'
+
+    indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)    
 
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
