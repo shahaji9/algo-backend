@@ -285,7 +285,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class UserProfileSerializer(serializers.ModelSerializer):
     
-    profile_image = serializers.ImageField(required=False)  # Allow profile image to be optional
+    # profile_image = serializers.ImageField(required=False)  # Allow profile image to be optional
 
     class Meta:
         model = User
