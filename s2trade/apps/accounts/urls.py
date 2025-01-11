@@ -1,5 +1,4 @@
 from django.urls import path
-from .views import FyersLoginAPIView
 from .views import (
     Registration,
     Login,
@@ -19,8 +18,7 @@ from .views import (
     DeleteUser,
 )
 urlpatterns = [
-    path('fyers-login/', FyersLoginAPIView.as_view(), name='fyers-login'),
-     # Account Management
+    # Account Management
     path('registration/', Registration.as_view(), name='registration'),
     path('token-access/', Login.as_view(), name='token-obtain-pair'),
 
