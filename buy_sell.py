@@ -83,7 +83,6 @@ class StrategyTrader:
             self.place_order(strategy)
 
     def run(self):
-        """Main loop that runs every 2 seconds to process active strategies."""
         while True:
             self.get_active_strategies()
             
