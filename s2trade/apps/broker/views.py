@@ -114,21 +114,20 @@ class FyersLoginAPIView(APIView):
         
     
         authParam = {
-            "fyers_id":FY_ID, 
-            "app_id":APP_ID, 
-            "redirect_uri":REDIRECT_URI, 
-            "appType":APP_TYPE, 
-            "code_challenge":"", 
-            "state":"None", 
-            "scope":"", 
-            "nonce":"", 
-            "response_type":"code", 
+            "fyers_id":FY_ID,
+            "app_id":APP_ID,
+            "redirect_uri":REDIRECT_URI,
+            "appType":APP_TYPE,
+            "code_challenge":"",
+            "state":"None",
+            "scope":"",
+            "nonce":"",
+            "response_type":"code",
             "create_cookie":True
         }
-        
-        authres = ses.post(URL_TOKEN, json=authParam).json()
-       
 
+        authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
+       
         if 'Url' not in authres:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
         
