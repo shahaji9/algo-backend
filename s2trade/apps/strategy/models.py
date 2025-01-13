@@ -7,11 +7,18 @@ class Strategy(models.Model):
         BUY = 'BUY', 'BUY'
         SELL = 'SELL', 'SELL'
 
+    class OrderType(models.TextChoices):
+        LIMIT = 'LIMIT', 'LIMIT'
+        MARKET = 'MARKET', 'MARKET'    
+        SLM = 'SL-M', 'SL-M'    
+        SLL = 'SL-L', 'SL-L'    
+
     indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)    
 
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
+    order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     entry = models.FloatField(blank=True, null=True, default = 0.00)
     sl_first = models.FloatField(blank=True, null=True, default = 0.00)
     target = models.FloatField(blank=True, null=True, default = 0.00)
@@ -24,10 +31,11 @@ class Strategy(models.Model):
     book_50_status = models.BooleanField(blank=True, null=True)
     current_sl_status = models.BooleanField(blank=True, null=True)
     full_exit_status = models.BooleanField(blank=True, null=True)
-    current_qty_status = models.BooleanField(blank=True, null=True)
+    current_quantity_status = models.BooleanField(blank=True, null=True)
     is_active_50 = models.BooleanField(default=True, null=True)
 
     # Position Management
+    quantity = models.IntegerField(blank=True, null=True)
     freeze_qty = models.IntegerField(blank=True, null=True)
     lot_size = models.IntegerField(blank=True, null=True)
     capital = models.FloatField(blank=True, null=True, default = 0.00)
