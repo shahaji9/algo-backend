@@ -161,7 +161,7 @@ class ViewBrokers(generics.ListAPIView):
     serializer_class = BrokersSerializer
     
     def get_queryset(self):
-        queryset = Brokers.objects.filter(is_active=True, url_is_active=True)
+        queryset = Brokers.objects.filter(is_active=True)
         
         broker_name = self.request.query_params.get('broker_name', None)
         
@@ -278,7 +278,7 @@ class ViewUserDematAccount(generics.ListAPIView):
     serializer_class = UserDematAccountSerializer
     
     def get_queryset(self):
-        queryset = UserDematAccount.objects.filter(is_active=True, url_is_active=True)
+        queryset = UserDematAccount.objects.filter(is_active=True)
         
         client_id = self.request.query_params.get('client_id', None)
         
@@ -394,7 +394,7 @@ class ViewIndicesMaster(generics.ListAPIView):
     serializer_class = IndicesMasterSerializer
     
     def get_queryset(self):
-        queryset = IndicesMaster.objects.filter(is_active=True, url_is_active=True)
+        queryset = IndicesMaster.objects.filter(is_active=True)
         
         symbol = self.request.query_params.get('symbol', None)
         
