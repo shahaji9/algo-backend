@@ -23,4 +23,4 @@ class IndicesMasterSerializer(serializers.ModelSerializer):
     
     class Meta:
         fields = ('id', 'symbol', 'lot', 'lot_size', 'freeze_qty')
-        model = Brokers
+        model = IndicesMaster
