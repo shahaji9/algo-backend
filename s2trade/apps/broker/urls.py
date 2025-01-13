@@ -25,7 +25,7 @@ urlpatterns = [
     path('fyers-login/', FyersLoginAPIView.as_view(), name='fyers-login'),
 
     # BROKER URLS 
-    path('view-broker/', ViewBrokers.as_view(), name='view-broker'),
+    path('view-brokers/', ViewBrokers.as_view(), name='view-broker'),
     path('create-broker/', CreateBroker.as_view(), name='create-broker'),
     path('get-broker/<int:pk>/', GetBroker.as_view(), name='get-broker'),
     path('update-broker/<int:pk>/', UpdateBroker.as_view(), name='update-broker'),
