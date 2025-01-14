@@ -1,5 +1,7 @@
+import json
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
+from s2trade.settings import redis_client
 
 class Strategy(models.Model):
     
@@ -50,5 +52,44 @@ class Strategy(models.Model):
     # manage entry
     is_active = models.BooleanField(default=True)
 
+    def save(self, *args, **kwargs):
+        # Save the model instance first to ensure the DB fields are persisted
+
+        if not self.is_active:
+            redis_client.delete(f"SYMBOL_{self.symbol}")
+        
+        super().save(*args, **kwargs)
+        if self.is_active:
+            # Create a dictionary for relevant fields
+            strategy_data = {
+                'symbol': self.symbol,
+                'signal': self.signal,
+                'order_type': self.order_type,
+                'entry': self.entry,
+                'sl_first': self.sl_first,
+                'target': self.target,
+                'sl_second': self.sl_second,
+                'full_exit': self.full_exit,
+                'book_50': self.book_50,
+                'buy_status': self.buy_status,
+                'book_50_status': self.book_50_status,
+                'current_sl_status': self.current_sl_status,
+                'full_exit_status': self.full_exit_status,
+                'current_quantity_status': self.current_quantity_status,
+                'is_active_50': self.is_active_50,
+                'quantity': self.quantity,
+                'freeze_qty': self.freeze_qty,
+                'lot_size': self.lot_size,
+                'capital': self.capital,
+            }
+
+            # Convert the dictionary to a JSON string
+            strategy_data_json = json.dumps(strategy_data)
+
+            # Store the serialized string in Redis with the symbol as the key
+            redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
+
     def __str__(self):
         return self.symbol
+
+    

@@ -1,6 +1,34 @@
 from fyers_apiv3 import fyersModel
 from s2trade.apps.broker.models import UserDematAccount
 
+def number_split(qty, freeze_quantity):
+    """
+    Splits a given quantity into parts, where each part is less than or equal to freeze_quantity.
+
+    Args:
+        qty (int): Total quantity to be split.
+        freeze_quantity (int): Maximum value for each part.
+
+    Returns:
+        list: A list of integers representing the split quantities.
+    """
+    if freeze_quantity <= 0:
+        raise ValueError("freeze_quantity must be greater than 0")
+    
+    # Calculate the full chunks and remainder
+    full_chunks = qty // freeze_quantity
+    remainder = qty % freeze_quantity
+
+    # Create the result list with full chunks
+    result = [freeze_quantity] * full_chunks
+    
+    # Append the remainder if there is one
+    if remainder > 0:
+        result.append(remainder)
+    
+    return result
+
+
 def place_buy_orders(symbol, quantity, order_type, price, stop_price=0):
     """
     Place a buy order using Fyers API.
