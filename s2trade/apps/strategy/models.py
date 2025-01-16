@@ -113,4 +113,17 @@ class Strategy(models.Model):
     def __str__(self):
         return self.symbol
 
-    
+# class Orders    
+class Orders(models.Model):
+    signal = models.CharField(max_length=250, blank=True, null=True)
+    symbol = models.CharField(max_length=100, blank=True, null=True)
+    quantity = models.IntegerField(blank=True, null=True)
+    live_ltp = models.FloatField(blank=True, null=True)
+    when_called = models.CharField(max_length=250, blank=True, null=True)
+    order_data = models.JSONField()
+    is_active = models.BooleanField(default=True)
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def __str__(self):
+        return self.symbol    
