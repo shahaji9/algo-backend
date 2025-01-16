@@ -406,7 +406,7 @@ def main():
                                             book_50(signal, symbol, current_quantity_status, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
                                             strategy.save()
                             else:
-                                if live_ltp >= entry and buy_status == None:
+                                if live_ltp >= entry and buy_status:
                                     if buy_status:
                                         print(f"{symbol} - already bought")
                                         if full_exit_status:
@@ -415,6 +415,8 @@ def main():
                                     else:
                                         buy(signal, symbol, quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
                                         strategy.save()
+                                        print("#"*100)
+                                        print(strategy.to_dict())
 
 
 

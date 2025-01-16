@@ -115,7 +115,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
             response = fyers.place_order(data=data)
             print("*"*100)
             print(response)
-            return response  
+            # return response  
     else:
         pass
 
@@ -125,6 +125,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
 
   
 def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
+   
     # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
     bk = UserDematAccount.objects.filter(is_active=True).first()
     
@@ -143,8 +144,8 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
     if order_type == "SL-L":
         od=4    
 
-
-    if quantity > 1:
+  
+    if quantity >= 1:
         if quantity > freeze_qty:
             for order_qty in number_split(quantity, freeze_qty):
                 # Prepare the order data
@@ -188,6 +189,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
             print(response)
             return response  
     else:
+        print("pass")
         pass
 
 
@@ -201,13 +203,13 @@ if __name__ == '__main__':
     # symbol= "NSE:BANKNIFTY25JAN49000CE" 
     symbol= "MCX:NATURALGAS25JAN320CE" 
     quantity=1
-    # order_type="LIMIT"
-    order_type="MARKET"
-    price=41
+    order_type="LIMIT"
+    # order_type="MARKET"
+    price=45.5
     stop_price=0
     # freeze_qty=1800
     freeze_qty=100
     lot_size=100
     capital=100000
     # place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital)
-    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty)
+    place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qty)
