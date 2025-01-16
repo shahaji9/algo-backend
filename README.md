@@ -19,3 +19,10 @@ supervisord -c conf/dev.ini
 supervisorctl -c conf/dev.ini
 
 ```
+
+# run celery
+
+```
+celery -A s2trade worker --loglevel=info
+
+```
