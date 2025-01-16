@@ -24,14 +24,8 @@ def number_split(quantity, chunk):
 
     return result_list
 
-def get_quantity(capital, lot_size, entry_price):
-    single_lot_price = lot_size * entry_price
-    max_lot_size  = capital / single_lot_price
-    final_qunantity = math.floor(math.floor(max_lot_size) / lot_size) * lot_size
-    return final_qunantity
 
-
-def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, lot_size, capital):
+def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
 
     """
     Place a buy order using Fyers API.
@@ -70,14 +64,10 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
     # import ipdb;
     # ipdb.set_trace()
    
-    quantity_can_order = get_quantity(capital, lot_size, price)
-    print("*"*100)
-    print(lot_size)
-    print(quantity_can_order)
     
-    if quantity_can_order >= 1:
-        if quantity_can_order > freeze_qty:
-            ll =  number_split(quantity_can_order, freeze_qty)
+    if quantity >= 1:
+        if quantity > freeze_qty:
+            ll =  number_split(quantity, freeze_qty)
             print("list",ll)
             for order_qty in ll:
                 print(order_qty)
@@ -88,7 +78,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     "type": od,
                     "side": 1,  # 1 indicates a buy order
                     "productType": "INTRADAY",
-                    "limitPrice": price,
+                    "limitPrice": live_ltp,
                     "stopPrice": stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
@@ -105,11 +95,11 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
             data = {
                 "symbol": symbol,
                 # "qty": quantity,
-                "qty": int(quantity_can_order),
+                "qty": int(quantity),
                 "type": od,
                 "side": 1,  # 1 indicates a buy order
                 "productType": "INTRADAY",
-                "limitPrice": price,
+                "limitPrice": live_ltp,
                 "stopPrice": stop_price,
                 "val900idity": "DAY",
                 "disclosedQty": 0,
