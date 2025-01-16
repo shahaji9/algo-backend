@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy
+from .models import Strategy, Orders
 
 class StrategyAdmin(admin.ModelAdmin):
     # Display all fields in the list view
@@ -17,3 +17,16 @@ class StrategyAdmin(admin.ModelAdmin):
 # Register the Strategy model with the admin site
 admin.site.register(Strategy, StrategyAdmin)
 
+
+class OrdersAdmin(admin.ModelAdmin):
+    
+    # Fields to display in the list view
+    list_display = ('symbol', 'quantity', 'live_ltp', 'is_active', 'created_on', 'updated_on')
+    
+    # Fields that can be filtered by
+    list_filter = ('is_active', 'created_on')
+    
+    # Fields that can be searched
+    search_fields = ('symbol', 'signal')
+    
+admin.site.register(Orders, OrdersAdmin)
