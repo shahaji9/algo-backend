@@ -1,35 +1,38 @@
+
+import os 
+import django
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
+django.setup()
+
+
+
+import math
 from fyers_apiv3 import fyersModel
 from s2trade.apps.broker.models import UserDematAccount
 
-def number_split(qty, freeze_quantity):
-    """
-    Splits a given quantity into parts, where each part is less than or equal to freeze_quantity.
+def number_split(quantity, chunk):
+    ratio = quantity / chunk 
+    result_list = []
 
-    Args:
-        qty (int): Total quantity to be split.
-        freeze_quantity (int): Maximum value for each part.
+    while ratio >= 1:
+        result_list.append(chunk)
+        ratio -= 1 
 
-    Returns:
-        list: A list of integers representing the split quantities.
-    """
-    if freeze_quantity <= 0:
-        raise ValueError("freeze_quantity must be greater than 0")
-    
-    # Calculate the full chunks and remainder
-    full_chunks = qty // freeze_quantity
-    remainder = qty % freeze_quantity
+    if ratio > 0:
+        result_list.append(quantity - sum(result_list))
 
-    # Create the result list with full chunks
-    result = [freeze_quantity] * full_chunks
-    
-    # Append the remainder if there is one
-    if remainder > 0:
-        result.append(remainder)
-    
-    return result
+    return result_list
+
+def get_quantity(capital, lot_size, entry_price):
+    single_lot_price = lot_size * entry_price
+    max_lot_size  = capital / single_lot_price
+    final_qunantity = math.floor(math.floor(max_lot_size) / lot_size) * lot_size
+    return final_qunantity
 
 
-def place_buy_orders(symbol, quantity, order_type, price, stop_price=0):
+def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, lot_size, capital):
+
     """
     Place a buy order using Fyers API.
 
@@ -51,6 +54,10 @@ def place_buy_orders(symbol, quantity, order_type, price, stop_price=0):
     client_id = f'{APP_ID}-{APP_TYPE}'
     access_token = bk.access_token
 
+    # Initialize the FyersModel instance
+    fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
+
+
     if order_type == "LIMIT":
         od=1
     if order_type == "MARKET":
@@ -60,30 +67,71 @@ def place_buy_orders(symbol, quantity, order_type, price, stop_price=0):
     if order_type == "SL-L":
         od=4    
 
-    # Initialize the FyersModel instance
-    fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
+    # import ipdb;
+    # ipdb.set_trace()
+   
+    quantity_can_order = get_quantity(capital, lot_size, price)
+    print("*"*100)
+    print(lot_size)
+    print(quantity_can_order)
+    
+    if quantity_can_order >= 1:
+        if quantity_can_order > freeze_qty:
+            ll =  number_split(quantity_can_order, freeze_qty)
+            print("list",ll)
+            for order_qty in ll:
+                print(order_qty)
+                # Prepare the order data
+                data = {
+                    "symbol": symbol,
+                    "qty": int(order_qty),
+                    "type": od,
+                    "side": 1,  # 1 indicates a buy order
+                    "productType": "INTRADAY",
+                    "limitPrice": price,
+                    "stopPrice": stop_price,
+                    "validity": "DAY",
+                    "disclosedQty": 0,
+                    "offlineOrder": False,
+                    "orderTag": "tag1",
+                }
+              
+                print("execute multiple order")
+                # Place the order
+                response = fyers.place_order(data=data)
+                print(response)
+                # return response  
+        else:
+            data = {
+                "symbol": symbol,
+                # "qty": quantity,
+                "qty": int(quantity_can_order),
+                "type": od,
+                "side": 1,  # 1 indicates a buy order
+                "productType": "INTRADAY",
+                "limitPrice": price,
+                "stopPrice": stop_price,
+                "val900idity": "DAY",
+                "disclosedQty": 0,
+                "offlineOrder": False,
+                "orderTag": "tag1",
+            }
 
-    # Prepare the order data
-    data = {
-        "symbol": symbol,
-        "qty": quantity,
-        "type": od,
-        "side": 1,  # 1 indicates a buy order
-        "productType": "INTRADAY",
-        "limitPrice": price,
-        "stopPrice": stop_price,
-        "validity": "DAY",
-        "disclosedQty": 0,
-        "offlineOrder": False,
-        "orderTag": "tag1",
-    }
+            print("execute single order")
+            # Place the order
+            response = fyers.place_order(data=data)
+            print("*"*100)
+            print(response)
+            return response  
+    else:
+        pass
 
-    # Place the order
-    response = fyers.place_order(data=data)
-    print(response)
-    return response    
 
-def place_sell_orders(symbol, quantity, order_type, price, stop_price=0):
+
+
+
+  
+def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital):
     # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
     bk = UserDematAccount.objects.filter(is_active=True).first()
     
@@ -102,23 +150,73 @@ def place_sell_orders(symbol, quantity, order_type, price, stop_price=0):
     if order_type == "SL-L":
         od=4    
 
+    one_lot_price_required = lot_size * price
+    quantity_can_order = int(capital / one_lot_price_required) * lot_size
 
-    data = {
-        "symbol": symbol,  # e.g., "NSE:IDEA-EQ"
-        "qty": quantity,  # Order quantity
-        "type": od,  # Order type (e.g., 2 for limit order)
-        "side": -1,  # Side 1 for buy, 2 for sell
-        "productType": "INTRADAY",  # Type of trade (INTRADAY or DELIVERY)
-        "limitPrice": price,  # Limit price for the order
-        "stopPrice": stop_price,  # Stop price (for stop-loss orders)
-        "validity": "DAY",  # Validity of the order (e.g., "DAY")
-        "disclosedQty": 0,  # Quantity to disclose
-        "offlineOrder": False,  # Offline order status
-        "orderTag": "tag1",  # Custom order tag (you can replace it)
-    }
+    if quantity_can_order > 1:
+        if quantity_can_order > freeze_qty:
+            for order_qty in number_split(quantity_can_order, freeze_qty):
+                # Prepare the order data
+                data = {
+                    "symbol": symbol,
+                    "qty": int(order_qty),
+                    "type": od,
+                    "side": -1,  # 1 indicates a sell order
+                    "productType": "INTRADAY",
+                    "limitPrice": price,
+                    "stopPrice": stop_price,
+                    "validity": "DAY",
+                    "disclosedQty": 0,
+                    "offlineOrder": False,
+                    "orderTag": "tag1",
+                }
+              
+                print("execute multiple order")
+                # Place the order
+                response = fyers.place_order(data=data)
+                return response  
+        else:
+            data = {
+                "symbol": symbol,
+                "qty": quantity,
+                "type": od,
+                "side": -1,  # 1 indicates a sell order
+                "productType": "INTRADAY",
+                "limitPrice": price,
+                "stopPrice": stop_price,
+                "validity": "DAY",
+                "disclosedQty": 0,
+                "offlineOrder": False,
+                "orderTag": "tag1",
+            }
 
-    # Place the order and return the response
-    response = fyers.place_order(data=data)
-    
-    # Return the response
-    return response
+            print("execute single order")
+            # Place the order
+            response = fyers.place_order(data=data)
+            print("*"*100)
+            print(response)
+            return response  
+    else:
+        pass
+
+def orders_logs(signal, symbol, quantity, live_ltp, action_type, strategy_data):
+    pass
+
+
+if __name__ == '__main__':
+
+   
+
+
+
+    # symbol= "NSE:NIFTY2511623200CE" 
+    symbol= "NSE:BANKNIFTY25JAN49000CE" 
+    quantity=1
+    order_type="LIMIT"
+    price=61
+    stop_price=0
+    # freeze_qty=1800
+    freeze_qty=900
+    lot_size=30
+    capital=3000000
+    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital)
