@@ -41,10 +41,10 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = _quantity
             
-            place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty)
             orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(quantity),"MARKET",float(0),float(0),freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(quantity),"MARKET",float(0),float(0),freeze_qty)
             orders_logs.delay(signal,symbol,quantity,live_ltp,"buy",strategy.to_dict())
             
     # ----------------------------
@@ -72,10 +72,10 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = _quantity
             
-            place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,_quantity,live_ltp,"sell",strategy.to_dict())
         else:
-            place_sell_orders(symbol,int(quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,quantity,live_ltp,"sell",strategy.to_dict())
             
     # ----------------------------
@@ -110,10 +110,10 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - book50_quantity
             
-            place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
         else:
-            place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
             
     # ----------------------------
@@ -129,7 +129,7 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
         # place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity)
         # orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
         
-        if strategy.derivative in ["OPTION","FUTURE"]:
+        if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.book_50
             price = live_ltp
             lot_size_50 = math.floor(int(current_quantity_status * 0.5))
@@ -141,10 +141,10 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - book50_quantity
             
-            place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
             
     # ----------------------------
@@ -179,10 +179,10 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - lot_size_full
             
-            place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
         else:
-            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,current_quantity_status,live_ltp,"full_exit",strategy.to_dict())
             
     # ----------------------------
@@ -211,10 +211,10 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - lot_size_full
             
-            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             orders_logs.delay(signal,symbol,current_quantity_status,live_ltp,"full_exit",strategy.to_dict())
             
     # ----------------------------
@@ -252,10 +252,10 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - lot_size_full
             
-            place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
             # place_sell_orders(symbol,int(book_full_quantity),"SL-L",float(price),float(0),strategy.freeze_quantity)
         else:
-            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             
 
     # ----------------------------
@@ -283,9 +283,9 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity_status = current_quantity_status - lot_size_full
             
-            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),strategy.freeze_quantity, freeze_qty)
         else:
-            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty, lot_size, capital)
+            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity, freeze_qty)
             
     # ----------------------------
     #  sell or short section  end %%%%%%%%%%%
