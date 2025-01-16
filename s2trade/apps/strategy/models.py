@@ -15,12 +15,17 @@ class Strategy(models.Model):
         SLM = 'SL-M', 'SL-M'    
         SLL = 'SL-L', 'SL-L'    
 
+    class DerivativeType(models.TextChoices):
+        OPTION = 'OPTION', 'OPTION'
+        FUTURE = 'FUTURE', 'FUTURE'    
+       
     indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)    
 
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
+    derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)
     entry = models.FloatField(blank=True, null=True, default = 0.00)
     sl_first = models.FloatField(blank=True, null=True, default = 0.00)
     target = models.FloatField(blank=True, null=True, default = 0.00)
@@ -42,6 +47,8 @@ class Strategy(models.Model):
     lot_size = models.IntegerField(blank=True, null=True)
     capital = models.FloatField(blank=True, null=True, default = 0.00)
 
+    loop = models.BooleanField(blank=True, null=True)
+
     # Real-Time Market Data
     live_ltp = models.FloatField(blank=True, null=True)
 
@@ -53,6 +60,13 @@ class Strategy(models.Model):
     is_active = models.BooleanField(default=True)
 
     def save(self, *args, **kwargs):
+
+        if self.indice:
+                # Assuming you want to pull quantity, freeze_qty, and lot_size from 'indice'
+                self.quantity = self.indice.lot  # or set the appropriate value from IndicesMaster model
+                self.freeze_qty = self.indice.freeze_qty  # or the appropriate value from IndicesMaster model
+                self.lot_size = self.indice.lot_size
+
         # Save the model instance first to ensure the DB fields are persisted
 
         if not self.is_active:
@@ -65,6 +79,7 @@ class Strategy(models.Model):
                 'symbol': self.symbol,
                 'signal': self.signal,
                 'order_type': self.order_type,
+                'derivative_type': self.derivative_type,
                 'entry': self.entry,
                 'sl_first': self.sl_first,
                 'target': self.target,
@@ -81,6 +96,7 @@ class Strategy(models.Model):
                 'freeze_qty': self.freeze_qty,
                 'lot_size': self.lot_size,
                 'capital': self.capital,
+                'loop': self.loop,
             }
 
             # Convert the dictionary to a JSON string
@@ -88,6 +104,11 @@ class Strategy(models.Model):
 
             # Store the serialized string in Redis with the symbol as the key
             redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
+
+    def delete(self, *args, **kwargs):
+
+        redis_client.delete(f"SYMBOL_{self.symbol}")
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return self.symbol
