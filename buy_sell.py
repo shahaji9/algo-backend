@@ -27,6 +27,9 @@ def number_split(quantity, chunk):
 
 def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
 
+    print("*"*100)
+    print(live_ltp)
+
     """
     Place a buy order using Fyers API.
 
@@ -101,7 +104,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                 "productType": "INTRADAY",
                 "limitPrice": live_ltp,
                 "stopPrice": stop_price,
-                "val900idity": "DAY",
+                "validity": "DAY",
                 "disclosedQty": 0,
                 "offlineOrder": False,
                 "orderTag": "tag1",
@@ -121,7 +124,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
 
 
   
-def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital):
+def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
     # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
     bk = UserDematAccount.objects.filter(is_active=True).first()
     
@@ -140,12 +143,10 @@ def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qt
     if order_type == "SL-L":
         od=4    
 
-    one_lot_price_required = lot_size * price
-    quantity_can_order = int(capital / one_lot_price_required) * lot_size
 
-    if quantity_can_order > 1:
-        if quantity_can_order > freeze_qty:
-            for order_qty in number_split(quantity_can_order, freeze_qty):
+    if quantity > 1:
+        if quantity > freeze_qty:
+            for order_qty in number_split(quantity, freeze_qty):
                 # Prepare the order data
                 data = {
                     "symbol": symbol,
@@ -153,7 +154,7 @@ def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qt
                     "type": od,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
-                    "limitPrice": price,
+                    "limitPrice": live_ltp,
                     "stopPrice": stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
@@ -172,7 +173,7 @@ def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qt
                 "type": od,
                 "side": -1,  # 1 indicates a sell order
                 "productType": "INTRADAY",
-                "limitPrice": price,
+                "limitPrice": live_ltp,
                 "stopPrice": stop_price,
                 "validity": "DAY",
                 "disclosedQty": 0,
@@ -189,9 +190,6 @@ def place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qt
     else:
         pass
 
-def orders_logs(signal, symbol, quantity, live_ltp, action_type, strategy_data):
-    pass
-
 
 if __name__ == '__main__':
 
@@ -200,13 +198,16 @@ if __name__ == '__main__':
 
 
     # symbol= "NSE:NIFTY2511623200CE" 
-    symbol= "NSE:BANKNIFTY25JAN49000CE" 
+    # symbol= "NSE:BANKNIFTY25JAN49000CE" 
+    symbol= "MCX:NATURALGAS25JAN320CE" 
     quantity=1
-    order_type="LIMIT"
-    price=61
+    # order_type="LIMIT"
+    order_type="MARKET"
+    price=41
     stop_price=0
     # freeze_qty=1800
-    freeze_qty=900
-    lot_size=30
-    capital=3000000
-    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital)
+    freeze_qty=100
+    lot_size=100
+    capital=100000
+    # place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, lot_size, capital)
+    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty)

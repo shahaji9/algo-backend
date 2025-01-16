@@ -2,6 +2,7 @@ import json
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.settings import redis_client
+from datetime import datetime
 
 class Strategy(models.Model):
     
@@ -104,7 +105,42 @@ class Strategy(models.Model):
 
             # Store the serialized string in Redis with the symbol as the key
             redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
+    def to_dict(self):
+        """
+        Converts the model instance to a dictionary.
+        """
 
+        def convert_datetime(value):
+            return value.isofromat() if isinstance(value, datetime) else value
+        
+        return {
+            'symbol': self.symbol,
+            'signal': self.signal,
+            'order_type': self.order_type,
+            'derivative_type': self.derivative_type,
+            'entry': self.entry,
+            'sl_first': self.sl_first,
+            'target': self.target,
+            'sl_second': self.sl_second,
+            'full_exit': self.full_exit,
+            'book_50': self.book_50,
+            'buy_status': self.buy_status,
+            'book_50_status': self.book_50_status,
+            'current_sl_status': self.current_sl_status,
+            'full_exit_status': self.full_exit_status,
+            'current_quantity_status': self.current_quantity_status,
+            'is_active_50': self.is_active_50,
+            'quantity': self.quantity,
+            'freeze_qty': self.freeze_qty,
+            'lot_size': self.lot_size,
+            'capital': self.capital,
+            'loop': self.loop,
+            'live_ltp': self.live_ltp,
+            'created_on': convert_datetime(self.created_on),
+            'updated_on': convert_datetime(self.updated_on),
+            'is_active': self.is_active,
+        }
+    
     def delete(self, *args, **kwargs):
 
         redis_client.delete(f"SYMBOL_{self.symbol}")
