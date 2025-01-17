@@ -6,29 +6,29 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 
-
-import math
 from fyers_apiv3 import fyersModel
 from s2trade.apps.broker.models import UserDematAccount
 
-def number_split(quantity, chunk):
-    ratio = quantity / chunk 
-    result_list = []
+def number_split(qty, freeze_quantity):
 
-    while ratio >= 1:
-        result_list.append(chunk)
-        ratio -= 1 
-
-    if ratio > 0:
-        result_list.append(quantity - sum(result_list))
-
-    return result_list
+    if freeze_quantity <= 0:
+        raise ValueError("freeze_quantity must be greater than 0")
+    
+    # Calculate full chunks and remainder
+    full_chunks = qty // freeze_quantity
+    print("full_chunks:",full_chunks)
+    remainder = qty % freeze_quantity
+    print("remainder:",remainder)
+    # Create the result list
+    result = [freeze_quantity] * full_chunks
+    print("result:",result)
+    if remainder > 0:
+        result.append(remainder)
+    print("final result:",result)
+    return result 
 
 
 def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
-
-    print("*"*100)
-    print(live_ltp)
 
     """
     Place a buy order using Fyers API.
@@ -64,16 +64,12 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
     if order_type == "SL-L":
         od=4    
 
-    # import ipdb;
-    # ipdb.set_trace()
-   
-    
+
     if quantity >= 1:
         if quantity > freeze_qty:
-            ll =  number_split(quantity, freeze_qty)
-            print("list",ll)
-            for order_qty in ll:
-                print(order_qty)
+            quantity_list = number_split(quantity, freeze_qty)
+        
+            for order_qty in quantity_list:
                 # Prepare the order data
                 data = {
                     "symbol": symbol,
@@ -88,16 +84,17 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     "offlineOrder": False,
                     "orderTag": "tag1",
                 }
+
+                print(data)
               
-                print("execute multiple order")
+                
                 # Place the order
-                response = fyers.place_order(data=data)
-                print(response)
+                # response = fyers.place_order(data=data)
+                # print(response)
                 # return response  
         else:
             data = {
                 "symbol": symbol,
-                # "qty": quantity,
                 "qty": int(quantity),
                 "type": od,
                 "side": 1,  # 1 indicates a buy order
@@ -110,11 +107,13 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                 "orderTag": "tag1",
             }
 
+            print("*"*100)
+            print("Order placed succefully")
             print("execute single order")
             # Place the order
-            response = fyers.place_order(data=data)
-            print("*"*100)
-            print(response)
+            # response = fyers.place_order(data=data)
+            # print("*"*100)
+            # print(response)
             # return response  
     else:
         pass
