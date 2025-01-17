@@ -15,14 +15,14 @@ from buy_sell import place_buy_orders, place_sell_orders
 from s2trade.apps.strategy.tasks import orders_logs
 
 # Buy Orders
-def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty, capital):
+def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty, capital):
 
     strategy.buy_status = True
     strategy.book_50_status  = False
     strategy.current_sl_status  = False
     strategy.full_exit_status  = False
 
-    strategy.current_quantity_status = quantity
+    strategy.current_quantity = current_quantity
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
     
@@ -33,20 +33,22 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.indicator
             price = live_ltp
-            lot_size = math.floor(int(quantity))
+            lot_size = math.floor(int(current_quantity))
             if "MCX" in exchange:
                 _quantity = lot_size
                 _ORDER_TYPE = "LIMIT" 
             else:
-                _quantity = lot_size * _lot_size # get from db
+                # _quantity = lot_size * _lot_size 
+                _quantity = current_quantity
+
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = _quantity
+            strategy.current_quantity = _quantity
             
             place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty)
             orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(quantity),"MARKET",float(0),float(0),freeze_qty)
-            orders_logs.delay(signal,symbol,quantity,live_ltp,"buy",strategy.to_dict())
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty)
+            orders_logs.delay(signal,symbol,current_quantity,live_ltp,"buy",strategy.to_dict())
             
     # ----------------------------
     # buy or long section  end %%%%%%%%%%%
@@ -64,7 +66,7 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
         if strategy.derivative in ["OPTION","FUTURE"]:
             # price = strategy.indicator
             price = live_ltp
-            lot_size = math.floor(int(quantity))
+            lot_size = math.floor(int(current_quantity))
             if "MCX" in exchange:
                 _quantity = lot_size
                 _ORDER_TYPE = "LIMIT" 
@@ -76,8 +78,8 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
             place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty)
             orders_logs.delay(signal,symbol,_quantity,live_ltp,"sell",strategy.to_dict())
         else:
-            place_sell_orders(symbol,int(quantity),"MARKET",float(0),float(0), freeze_qty)
-            orders_logs.delay(signal,symbol,quantity,live_ltp,"sell",strategy.to_dict())
+            place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty)
+            orders_logs.delay(signal,symbol,current_quantity,live_ltp,"sell",strategy.to_dict())
             
     # ----------------------------
     #  sell or short section  end %%%%%%%%%%%
@@ -86,11 +88,11 @@ def buy(signal, symbol, quantity, strategy, live_ltp, _lot_size, derivative_type
     # strategy.save()
 
 
-def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
+def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
     
     strategy.book_50_status = True
-    book50_quantity = math.floor(int(current_quantity_status * 0.5))
-    strategy.current_quantity_status = current_quantity_status - book50_quantity
+    book50_quantity = math.floor(int(current_quantity * 0.5))
+    strategy.current_quantity = current_quantity - book50_quantity
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
     # ----------------------------
@@ -102,14 +104,13 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.book_50
             price = live_ltp
-            lot_size_50 = math.floor(int(current_quantity_status * 0.5))
+            lot_size_50 = math.floor(int(current_quantity * 0.5))
             if "MCX" in exchange:
                 book50_quantity = lot_size_50
                 _ORDER_TYPE = "LIMIT" 
             else:
                 book50_quantity = (math.floor(lot_size_50 / lot_size))* lot_size
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - book50_quantity
             
             place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
@@ -133,14 +134,14 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.book_50
             price = live_ltp
-            lot_size_50 = math.floor(int(current_quantity_status * 0.5))
+            lot_size_50 = math.floor(int(current_quantity * 0.5))
             if "MCX" in exchange:
                 book50_quantity = lot_size_50
                 _ORDER_TYPE = "LIMIT" 
             else:
                 book50_quantity = (math.floor(lot_size_50 / lot_size))* lot_size
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - book50_quantity
+            strategy.current_quantity = current_quantity - book50_quantity
             
             place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
@@ -154,12 +155,13 @@ def book_50(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_
     # strategy.save()
     
 
-def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
+def full_exit(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
     
     strategy.full_exit_status = True
     strategy.buy_status = False
     strategy.signal = None
     strategy.book_50_status = False
+    strategy.current_quantity = current_quantity - current_quantity
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
     
@@ -170,21 +172,22 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.full_exit
             price = live_ltp
-            lot_size_full = int(current_quantity_status)
+            lot_size_full = int(current_quantity)
             if "MCX" in exchange:
                 book_full_quantity = lot_size_full
                 _ORDER_TYPE = "LIMIT"
             else:
                 # book_full_quantity = lot_size_full * strategy.lot_size
-                book_full_quantity = (math.floor(lot_size_full / lot_size))* lot_size
+                # book_full_quantity = (math.floor(lot_size_full / lot_size))* lot_size
+                book_full_quantity = current_quantity
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - lot_size_full
+            strategy.current_quantity = current_quantity - current_quantity
             
             place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
             orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
         else:
-            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),freeze_qty)
-            orders_logs.delay(signal,symbol,current_quantity_status,live_ltp,"full_exit",strategy.to_dict())
+            place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty)
+            orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
             
     # ----------------------------
     # buy or long section  end %%%%%%%%%%%
@@ -202,7 +205,7 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.full_exit
             price = live_ltp
-            lot_size_full = int(current_quantity_status)
+            lot_size_full = int(current_quantity)
             if "MCX" in exchange:
                 book_full_quantity = lot_size_full
                 _ORDER_TYPE = "LIMIT"
@@ -210,13 +213,13 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 # book_full_quantity = lot_size_full * strategy.lot_size
                 book_full_quantity = (math.floor(lot_size_full / lot_size))* lot_size
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - lot_size_full
+            strategy.current_quantity = current_quantity - lot_size_full
             
             place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
             orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),freeze_qty)
-            orders_logs.delay(signal,symbol,current_quantity_status,live_ltp,"full_exit",strategy.to_dict())
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty)
+            orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
             
     # ----------------------------
     #  sell or short section  end %%%%%%%%%%%
@@ -224,15 +227,15 @@ def full_exit(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
     # strategy.save()
 
 
-def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
+def stop_loss(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
 
     strategy.current_sl_status = True
     strategy.signal = None 
     strategy.buy_status = False
     strategy.book_50_status = False
 
-    # current_quantity_status  = strategy.current_quantity_status
-    strategy.current_quantity_status = current_quantity_status - current_quantity_status 
+    # current_quantity  = strategy.current_quantity
+    strategy.current_quantity = current_quantity - current_quantity 
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
 
@@ -243,7 +246,7 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
         if derivative_type in ["OPTION","FUTURE"]:
             # price = sl_price 
             price = live_ltp 
-            lot_size_full = int(current_quantity_status)
+            lot_size_full = int(current_quantity)
             if "MCX" in exchange:
                 book_full_quantity = lot_size_full
                 _ORDER_TYPE = "LIMIT" 
@@ -251,12 +254,12 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 # book_full_quantity = lot_size_full * strategy.lot_size
                 book_full_quantity = (math.floor(lot_size_full /lot_size))* lot_size
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - lot_size_full
+            strategy.current_quantity = current_quantity - lot_size_full
             
             place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
             # place_sell_orders(symbol,int(book_full_quantity),"SL-L",float(price),float(0),strategy.freeze_quantity)
         else:
-            place_sell_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0), freeze_qty)
+            place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty)
             
 
     # ----------------------------
@@ -269,12 +272,12 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
     # ----------------------------
 
     if signal == "SELL":
-        # place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(price),float(0),strategy.freeze_quantity)
+        # place_buy_orders(symbol,int(current_quantity),"MARKET",float(price),float(0),strategy.freeze_quantity)
 
         if derivative_type in ["OPTION","FUTURE"]:
             # price = sl_price 
             price = live_ltp 
-            lot_size_full = int(current_quantity_status)
+            lot_size_full = int(current_quantity)
             if "MCX" in exchange:
                 book_full_quantity = lot_size_full
                 _ORDER_TYPE = "LIMIT" 
@@ -282,11 +285,11 @@ def stop_loss(signal,symbol,current_quantity_status,strategy,live_ltp, derivativ
                 # book_full_quantity = lot_size_full * strategy.lot_size
                 book_full_quantity = (math.floor(lot_size_full / lot_size))* lot_size
                 _ORDER_TYPE = "MARKET" 
-            strategy.current_quantity_status = current_quantity_status - lot_size_full
+            strategy.current_quantity = current_quantity - lot_size_full
             
             place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty)
         else:
-            place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),freeze_qty)
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty)
             
     # ----------------------------
     #  sell or short section  end %%%%%%%%%%%
@@ -324,7 +327,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        time.sleep(1)
+        time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
@@ -346,8 +349,6 @@ def main():
                         quantity = strategy_data.get("quantity", "")
                         
                         # Fetch live LTP from Redis
-                        print("*" * 100)
-                        print(symbol)
                         live_ltp_str = redis_client.get(symbol)
                         
                         if live_ltp_str is not None:
@@ -358,7 +359,8 @@ def main():
                         
                         sl_second = strategy_data.get("sl_second", "")
                         sl_first = strategy_data.get("sl_first", "")
-                        current_quantity_status = strategy_data.get("current_quantity_status")
+                        quantity = strategy_data.get("quantity")
+                        current_quantity = strategy_data.get("current_quantity")
                         full_exit_status = strategy_data.get("full_exit_status")
                         _full_exit = strategy_data.get("full_exit")
                         is_active_50 = strategy_data.get("is_active_50")
@@ -367,12 +369,14 @@ def main():
                         freeze_qty = strategy_data.get("freeze_qty")
                         derivative_type = strategy_data.get("derivative_type")
                         capital = strategy_data.get("capital")
+                        book_50_status = strategy_data.get("book_50_status")
+                        target = strategy_data.get("target")
                         
                         
-                        if current_quantity_status:
-                            current_quantity_status = int(current_quantity_status)
+                        if current_quantity:
+                            current_quantity = int(current_quantity)
                         else:
-                            current_quantity_status = 0
+                            current_quantity = 0
 
                         print(f"SD Symbol = {symbol}")
                         print(f"SD LTP = {live_ltp}")
@@ -381,46 +385,51 @@ def main():
                         strategy = Strategy.objects.get(symbol=symbol)
 
                         # If live LTP is less than or equal to buy price, set signal to BUY
-                        if sl_first <= float(live_ltp) <= live_ltp and signal != "BUY":
+                        if sl_first < float(live_ltp) < entry and signal != "BUY":
                             strategy.signal = "BUY"
                             strategy.save()
 
                         # Check for Buy signal and active long strategy
                         if signal == 'BUY':
                             if buy_status:
+                                
                                 # If buy_status is True
                                 if full_exit_status:
                                     # Waiting for new position for buy/sell zone
                                     print("step 2")
                                 else:
-                                    if live_ltp >= _full_exit:
-                                        full_exit(signal, symbol, current_quantity_status, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                    if live_ltp >= _full_exit and full_exit_status:
+                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
                                         strategy.save()
                                     else:
+                                        print("stop loss else")
                                         if live_ltp <= sl_first:
-                                            stop_loss(signal, symbol, current_quantity_status, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, capital)
-                                            orders_logs.delay(signal, symbol, current_quantity_status, live_ltp, "sl_first", strategy.to_dict())
+                                            print("stop loss execute")
+                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
+                                            orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
                                             strategy.save()
 
-                                        if is_active_50.strip().upper() == "YES" and live_ltp <= _book_50:
-                                            book_50(signal, symbol, current_quantity_status, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                        if is_active_50 and live_ltp >= _book_50 and not book_50_status:
+                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
                                             strategy.save()
+
+                                        if live_ltp >= target:
+                                            full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            strategy.save()    
                             else:
-                                if live_ltp >= entry and buy_status:
+                            
+                                if live_ltp >= entry and buy_status==None:
                                     if buy_status:
                                         print(f"{symbol} - already bought")
                                         if full_exit_status:
-                                            buy(signal, symbol, quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                            buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
                                             strategy.save()
                                     else:
-                                        buy(signal, symbol, quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
                                         strategy.save()
-                                        print("#"*100)
-                                        print(strategy.to_dict())
-
-
-
-
+                                       
+                                        
+                                
                         # Check for Sell signal and active short strategy
                         elif signal == 'SELL':
                             if buy_status:
@@ -429,25 +438,25 @@ def main():
                                     print("sell step 2")
                                 else:
                                     if live_ltp <= full_exit:
-                                        full_exit(signal, symbol, current_quantity_status, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
                                         strategy.save()
                                     else:
                                         if live_ltp >= sl_first:
-                                            stop_loss(signal, symbol, current_quantity_status, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, capital)
-                                            orders_logs.delay(signal, symbol, current_quantity_status, live_ltp, "sl_first", strategy.to_dict())
+                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
                                             strategy.save()
 
                                         if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                            book_50(signal, symbol, current_quantity_status, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
                                             strategy.save()
                             else:
                                 if buy_status:
                                     print(f"{symbol} - already sold")
                                     if strategy.full_exit_status:
-                                        buy(signal, symbol, quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
                                         strategy.save()
                                 else:
-                                    buy(signal, symbol, quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                    buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
                                     strategy.save()
 
                         else:
