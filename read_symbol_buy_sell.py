@@ -41,7 +41,8 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
                 # _quantity = lot_size * _lot_size 
                 _quantity = current_quantity
 
-                _ORDER_TYPE = "MARKET" 
+                # _ORDER_TYPE = "MARKET" 
+                _ORDER_TYPE = "LIMIT" 
             strategy.current_quantity = _quantity
             
             place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty)
@@ -72,7 +73,8 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
                 _ORDER_TYPE = "LIMIT" 
             else:
                 _quantity = lot_size * strategy.lot_size
-                _ORDER_TYPE = "MARKET" 
+                # _ORDER_TYPE = "MARKET" 
+                _ORDER_TYPE = "LIMIT"  
             strategy.current_quantity_status = _quantity
             
             place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty)
@@ -405,7 +407,7 @@ def main():
                                         print("stop loss else")
                                         if live_ltp <= sl_first:
                                             print("stop loss execute")
-                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
+                                            stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty)
                                             orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
                                             strategy.save()
 

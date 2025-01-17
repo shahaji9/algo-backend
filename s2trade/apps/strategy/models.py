@@ -67,11 +67,10 @@ class Strategy(models.Model):
             self.freeze_qty = self.indice.freeze_qty
             self.lot_size = self.indice.lot_size
 
-        # If current_quantity is not manually set, calculate it
-        if not hasattr(self, 'current_quantity') or self.current_quantity is None:
-            self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
-            self.current_quantity = self.quantity
-
+        # Calculate quantity before saving the model
+        self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+        self.current_quantity = self.quantity
+       
         # If not active, delete from Redis
         if not self.is_active:
             redis_client.delete(f"SYMBOL_{self.symbol}")
@@ -89,7 +88,6 @@ class Strategy(models.Model):
 
             # Store the serialized string in Redis with the symbol as the key
             redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
-
 
     def to_dict(self):
         """
