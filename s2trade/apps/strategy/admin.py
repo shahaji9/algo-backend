@@ -6,8 +6,8 @@ class StrategyAdmin(admin.ModelAdmin):
     # Display all fields in the list view
     list_display = (
         'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'target', 'sl_second', 'full_exit', 'book_50',
-        'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status', 'current_quantity_status',
-        'is_active_50', 'freeze_qty', 'lot_size', 'capital', 'loop', 'live_ltp', 'created_on', 'updated_on', 'is_active'
+        'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status', 'current_quantity',
+        'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'capital', 'loop', 'live_ltp', 'created_on', 'updated_on', 'is_active'
     )
     
     # Optionally, you can add search fields or filters (if necessary)
@@ -21,7 +21,7 @@ admin.site.register(Strategy, StrategyAdmin)
 class OrdersAdmin(admin.ModelAdmin):
     
     # Fields to display in the list view
-    list_display = ('symbol', 'quantity', 'live_ltp', 'is_active', 'created_on', 'updated_on')
+    list_display = ('symbol', 'quantity', 'when_called', 'live_ltp', 'is_active', 'created_on', 'updated_on')
     
     # Fields that can be filtered by
     list_filter = ('is_active', 'created_on')
