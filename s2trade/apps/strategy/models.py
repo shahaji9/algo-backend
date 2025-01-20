@@ -49,6 +49,9 @@ class Strategy(models.Model):
     lot_size = models.IntegerField(blank=True, null=True)
     capital = models.FloatField(blank=True, null=True, default=0.00)
 
+    calculate_status = models.BooleanField(default=False)
+
+
     loop = models.BooleanField(blank=True, null=True)
 
     # Timestamps
@@ -59,15 +62,17 @@ class Strategy(models.Model):
     is_active = models.BooleanField(default=True)
 
     def save(self, *args, **kwargs):
-        # Fetch related indice data before save
-        if self.indice:
-            self.freeze_qty = self.indice.freeze_qty
-            self.lot_size = self.indice.lot_size
+        if not self.calculate_status:
+            # Fetch related indice data before save
+            if self.indice:
+                self.freeze_qty = self.indice.freeze_qty
+                self.lot_size = self.indice.lot_size
 
-        # Calculate quantity before saving the model
-        self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
-        self.current_quantity = self.quantity
-       
+            # Calculate quantity before saving the model
+            self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+            self.current_quantity = self.quantity
+            self.calculate_status = True
+        
         # If not active, delete from Redis
         if not self.is_active:
             redis_client.delete(f"SYMBOL_{self.symbol}")
