@@ -51,9 +51,6 @@ class Strategy(models.Model):
 
     loop = models.BooleanField(blank=True, null=True)
 
-    # Real-Time Market Data
-    live_ltp = models.FloatField(blank=True, null=True)
-
     # Timestamps
     created_on = models.DateTimeField(auto_now_add=True, null=True)
     updated_on = models.DateTimeField(auto_now=True, null=True)
