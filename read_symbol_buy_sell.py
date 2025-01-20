@@ -15,7 +15,7 @@ from buy_sell import place_buy_orders, place_sell_orders
 from s2trade.apps.strategy.tasks import orders_logs
 
 # Buy Orders
-def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty, capital):
+def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty):
 
     strategy.buy_status = True
     strategy.book_50_status  = False
@@ -90,7 +90,7 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
     # strategy.save()
 
 
-def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
+def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
     
     strategy.book_50_status = True
     book50_quantity = math.floor(int(current_quantity * 0.5))
@@ -157,12 +157,13 @@ def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, l
     # strategy.save()
     
 
-def full_exit(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, capital):
+def full_exit(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
     
     strategy.full_exit_status = True
     strategy.buy_status = False
     strategy.signal = None
     strategy.book_50_status = False
+    strategy.calculate_status = True
     strategy.current_quantity = current_quantity - current_quantity
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
@@ -235,7 +236,7 @@ def stop_loss(signal,symbol,current_quantity,strategy,live_ltp, derivative_type,
     strategy.signal = None 
     strategy.buy_status = False
     strategy.book_50_status = False
-
+    strategy.calculate_status = True
     # current_quantity  = strategy.current_quantity
     strategy.current_quantity = current_quantity - current_quantity 
     list_symbol = symbol.split(":")  
@@ -329,7 +330,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        time.sleep(2)
+        time.sleep(1)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
@@ -348,8 +349,7 @@ def main():
                         buy_status = strategy_data.get("buy_status", "")
                         symbol = strategy_data.get("symbol", "")
                         signal = strategy_data.get("signal", "")
-                        quantity = strategy_data.get("quantity", "")
-                        
+                      
                         # Fetch live LTP from Redis
                         live_ltp_str = redis_client.get(symbol)
                         
@@ -361,7 +361,7 @@ def main():
                         
                         sl_second = strategy_data.get("sl_second", "")
                         sl_first = strategy_data.get("sl_first", "")
-                        quantity = strategy_data.get("quantity")
+            
                         current_quantity = strategy_data.get("current_quantity")
                         full_exit_status = strategy_data.get("full_exit_status")
                         _full_exit = strategy_data.get("full_exit")
@@ -401,22 +401,28 @@ def main():
                                     print("step 2")
                                 else:
                                     if live_ltp >= _full_exit and full_exit_status:
-                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                         strategy.save()
                                     else:
-                                        print("stop loss else")
-                                        if live_ltp <= sl_first:
-                                            print("stop loss execute")
-                                            stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty)
-                                            orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
-                                            strategy.save()
+
+                                        if book_50_status:
+                                            if live_ltp <= sl_second:
+                                                print("Second stop loss execute")
+                                                stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty)
+                                                orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_second", strategy.to_dict())
+                                                strategy.save()
+                                        elif live_ltp <= sl_first:
+                                                print("First stop loss execute")
+                                                stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty)
+                                                orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
+                                                strategy.save()
 
                                         if is_active_50 and live_ltp >= _book_50 and not book_50_status:
-                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()
 
                                         if live_ltp >= target:
-                                            full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()    
                             else:
                             
@@ -424,10 +430,10 @@ def main():
                                     if buy_status:
                                         print(f"{symbol} - already bought")
                                         if full_exit_status:
-                                            buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                            buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                             strategy.save()
                                     else:
-                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                         strategy.save()
                                        
                                         
@@ -440,25 +446,25 @@ def main():
                                     print("sell step 2")
                                 else:
                                     if live_ltp <= full_exit:
-                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                         strategy.save()
                                     else:
                                         if live_ltp >= sl_first:
-                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
                                             orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
                                             strategy.save()
 
                                         if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, capital)
+                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()
                             else:
                                 if buy_status:
                                     print(f"{symbol} - already sold")
                                     if strategy.full_exit_status:
-                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                         strategy.save()
                                 else:
-                                    buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, capital)
+                                    buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                     strategy.save()
 
                         else:
