@@ -110,7 +110,8 @@ class Strategy(models.Model):
             'book_50_status': self.book_50_status,
             'current_sl_status': self.current_sl_status,
             'full_exit_status': self.full_exit_status,
-            'current_quantity': self.quantity,  # Updated quantity
+            'quantity': self.quantity,  
+            'current_quantity': self.current_quantity,  # Updated quantity
             'is_active_50': self.is_active_50,
             'quantity': self.quantity,
             'freeze_qty': self.freeze_qty,

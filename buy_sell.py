@@ -154,7 +154,9 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
   
     if quantity >= 1:
         if quantity > freeze_qty:
-            for order_qty in number_split(quantity, freeze_qty):
+            quantity_list = number_split(quantity, freeze_qty)
+            print("quantity_list", quantity_list)
+            for order_qty in quantity_list:
                 # Prepare the order data
                 data = {
                     "symbol": symbol,
@@ -173,7 +175,8 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                 print("execute multiple order")
                 # Place the order
                 response = fyers.place_order(data=data)
-                return response  
+                print(response)
+                # return response  
         else:
             data = {
                 "symbol": symbol,
@@ -194,7 +197,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
             response = fyers.place_order(data=data)
             print("*"*100)
             print(response)
-            return response  
+            # return response  
     else:
         print("pass")
         pass
