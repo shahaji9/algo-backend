@@ -8,6 +8,7 @@ django.setup()
 
 from fyers_apiv3 import fyersModel
 from s2trade.apps.broker.models import UserDematAccount
+from s2trade.apps.strategy.tasks import multi_orders_logs
 
 def number_split(qty, freeze_quantity):
 
@@ -17,18 +18,22 @@ def number_split(qty, freeze_quantity):
     # Calculate full chunks and remainder
     full_chunks = qty // freeze_quantity
     print("full_chunks:",full_chunks)
+
     remainder = qty % freeze_quantity
     print("remainder:",remainder)
+
     # Create the result list
     result = [freeze_quantity] * full_chunks
     print("result:",result)
+
     if remainder > 0:
         result.append(remainder)
+
     print("final result:",result)
     return result 
 
 
-def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
+def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict):
 
 
 
@@ -66,7 +71,6 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
     if order_type == "SL-L":
         od=4    
 
-    print("od", od)
     if quantity >= 1:
         if quantity > freeze_qty:
             quantity_list = number_split(quantity, freeze_qty)
@@ -87,14 +91,13 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     "orderTag": "tag1",
                 }
 
-                print(data)
-              
-                
+                print("Execute multiple BUY order")
                 # Place the order
                 response = fyers.place_order(data=data)
                 print(response)
-                print(data)
-                # return response  
+                multi_orders_logs.delay("BUY", symbol, order_qty, live_ltp, when_called, to_dict)
+               
+                                
         else:
             data = {
                 "symbol": symbol,
@@ -110,26 +113,16 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                 "orderTag": "tag1",
             }
 
-            print(data)
-
-            print("*"*100)
             print("Order placed succefully")
-            print("execute single order")
             # Place the order
             response = fyers.place_order(data=data)
-            # print("*"*100)
             print(response)
-            print(data)
-            # return response  
+           
     else:
         pass
 
 
-
-
-
-  
-def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty):
+def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict):
    
     # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
     bk = UserDematAccount.objects.filter(is_active=True).first()
@@ -172,11 +165,13 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                     "orderTag": "tag1",
                 }
               
-                print("execute multiple order")
+                print("Execute multiple order")
                 # Place the order
                 response = fyers.place_order(data=data)
                 print(response)
-                # return response  
+                multi_orders_logs.delay("SELL", symbol, order_qty, live_ltp, when_called, to_dict)
+                
+               
         else:
             data = {
                 "symbol": symbol,
@@ -192,12 +187,11 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                 "orderTag": "tag1",
             }
 
-            print("execute single order")
+            print("Order Sale succefully")
             # Place the order
             response = fyers.place_order(data=data)
-            print("*"*100)
             print(response)
-            # return response  
+
     else:
         print("pass")
         pass
