@@ -19,6 +19,7 @@ class WebSocketClient:
     def __init__(self):
         self.fyers = None
         self.token = None
+        self.subscribed_symbols = set()  # Track currently subscribed symbols
 
     def connect(self):
         """
@@ -44,17 +45,24 @@ class WebSocketClient:
         self.fyers.connect()
 
     def onopen(self):
+        print(">><<" * 100)
         """
         Called when the WebSocket connection is established. Subscribes to the symbols.
         """
         data_type = "SymbolUpdate"
-        symbols_list = list(Strategy.objects.filter(is_active=True).values_list('symbol', flat=True))
+        active_symbols = Strategy.objects.filter(is_active=True).values_list('symbol', flat=True)
+        inactive_symbols = Strategy.objects.filter(is_active=False).values_list('symbol', flat=True)
 
-        if not symbols_list:
-            print("No active symbols found to subscribe to.")
-            return
+        # Subscribe to active symbols
+        if active_symbols:
+            self.fyers.subscribe(symbols=active_symbols, data_type=data_type)
+            self.subscribed_symbols.update(active_symbols)
 
-        self.fyers.subscribe(symbols=symbols_list, data_type=data_type)
+        # Unsubscribe from inactive symbols
+        if inactive_symbols:
+            self.fyers.unsubscribe(symbols=inactive_symbols)
+            self.subscribed_symbols.difference_update(inactive_symbols)
+
         self.fyers.keep_running()
 
     def onclose(self, message):
@@ -80,7 +88,25 @@ class WebSocketClient:
         # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
         redis_client.set(symbol, ltp)
 
+        # Step 2: Print the received LTP and symbol
+        print("*" * 100)
         print(f"Symbol: {symbol}, LTP: {ltp}")
+
+        # Step 3: Check if the symbol's strategy is active or inactive
+        strategy = Strategy.objects.filter(symbol=symbol).first()
+
+        if strategy:
+            if strategy.is_active and symbol not in self.subscribed_symbols:
+                # Subscribe if the strategy is active and the symbol isn't already subscribed
+                self.fyers.subscribe(symbols=[symbol], data_type="SymbolUpdate")
+                self.subscribed_symbols.add(symbol)
+                print(f"Subscribed to {symbol}")
+
+            elif not strategy.is_active and symbol in self.subscribed_symbols:
+                # Unsubscribe if the strategy is inactive and the symbol is subscribed
+                self.fyers.unsubscribe(symbols=[symbol])
+                self.subscribed_symbols.remove(symbol)
+                print(f"Unsubscribed from {symbol}")
 
        
 class WebSocketManager:
