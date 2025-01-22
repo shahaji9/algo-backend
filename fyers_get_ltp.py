@@ -82,32 +82,7 @@ class WebSocketClient:
 
         print(f"Symbol: {symbol}, LTP: {ltp}")
 
-        # If either 'ltp' or 'symbol' is missing, skip processing and log the error
-        # if not ltp or not symbol:
-        #     print(f"Invalid message: {message}. Both 'ltp' and 'symbol' are required.")
-        #     return
-
-        # # Step 2: Fetch the LTP from Redis to update SQLite
-        # ltp_from_redis = redis_client.get(symbol)
-
-        # if ltp_from_redis:
-        #     # Convert bytes to float (ensure data is in the correct format for SQLite)
-        #     ltp_from_redis = float(ltp_from_redis)
-
-        #     # Step 3: Update SQLite in an optimized way
-        #     try:
-        #         strategy = Strategy.objects.get(symbol=symbol)
-        #         # Use `save(update_fields=[...])` to only update the `live_ltp` field and avoid unnecessary writes
-        #         strategy.live_ltp = ltp_from_redis
-        #         strategy.save(update_fields=['live_ltp'])  # Minimize write time by updating only the relevant field
-        #         print(f"SQLite updated for {symbol} with LTP: {ltp_from_redis}")
-        #     except Strategy.DoesNotExist:
-        #         # If symbol not found in database, skip update
-        #         print(f"Symbol {symbol} not found in database. LTP not updated.")
-        # else:
-        #     print(f"LTP for {symbol} not found in Redis. Skipping SQLite update.")
-
-
+       
 class WebSocketManager:
     """
     Manages the threading and initialization of the WebSocket client.
