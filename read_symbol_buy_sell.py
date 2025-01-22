@@ -325,7 +325,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        time.sleep(1)
+        time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
@@ -379,7 +379,7 @@ def main():
                         print(f"SD LTP = {live_ltp}")
                         print(symbol, live_ltp)
 
-                        strategy = Strategy.objects.get(symbol=symbol)
+                        strategy = Strategy.objects.filter(symbol=symbol).first()
 
                         # If live LTP is less than or equal to buy price, set signal to BUY
                         if sl_first < float(live_ltp) < entry and signal != "BUY":
