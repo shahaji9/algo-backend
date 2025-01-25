@@ -575,3 +575,39 @@ class FyerOrdersAPIView(APIView):
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
     
+class FyerOrdersExitAPIView(APIView):
+    def post(self, request):
+
+        symbol_list = request.data.get("symbols")
+        # print(symbol_list)
+        
+        return ok_response(data=symbol_list, message="Successfully fetch Orders.")   
+        
+        # if not client_id:
+        #     return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        # if not access_token:
+        #     return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        # try:
+        #     bk = UserDematAccount.objects.get(client_id=client_id,access_token=access_token)
+
+        #     APP_ID = client_id
+        #     access_token = bk.access_token
+        #     APP_TYPE = bk.broker_credentials.get("app_type")
+
+        #     client_id = f'{APP_ID}-{APP_TYPE}'
+            
+        #     # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+        #     fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+        #     # Make a request to get the user profile information
+        #     response = fyers.orderbook()
+        #     if(response.get("code") == 200):
+        #         return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+        #     else:
+        #         return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                
+            
+        # except UserDematAccount.DoesNotExist:
+        #     return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+    
