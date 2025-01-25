@@ -8,7 +8,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 from s2trade.apps.broker.models import UserDematAccount
-from s2trade.apps.strategy.models import Strategy
+from s2trade.apps.strategy.models import Strategy, MainIndex
 from s2trade.settings import redis_client
 
 class WebSocketClient:
@@ -51,8 +51,12 @@ class WebSocketClient:
         """
         data_type = "SymbolUpdate"
         active_symbols = Strategy.objects.filter(is_active=True).values_list('symbol', flat=True)
+        index_symbols = MainIndex.objects.filter(is_active=True).values_list('symbol', flat=True)
+
+        combined_symbols = list(active_symbols) + list(index_symbols)
+
         
-        self.fyers.subscribe(symbols=active_symbols, data_type=data_type)
+        self.fyers.subscribe(symbols=combined_symbols, data_type=data_type)
 
         self.fyers.keep_running()
 
