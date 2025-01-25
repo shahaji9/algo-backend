@@ -378,100 +378,100 @@ def main():
                         print(f"SD Symbol = {symbol}")
                         print(f"SD LTP = {live_ltp}")
                         print(symbol, live_ltp)
+                        if current_quantity > 0:
+                            strategy = Strategy.objects.filter(symbol=symbol).first()
 
-                        strategy = Strategy.objects.filter(symbol=symbol).first()
+                            # If live LTP is less than or equal to buy price, set signal to BUY
+                            if sl_first < float(live_ltp) < entry and signal != "BUY":
+                                strategy.signal = "BUY"
+                                strategy.save()
 
-                        # If live LTP is less than or equal to buy price, set signal to BUY
-                        if sl_first < float(live_ltp) < entry and signal != "BUY":
-                            strategy.signal = "BUY"
-                            strategy.save()
-
-                        # Check for Buy signal and active long strategy
-                        if signal == 'BUY':
-                            if buy_status:
-                                
-                                # If buy_status is True
-                                if full_exit_status:
-                                    # Waiting for new position for buy/sell zone
-                                    print("step 2")
-                                else:
-                                    if live_ltp >= _full_exit and full_exit_status:
-                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
-                                        strategy.save()
+                            # Check for Buy signal and active long strategy
+                            if signal == 'BUY':
+                                if buy_status:
+                                    
+                                    # If buy_status is True
+                                    if full_exit_status:
+                                        # Waiting for new position for buy/sell zone
+                                        print("step 2")
                                     else:
-                                        if live_ltp >= target:
+                                        if live_ltp >= _full_exit and full_exit_status:
                                             full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
-                                            strategy.save() 
-
-                                        elif book_50_status:
-                                            if live_ltp <= sl_second:
-                                                print("Second stop loss execute")
-                                                when_called = "sl_second"
-                                                stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
-                                                orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
-                                                strategy.save()
-
-                                        elif live_ltp <= sl_first:
-                                                print("First stop loss execute")
-                                                when_called = "sl_first"
-                                                stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
-                                                orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
-                                                strategy.save()
-
-                                        elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
-                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()
+                                        else:
+                                            if live_ltp >= target:
+                                                full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                strategy.save() 
 
-                                           
-                            else:
-                            
-                                if live_ltp >= entry and live_ltp<= entry+5 and buy_status == None:
-                                    print("W"*100)
+                                            elif book_50_status:
+                                                if live_ltp <= sl_second:
+                                                    print("Second stop loss execute")
+                                                    when_called = "sl_second"
+                                                    stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
+                                                    orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
+                                                    strategy.save()
+
+                                            elif live_ltp <= sl_first:
+                                                    print("First stop loss execute")
+                                                    when_called = "sl_first"
+                                                    stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
+                                                    orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
+                                                    strategy.save()
+
+                                            elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
+                                                book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                strategy.save()
+
+                                            
+                                else:
+                                
+                                    if live_ltp >= entry and live_ltp<= entry+5 and buy_status == None:
+                                        print("W"*100)
+                                        if buy_status:
+                                            print(f"{symbol} - already bought")
+                                            if full_exit_status:
+                                                buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                                strategy.save()
+                                        else:
+                                            buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                            strategy.save()
+                                    else:
+                                        print("A"*100)        
+                                        
+                                            
+                                    
+                            # Check for Sell signal and active short strategy
+                            elif signal == 'SELL':
+                                if buy_status:
+                                    # If buy_status is True
+                                    if full_exit_status:
+                                        print("sell step 2")
+                                    else:
+                                        if live_ltp <= full_exit:
+                                            full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                            strategy.save()
+                                        else:
+                                            if live_ltp >= sl_first:
+                                                stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
+                                                strategy.save()
+
+                                            if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
+                                                book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                strategy.save()
+                                else:
                                     if buy_status:
-                                        print(f"{symbol} - already bought")
-                                        if full_exit_status:
+                                        print(f"{symbol} - already sold")
+                                        if strategy.full_exit_status:
                                             buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                             strategy.save()
                                     else:
                                         buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                         strategy.save()
-                                else:
-                                    print("A"*100)        
-                                       
-                                        
-                                
-                        # Check for Sell signal and active short strategy
-                        elif signal == 'SELL':
-                            if buy_status:
-                                # If buy_status is True
-                                if full_exit_status:
-                                    print("sell step 2")
-                                else:
-                                    if live_ltp <= full_exit:
-                                        full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
-                                        strategy.save()
-                                    else:
-                                        if live_ltp >= sl_first:
-                                            stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
-                                            orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
-                                            strategy.save()
 
-                                        if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                            book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
-                                            strategy.save()
                             else:
-                                if buy_status:
-                                    print(f"{symbol} - already sold")
-                                    if strategy.full_exit_status:
-                                        buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
-                                        strategy.save()
-                                else:
-                                    buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
-                                    strategy.save()
-
-                        else:
-                            print("Strategy is inactive or symbol not found.")
-                            print(strategy)
+                                print("Strategy is inactive or symbol not found.")
+                                print(strategy)
 
                     else:
                         print("Symbol list not found......")
