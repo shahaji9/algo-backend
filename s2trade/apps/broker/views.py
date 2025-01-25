@@ -583,6 +583,10 @@ class FyerOrdersAPIView(APIView):
 class FyerOrdersExitAPIView(APIView):
     def post(self, request):
         symbol_list = request.data.get("symbols")
+        # Validate if symbol_list is a non-empty list
+        if not isinstance(symbol_list, list) or not symbol_list:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"Please send a list of symbols.", error_details=f"Please send a list of symbols.")
+
         symbol_data = {}
         for symbol in symbol_list:
             data = redis_client.get(symbol)
@@ -610,7 +614,7 @@ class FyerOrdersExitAPIView(APIView):
 
                 except Strategy.DoesNotExist:
                     # If the strategy does not exist, handle this case (e.g., log or return an error)
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"Strategy with symbol {symbol} not found", error_details=f" {symbol} are expired or inactive or alredy SELL")
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"Strategy with symbol {symbol} not found OR {symbol} are expired or inactive or alredy SELL", error_details=f"Strategy with symbol {symbol} not found OR {symbol} are expired or inactive or alredy SELL.")
 
         return ok_response(data=symbol_data, message="Successfully exit orders at current LTP as given.")   
         
