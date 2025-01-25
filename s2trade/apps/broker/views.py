@@ -3,6 +3,7 @@ from rest_framework import generics
 
 # import Models
 from .models import Brokers, UserDematAccount, IndicesMaster
+from s2trade.apps.strategy.models import Strategy
 
 # import Serializer 
 from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer
@@ -29,6 +30,7 @@ from .models import UserDematAccount
 from .serializers import UserDematAccountSerializer
 
 from s2trade.apps.utils import ok_response, error_response
+from s2trade.settings import redis_client
 
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
@@ -507,6 +509,7 @@ class DeleteIndicesMaster(generics.RetrieveDestroyAPIView):
         
         return ok_response(data=serializer.data, message="Successfully delete indice.")   
 
+# Fetch DMat accountProfile 
 
 class FyerProfileAPIView(APIView):
     def post(self, request):
@@ -541,7 +544,8 @@ class FyerProfileAPIView(APIView):
             
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
-    
+
+# Fetch List Of Orders Of Given Client    
 class FyerOrdersAPIView(APIView):
     def post(self, request):
         client_id = request.data.get("client_id")
@@ -574,4 +578,44 @@ class FyerOrdersAPIView(APIView):
             
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
-    
+
+# Exit Selected Orders at LTP    
+class FyerOrdersExitAPIView(APIView):
+    def post(self, request):
+        symbol_list = request.data.get("symbols")
+        # Validate if symbol_list is a non-empty list
+        if not isinstance(symbol_list, list) or not symbol_list:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"Please send a list of symbols.", error_details=f"Please send a list of symbols.")
+
+        symbol_data = {}
+        for symbol in symbol_list:
+            data = redis_client.get(symbol)
+            if data:
+                symbol_data[symbol] = data.decode('utf-8')  # Decode the byte data to string
+            else:
+                symbol_data[symbol] = None 
+
+        # Now loop through symbol_data to update the full_exit value for each strategy
+        for symbol, full_exit_value in symbol_data.items():
+            if full_exit_value is not None:
+                # Convert full_exit_value to a float (assuming it's a numeric value as per your model)
+                full_exit_value = float(full_exit_value)
+                try:
+                    # Find the Strategy by the symbol
+                    strategy = Strategy.objects.get(symbol=symbol,buy_status = True,is_active=True)
+
+                    # Update the full_exit value
+                    strategy.full_exit = full_exit_value
+                    strategy.target = full_exit_value
+
+                    # Save the updated strategy object
+                    strategy.save()
+
+
+                except Strategy.DoesNotExist:
+                    # If the strategy does not exist, handle this case (e.g., log or return an error)
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"Strategy with symbol {symbol} not found OR {symbol} are expired or inactive or alredy SELL", error_details=f"Strategy with symbol {symbol} not found OR {symbol} are expired or inactive or alredy SELL.")
+
+        return ok_response(data=symbol_data, message="Successfully exit orders at current LTP as given.")   
+        
+        
