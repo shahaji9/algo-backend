@@ -3,6 +3,7 @@ from .views import (
     FyersLoginAPIView,
     FyerProfileAPIView,
     FyerOrdersAPIView,
+    FyerOrdersExitAPIView,
     
     ViewBrokers,
     CreateBroker,
@@ -28,6 +29,7 @@ urlpatterns = [
     path('fyers-login/', FyersLoginAPIView.as_view(), name='fyers-login'),
     path('fyers-profile/', FyerProfileAPIView.as_view(), name='fyers-profile'),
     path('fyers-orders/', FyerOrdersAPIView.as_view(), name='fyers-profile'),
+    path('fyers-orders-exit/', FyerOrdersExitAPIView.as_view(), name='fyers-profile'),
 
     # BROKER URLS 
     path('view-brokers/', ViewBrokers.as_view(), name='view-broker'),

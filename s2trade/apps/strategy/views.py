@@ -10,7 +10,7 @@ class ViewStrategy(generics.ListAPIView):
     serializer_class = StrategySerializer
     
     def get_queryset(self):
-        queryset = Strategy.objects.filter(is_active=True)
+        queryset = Strategy.objects.filter()
         
         symbol = self.request.query_params.get('symbol', None)
         
@@ -31,7 +31,7 @@ class GetStrategy(generics.RetrieveAPIView):
     serializer_class = StrategySerializer    
     
     def get_queryset(self):
-        return Strategy.objects.filter(is_active=True)
+        return Strategy.objects.filter()
     
     def get(self, request, *args, **kwargs):
         
@@ -52,7 +52,7 @@ class CreateStrategy(generics.CreateAPIView):
 
     
     def get_queryset(self):
-        return Strategy.objects.filter(is_active=True)
+        return Strategy.objects.filter()
     
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
@@ -63,7 +63,7 @@ class UpdateStrategy(generics.RetrieveUpdateAPIView):
     serializer_class = StrategySerializer
 
     def get_queryset(self):
-        return Strategy.objects.filter(is_active=True)
+        return Strategy.objects.filter()
 
     def put(self, request, *args, **kwargs):
         try:
@@ -84,7 +84,7 @@ class DeleteStrategy(generics.RetrieveDestroyAPIView):
     serializer_class = StrategySerializer
     
     def get_queryset(self):
-        return Strategy.objects.filter(is_active=True)
+        return Strategy.objects.filter()
    
     def delete(self, request, *args, **kwargs):
         
