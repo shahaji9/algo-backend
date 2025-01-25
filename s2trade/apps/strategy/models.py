@@ -2,7 +2,7 @@ import json
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.settings import redis_client
-from datetime import datetime
+
 
 class Strategy(models.Model):
     
@@ -60,6 +60,7 @@ class Strategy(models.Model):
 
     # Manage entry
     is_active = models.BooleanField(default=True)
+    subscribe_status = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         if not self.calculate_status:
@@ -90,6 +91,7 @@ class Strategy(models.Model):
 
             # Store the serialized string in Redis with the symbol as the key
             redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
+    
 
     def to_dict(self):
         """
@@ -128,6 +130,7 @@ class Strategy(models.Model):
 
     def __str__(self):
         return self.symbol
+    
 
 # class Orders    
 class Orders(models.Model):
@@ -158,3 +161,35 @@ class MultiOrdersLogs(models.Model):
 
     def __str__(self):
         return self.symbol   
+    
+
+# class SymbolData
+class SymbolData(models.Model):
+    ex_symbol = models.CharField(max_length=100)
+    ex_sym_name = models.CharField(max_length=100)
+    strike_price = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.ex_symbol} - {self.ex_sym_name}"
+    
+
+# class MainIndex
+class MainIndex(models.Model):
+    symbol = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def save(self, *args, **kwargs):
+        # Save the symbol in Redis with "INDEX_SYMBOL_" prefix
+        redis_client.set(f"INDEX_SYMBOL_{self.symbol}", self.symbol)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        # Delete related Redis entry when deleting the strategy
+        redis_client.delete(f"INDEX_SYMBOL_{self.symbol}")
+        super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return self.symbol
