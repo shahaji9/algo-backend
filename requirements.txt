@@ -9,3 +9,6 @@ celery==5.4.0
 django-filter==24.2
 djangorestframework-guardian==0.3.0
 websockets==14.2
+
+pytest==8.3.4
+pytest-django==4.9.0

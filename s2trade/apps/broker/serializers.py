@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from .models import Brokers, UserDematAccount, IndicesMaster
+import requests
+from fyers_apiv3 import fyersModel
 
 # BrokersSerializer
 class BrokersSerializer(serializers.ModelSerializer):
@@ -11,12 +13,32 @@ class BrokersSerializer(serializers.ModelSerializer):
 # UserDematAccountSerializer
 class UserDematAccountSerializer(serializers.ModelSerializer):
     broker_name = serializers.CharField(source='broker.broker_name', read_only=True)
+    token_valid = serializers.SerializerMethodField()
 
     class Meta:
         model = UserDematAccount
-        fields = ['id', 'broker', 'broker_name', 'client_id', 'access_token', 'broker_credentials']
+        fields = ['id', 'broker', 'broker_name', 'client_id', 'access_token', 'broker_credentials','token_valid']
         read_only_fields = ['id', 'broker_name']
+    def get_token_valid(self, obj):
+        
+        APP_TYPE = obj.broker_credentials.get("app_type")
+        APP_ID = obj.client_id
+        client_id = f'{APP_ID}-{APP_TYPE}'
+        
+        # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+        fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=obj.access_token, log_path="")
+        try:
+            # Make a request to get the user profile information
+            response = fyers.get_profile()
 
+            if(response.get("code") == 200):
+                return True
+            elif response.get("code") == 401:
+                    return False  # Token is expired or invalid
+            else:
+                    return False  # Handle unexpected statuses as invalid
+        except requests.RequestException:
+            return False  # Handle network issues gracefully   
 
 # IndicesMasterSerializer
 class IndicesMasterSerializer(serializers.ModelSerializer):

@@ -66,89 +66,98 @@ class FyersLoginAPIView(APIView):
             return [ERROR, str(e)]
 
     def post(self, request):
-        bk = UserDematAccount.objects.filter(is_active=True).first()
-        APP_ID = bk.client_id
-        APP_TYPE = bk.broker_credentials.get("app_type")
-        client_id = f'{APP_ID}-{APP_TYPE}'
-        FY_ID = bk.broker_credentials.get("fy_id")
-        APP_ID_TYPE = bk.broker_credentials.get("app_id_type")
-        TOTP_KEY = bk.broker_credentials.get("totp_key")
-        PIN = bk.broker_credentials.get("pin")
-        SECRET_KEY = bk.broker_credentials.get("secret_id")
-        REDIRECT_URI = bk.broker_credentials.get("redirect_uri")
-
-        session = fyersModel.SessionModel(client_id=client_id, secret_key=SECRET_KEY, redirect_uri=REDIRECT_URI,
-                                          response_type='code', grant_type='authorization_code')
+        client_id = request.data.get("client_id")
         
-        url_to_activate = session.generate_authcode()
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
 
-        print(f'URL to activate APP: {url_to_activate}')
+        try:
+            # bk = UserDematAccount.objects.filter(is_active=True).first()
+            bk = UserDematAccount.objects.get(client_id=client_id)
+
+            APP_ID = client_id
+            APP_TYPE = bk.broker_credentials.get("app_type")
+            client_id = f'{APP_ID}-{APP_TYPE}'
+            FY_ID = bk.broker_credentials.get("fy_id")
+            APP_ID_TYPE = bk.broker_credentials.get("app_id_type")
+            TOTP_KEY = bk.broker_credentials.get("totp_key")
+            PIN = bk.broker_credentials.get("pin")
+            SECRET_KEY = bk.broker_credentials.get("secret_id")
+            REDIRECT_URI = bk.broker_credentials.get("redirect_uri")
+
+            session = fyersModel.SessionModel(client_id=client_id, secret_key=SECRET_KEY, redirect_uri=REDIRECT_URI,
+                                            response_type='code', grant_type='authorization_code')
+            
+            url_to_activate = session.generate_authcode()
+
+            # print(f'URL to activate APP: {url_to_activate}')
+            
+            # Step 1: Retrieve request_key from send_login_otp API
+            send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
+            if send_otp_result[0] != SUCCESS:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"send_login_otp failure", error_details=send_otp_result[1])
+
+            # Step 2: Verify TOTP and get request_key from verify_otp API
+            for _ in range(1, 3):
+                request_key = send_otp_result[1]
+                verify_totp_result = self.verify_totp(request_key=request_key, totp=pyotp.TOTP(TOTP_KEY).now())
+                if verify_totp_result[0] != SUCCESS:
+                    time.sleep(1)
+                else:
+                    break
+
+            request_key_2 = verify_totp_result[1]
+
+            # Step 3: Verify PIN and get the access token
+            ses = requests.Session()
+            payload_pin = {"request_key": request_key_2, "identity_type": "pin", "identifier": PIN, "recaptcha_token": ""}
+            res_pin = ses.post(URL_VERIFY_PIN, json=payload_pin).json()
+
+            if 'data' not in res_pin:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="PIN verification failed", error_details=res_pin)
+
+            ses.headers.update({
+                'authorization': f"Bearer {res_pin['data']['access_token']}"
+            })
+            
         
-        # Step 1: Retrieve request_key from send_login_otp API
-        send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
-        if send_otp_result[0] != SUCCESS:
-            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"send_login_otp failure", error_details=send_otp_result[1])
+            authParam = {
+                "fyers_id":FY_ID,
+                "app_id":APP_ID,
+                "redirect_uri":REDIRECT_URI,
+                "appType":APP_TYPE,
+                "code_challenge":"",
+                "state":"None",
+                "scope":"",
+                "nonce":"",
+                "response_type":"code",
+                "create_cookie":True
+            }
 
-        # Step 2: Verify TOTP and get request_key from verify_otp API
-        for _ in range(1, 3):
-            request_key = send_otp_result[1]
-            verify_totp_result = self.verify_totp(request_key=request_key, totp=pyotp.TOTP(TOTP_KEY).now())
-            if verify_totp_result[0] != SUCCESS:
-                time.sleep(1)
-            else:
-                break
-
-        request_key_2 = verify_totp_result[1]
-
-        # Step 3: Verify PIN and get the access token
-        ses = requests.Session()
-        payload_pin = {"request_key": request_key_2, "identity_type": "pin", "identifier": PIN, "recaptcha_token": ""}
-        res_pin = ses.post(URL_VERIFY_PIN, json=payload_pin).json()
-
-        if 'data' not in res_pin:
-            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="PIN verification failed", error_details=res_pin)
-
-        ses.headers.update({
-            'authorization': f"Bearer {res_pin['data']['access_token']}"
-        })
+            authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
         
-    
-        authParam = {
-            "fyers_id":FY_ID,
-            "app_id":APP_ID,
-            "redirect_uri":REDIRECT_URI,
-            "appType":APP_TYPE,
-            "code_challenge":"",
-            "state":"None",
-            "scope":"",
-            "nonce":"",
-            "response_type":"code",
-            "create_cookie":True
-        }
+            if 'Url' not in authres:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
+            
+            url = authres['Url']
+            parsed = urlparse(url)
+            auth_code = parse_qs(parsed.query)['auth_code'][0]
+            session.set_token(auth_code)
+            
+            # Generate token and store the access token
+            response = session.generate_token()
+            access_token = response.get("access_token", None)
 
-        authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
-       
-        if 'Url' not in authres:
-            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
-        
-        url = authres['Url']
-        parsed = urlparse(url)
-        auth_code = parse_qs(parsed.query)['auth_code'][0]
-        session.set_token(auth_code)
-        
-        # Generate token and store the access token
-        response = session.generate_token()
-        access_token = response.get("access_token", None)
+            if access_token:
+                bk.access_token = access_token
+                bk.save()  
 
-        if access_token:
-            bk.access_token = access_token
-            bk.save()  
+                serializer = UserDematAccountSerializer(bk)
+                return ok_response(data=serializer.data, message='Access token stored successfully.')
 
-            serializer = UserDematAccountSerializer(bk)
-            return ok_response(data=serializer.data, message='Access token stored successfully.')
-
-        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Failed to retrieve access token", error_details=access_token)
-        
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Failed to retrieve access token", error_details=access_token)
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
 
 # ViewBrokers
 class ViewBrokers(generics.ListAPIView):
@@ -278,7 +287,6 @@ class ViewUserDematAccount(generics.ListAPIView):
     
     def get_queryset(self):
         queryset = UserDematAccount.objects.filter(is_active=True)
-        
         client_id = self.request.query_params.get('client_id', None)
         
         if any([client_id]):
@@ -499,3 +507,71 @@ class DeleteIndicesMaster(generics.RetrieveDestroyAPIView):
         
         return ok_response(data=serializer.data, message="Successfully delete indice.")   
 
+
+class FyerProfileAPIView(APIView):
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        access_token = request.data.get("access_token")
+        
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        if not access_token:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        try:
+            # bk = UserDematAccount.objects.filter(is_active=True).first()
+            bk = UserDematAccount.objects.get(client_id=client_id,access_token=access_token)
+
+            APP_ID = client_id
+            access_token = bk.access_token
+            APP_TYPE = bk.broker_credentials.get("app_type")
+
+            client_id = f'{APP_ID}-{APP_TYPE}'
+            
+            # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+            fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+            # Make a request to get the user profile information
+            response = fyers.get_profile()
+            if(response.get("code") == 200):
+                return ok_response(data=response.get("data"), message="Successfully fetch broker profile.")   
+            else:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                
+            
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+    
+class FyerOrdersAPIView(APIView):
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        access_token = request.data.get("access_token")
+        
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        if not access_token:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        try:
+            bk = UserDematAccount.objects.get(client_id=client_id,access_token=access_token)
+
+            APP_ID = client_id
+            access_token = bk.access_token
+            APP_TYPE = bk.broker_credentials.get("app_type")
+
+            client_id = f'{APP_ID}-{APP_TYPE}'
+            
+            # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+            fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+            # Make a request to get the user profile information
+            response = fyers.orderbook()
+            if(response.get("code") == 200):
+                return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+            else:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                
+            
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+    
