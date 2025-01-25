@@ -23,9 +23,11 @@ class LTPClient:
 
 
     async def send_to_websocket(self, data):
+        
         try:
-            async with websockets.connect("ws://localhost:6789") as websocket:
-                # Send the data to the WebSocket
+            # async with websockets.serve(data, "0.0.0.0", 6789):
+            async with websockets.connect("ws://0.0.0.0:6789") as websocket:
+
                 await websocket.send(json.dumps(data))
                 print("Data sent to WebSocket.")
         except Exception as e:
@@ -79,6 +81,7 @@ class LTPClient:
 
             # Send the result data to the WebSocket server
             await self.send_to_websocket(result_data)
+            
         else:
             print(f"Error fetching quotes: {response}")
 
@@ -149,8 +152,6 @@ async def main():
     while True:
         for symbol in symbols:
             await client.fetch_ltp_for_symbol(symbol)
-
-        # Sleep for 2 seconds before the next fetch
         await asyncio.sleep(2)
 
 if __name__ == "__main__":
