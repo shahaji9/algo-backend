@@ -10,7 +10,7 @@ class ViewStrategy(generics.ListAPIView):
     serializer_class = StrategySerializer
     
     def get_queryset(self):
-        queryset = Strategy.objects.filter(is_active=True)
+        queryset = Strategy.objects.filter()
         
         symbol = self.request.query_params.get('symbol', None)
         
