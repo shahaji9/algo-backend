@@ -425,7 +425,8 @@ def main():
                                            
                             else:
                             
-                                if live_ltp >= entry and buy_status == None:
+                                if live_ltp >= entry and live_ltp<= entry+5 and buy_status == None:
+                                    print("W"*100)
                                     if buy_status:
                                         print(f"{symbol} - already bought")
                                         if full_exit_status:
@@ -434,6 +435,8 @@ def main():
                                     else:
                                         buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
                                         strategy.save()
+                                else:
+                                    print("A"*100)        
                                        
                                         
                                 
