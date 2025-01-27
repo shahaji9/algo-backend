@@ -148,7 +148,7 @@ async def reconnect_client(websocket):
         try:
             print(f"Reconnecting client {websocket.remote_address}...")
             # Here, you can use the same connection handle method or provide a new one
-            new_websocket = await websockets.connect("ws://localhost:8765")  # Adjust the server address if needed
+            new_websocket = await websockets.connect("ws://0.0.0.0:8765")  # Adjust the server address if needed
             print(f"Reconnected to {new_websocket.remote_address}")
             connected_clients.add(new_websocket)
             await handle_client(new_websocket)  # Handle the new WebSocket connection
@@ -171,7 +171,7 @@ async def main():
 
     # Start WebSocket server
     server = await websockets.serve(handle_client, "0.0.0.0", 8765)
-    print("WebSocket server started on ws://localhost:8765")
+    print("WebSocket server started on ws://0.0.0.0:8765")
     
     # Fetch and broadcast LTP data for each symbol in a loop
     while True:
