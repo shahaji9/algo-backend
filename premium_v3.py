@@ -6,7 +6,7 @@ import websockets
 from asgiref.sync import sync_to_async
 from fyers_apiv3 import fyersModel
 import time
-
+import constant
 # Set up Django environment
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
@@ -88,7 +88,7 @@ class LTPClient:
                 # Create the result structure, including color based on difference
                 result = {
                     "index": index,
-                    "color": 'green' if difference > 0 else 'red',
+                    "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
                     # 'total_open_ltp': "{:.2f}".format(total_open_ltp),
                     # 'total_open_price': "{:.2f}".format(total_open_price),
