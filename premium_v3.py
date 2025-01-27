@@ -26,6 +26,8 @@ class LTPClient:
         self.processed_indices = set()
         self.all_results = []
 
+        self.sequence_number = 1 
+
     async def get_instrument(self, instrument_codes, index):
         """Fetch LTP for the given instrument codes."""
         
@@ -37,6 +39,7 @@ class LTPClient:
             await self.broadcast_to_clients(self.all_results)
             self.processed_indices.clear()  # Clear processed indices
             self.all_results.clear()
+            self.sequence_number = 0
         else:
             # If the index is new, mark it as processed and process the data
             self.processed_indices.add(index)
@@ -87,23 +90,15 @@ class LTPClient:
 
                 # Create the result structure, including color based on difference
                 result = {
+                    "sequence_number": self.sequence_number,
                     "index": index,
                     "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
-                    # 'total_open_ltp': "{:.2f}".format(total_open_ltp),
-                    # 'total_open_price': "{:.2f}".format(total_open_price),
-                    # 'difference': "{:.2f}".format(difference),
                 }
 
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
-
-                # # Debugging logs
-                # print("New LTP Data:", result)
-                # print("*" * 100)
-
-                # # Broadcast the result to clients after appending the result
-                # await self.broadcast_to_clients(self.all_results)
+                self.sequence_number += 1
 
             else:
                 print(f"Error fetching quotes: {response}")
