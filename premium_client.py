@@ -78,12 +78,16 @@ class LTPClient:
             result_data.append({
                 'total_open_ltp': total_open_ltp,
                 'total_open_price': total_open_price,
-                'difference': difference
+                'difference': difference,
+                'color': 'green' if difference > 0 else 'red'
             })
 
             # Send the result data to the WebSocket server
             await self.send_to_websocket(result_data)
             
+            print("LTP Data:", result_data)
+            print("*"*100)
+            await self.broadcast_to_clients(result_data)
         else:
             print(f"Error fetching quotes: {response}")
 
