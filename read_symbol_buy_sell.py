@@ -341,8 +341,7 @@ def main():
                     if strategy_data_str:
                         # Decode the JSON string into a Python dictionary
                         strategy_data = json.loads(strategy_data_str.decode('utf-8'))
-                        print("AJAY")
-                        print(strategy_data)
+
                         if strategy_data == 0:
                             print(f"Skipping key {key} as strategy_data is 0.")
                             continue
@@ -483,12 +482,12 @@ def main():
                     else:
                         print("Symbol list not found......")
                         print("Contact admin.")
-                        print("AKSHAY")
+                        
                         pass
                         
 
         except Exception as e:
-            print(f"Error AKSHAY: {e}")
+            print(f"Error : {e}")
             pass
 
 if __name__ == "__main__":
