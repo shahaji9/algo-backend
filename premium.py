@@ -5,7 +5,7 @@ import asyncio
 import websockets
 from asgiref.sync import sync_to_async
 from fyers_apiv3 import fyersModel
-
+import time
 
 # Set up Django environment
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
@@ -133,9 +133,29 @@ async def handle_client(websocket):
             await websocket.pong()  # Send a WebSocket pong to keep the connection alive
     except websockets.exceptions.ConnectionClosed:
         print(f"Connection closed: {websocket.remote_address}")
+        # Try to reconnect after a delay
+        print("Attempting to reconnect...")
+        await reconnect_client(websocket)
     finally:
         connected_clients.remove(websocket)
         print(f"Client {websocket.remote_address} removed. Total clients: {len(connected_clients)}")
+
+
+async def reconnect_client(websocket):
+    """Attempt to reconnect the WebSocket client."""
+    retry_delay = 5  # Time in seconds between reconnection attempts
+    while True:
+        try:
+            print(f"Reconnecting client {websocket.remote_address}...")
+            # Here, you can use the same connection handle method or provide a new one
+            new_websocket = await websockets.connect("ws://localhost:8765")  # Adjust the server address if needed
+            print(f"Reconnected to {new_websocket.remote_address}")
+            connected_clients.add(new_websocket)
+            await handle_client(new_websocket)  # Handle the new WebSocket connection
+            break
+        except Exception as e:
+            print(f"Reconnection failed: {e}")
+            await asyncio.sleep(retry_delay)  # Wait before retrying
 
 
 async def main():
@@ -150,7 +170,7 @@ async def main():
     client = LTPClient(credential, symbols)
 
     # Start WebSocket server
-    server = await websockets.serve(handle_client, "localhost", 8765)
+    server = await websockets.serve(handle_client, "0.0.0.0", 8765)
     print("WebSocket server started on ws://localhost:8765")
     
     # Fetch and broadcast LTP data for each symbol in a loop
@@ -163,3 +183,4 @@ async def main():
 if __name__ == "__main__":
     # Run the main function using asyncio
     asyncio.run(main())
+
