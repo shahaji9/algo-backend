@@ -27,8 +27,9 @@ class LTPClient:
         try:
             # async with websockets.serve(data, "0.0.0.0", 6789):
             async with websockets.connect("ws://0.0.0.0:6789") as websocket:
-
-                await websocket.send(json.dumps(data))
+                
+                # await websocket.send(json.dumps(data))
+                await websocket.send("Akshay")
                 print("Data sent to WebSocket.")
         except Exception as e:
             print(f"Error sending data to WebSocket: {e}")
