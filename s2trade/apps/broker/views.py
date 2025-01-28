@@ -92,7 +92,7 @@ class FyersLoginAPIView(APIView):
             
             url_to_activate = session.generate_authcode()
 
-            # print(f'URL to activate APP: {url_to_activate}')
+            print(f'URL to activate APP: {url_to_activate}')
             
             # Step 1: Retrieve request_key from send_login_otp API
             send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
