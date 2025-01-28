@@ -7,7 +7,9 @@ from .views import(
    DeleteStrategy,
 
    ViewOrders,
-   ViewMultiOrdersLogs
+   GetOrderLogs,
+   ViewMultiOrdersLogs,
+   GetMultiOrderLogs
 
 )
 
@@ -22,7 +24,8 @@ urlpatterns = [
 
     # Order Logs
     path('view-orders-logs/', ViewOrders.as_view(), name='view-orders-logs'),
+    path('get-orders-logs/<str:symbol>/', GetOrderLogs.as_view(), name='get-orders-logs'),
+
     path('view-multi-orders-logs/', ViewMultiOrdersLogs.as_view(), name='view-multi-orders-logs'),
-
-
+    path('get-multi-orders-logs/<str:symbol>/', GetMultiOrderLogs.as_view(), name='get-multi-orders-logs'),
 ]
