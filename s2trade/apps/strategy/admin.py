@@ -5,7 +5,7 @@ from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, MainIndex
 class StrategyAdmin(admin.ModelAdmin):
     # Display all fields in the list view
     list_display = (
-        'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'target', 'sl_second', 'full_exit', 'book_50',
+        'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first','loss', 'target','profit_on_exist','profit_on_full_exist_without_50_book','second_sl_loss', 'sl_second', 'full_exit', 'book_50','profit_on_50',
         'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status', 'current_quantity',
         'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'capital', 'loop', 'created_on', 'updated_on', 'is_active'
     )

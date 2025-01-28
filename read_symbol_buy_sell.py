@@ -14,6 +14,7 @@ from s2trade.apps.strategy.models import Strategy
 from buy_sell import place_buy_orders, place_sell_orders
 from s2trade.apps.strategy.tasks import orders_logs
 
+import constant
 # Buy Orders
 def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty):
 
@@ -333,13 +334,18 @@ def main():
           
             if keys:
                 for key in keys:
+
                     # Fetch the strategy data from Redis
                     strategy_data_str = redis_client.get(key)
 
                     if strategy_data_str:
                         # Decode the JSON string into a Python dictionary
                         strategy_data = json.loads(strategy_data_str.decode('utf-8'))
-                       
+
+                        if strategy_data == 0:
+                            print(f"Skipping key {key} as strategy_data is 0.")
+                            continue
+                              
                         entry = strategy_data.get("entry", "")
                         buy_status = strategy_data.get("buy_status", "")
                         symbol = strategy_data.get("symbol", "")
@@ -425,7 +431,7 @@ def main():
                                             
                                 else:
                                 
-                                    if live_ltp >= entry and live_ltp<= entry+5 and buy_status == None:
+                                    if live_ltp >= entry and live_ltp<= entry+constant.BUFFER_VALUE and buy_status == None:
                                         print("W"*100)
                                         if buy_status:
                                             print(f"{symbol} - already bought")
@@ -476,10 +482,12 @@ def main():
                     else:
                         print("Symbol list not found......")
                         print("Contact admin.")
-                        exit(0)
+                        
+                        pass
+                        
 
         except Exception as e:
-            print(f"Error: {e}")
+            print(f"Error : {e}")
             pass
 
 if __name__ == "__main__":

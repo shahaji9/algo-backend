@@ -37,7 +37,7 @@ class LTPClient:
             await self.broadcast_to_clients(self.all_results)
             self.processed_indices.clear()  # Clear processed indices
             self.all_results.clear()
-            
+            self.sequence_number = 0
         else:
             # If the index is new, mark it as processed and process the data
             self.processed_indices.add(index)
@@ -91,11 +91,15 @@ class LTPClient:
                     "index": index,
                     "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
+                    # 'total_open_ltp': "{:.2f}".format(total_open_ltp),
+                    # 'total_open_price': "{:.2f}".format(total_open_price),
+                    # 'difference': "{:.2f}".format(difference),
                 }
 
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
-               
+                self.sequence_number += 1
+
             else:
                 print(f"Error fetching quotes: {response}")
 
