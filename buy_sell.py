@@ -46,7 +46,7 @@ def number_split(qty, freeze_quantity):
     return result
 
 # get all users
-users = UserDematAccount.objects.filter(is_active=True, is_logged_in=True, trading_disabled=True).all()
+users = UserDematAccount.objects.filter(is_active=True, is_logged_in=True, trading_disabled=False).all()
 if not users:
     error("Users not found")
 
