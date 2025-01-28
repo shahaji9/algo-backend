@@ -5,7 +5,7 @@ import asyncio
 import websockets
 from asgiref.sync import sync_to_async
 from fyers_apiv3 import fyersModel
-import time
+import re
 import constant
 # Set up Django environment
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
@@ -37,7 +37,7 @@ class LTPClient:
             await self.broadcast_to_clients(self.all_results)
             self.processed_indices.clear()  # Clear processed indices
             self.all_results.clear()
-           
+            self.sequence_number = 0
         else:
             # If the index is new, mark it as processed and process the data
             self.processed_indices.add(index)
@@ -86,19 +86,20 @@ class LTPClient:
                     'difference': "{:.2f}".format(difference),
                 })
 
+                id_value = index.split("_")[0]
+                index_symbol = "_".join(index.split("_")[1:])
+
                 # Create the result structure, including color based on difference
                 result = {
-                    "index": index,
+                    "id":id_value,
+                    "index": index_symbol,
                     "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
-                    # 'total_open_ltp': "{:.2f}".format(total_open_ltp),
-                    # 'total_open_price': "{:.2f}".format(total_open_price),
-                    # 'difference': "{:.2f}".format(difference),
                 }
 
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
-                
+                self.sequence_number += 1
 
             else:
                 print(f"Error fetching quotes: {response}")
@@ -113,8 +114,10 @@ class LTPClient:
             print("No connected clients to broadcast.")
 
     async def fetch_ltp_for_symbol(self, symbol):
-        """Fetch LTP data for a single symbol and broadcast."""
-        data = {"symbol": symbol, "strikecount": 1, "timestamp": ""}
+       
+        cleaned_symbol = re.sub(r'^\d+_', '', symbol)
+
+        data = {"symbol": cleaned_symbol, "strikecount": 1, "timestamp": ""}
         fyers = fyersModel.FyersModel(client_id=self.client_id, token=self.access_token, is_async=False, log_path="")
 
         response = fyers.optionchain(data=data)
@@ -130,9 +133,9 @@ class LTPClient:
 
                 await self.get_instrument(instrument_codes_str, symbol)
             else:
-                print(f"No suitable strike found for {symbol}.")
+                print(f"No suitable strike found for {cleaned_symbol}.")
         else:
-            print(f"Failed to fetch option chain data for {symbol}.")
+            print(f"Failed to fetch option chain data for {cleaned_symbol}.")
 
     def get_closest_strike(self, ltp, options_chain, delta=50):
         """Find the closest strike price within a given delta."""

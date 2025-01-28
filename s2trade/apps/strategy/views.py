@@ -119,6 +119,31 @@ class ViewOrders(generics.ListAPIView):
         
         return queryset
     
+# Get GetOrderLogs
+class GetOrderLogs(generics.RetrieveAPIView):
+    serializer_class = OrdersSerializer    
+    lookup_field = 'symbol'
+
+    def get_queryset(self):
+        # Fetch the symbol from the URL parameters
+        symbol = self.kwargs.get('symbol')  
+        return Orders.objects.filter(symbol=symbol).all()
+
+    def get(self, request, *args, **kwargs):
+        try:
+            
+            instance = self.get_object()
+        except Exception as e:
+            return error_response(status_code=404, message="Log not found.", error_details=str(e))
+
+        # Serialize the data
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+
+        # Return the successful response
+        return ok_response(data=response_data, message="Successfully get log.")
+        
+    
 # View MultiOrdersLogs
 class ViewMultiOrdersLogs(generics.ListAPIView):
     
@@ -138,3 +163,28 @@ class ViewMultiOrdersLogs(generics.ListAPIView):
             return queryset.filter(**filter_kwargs)
         
         return queryset    
+    
+
+# Get GetOrderLogs
+class GetMultiOrderLogs(generics.RetrieveAPIView):
+    serializer_class = MultiOrdersLogsSerializer    
+    lookup_field = 'symbol'
+
+    def get_queryset(self):
+        # Fetch the symbol from the URL parameters
+        symbol = self.kwargs.get('symbol')  
+        return MultiOrdersLogs.objects.filter(symbol=symbol).all()
+
+    def get(self, request, *args, **kwargs):
+        try:
+            
+            instance = self.get_object()
+        except Exception as e:
+            return error_response(status_code=404, message="Logs not found.", error_details=str(e))
+
+        # Serialize the data
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+
+        # Return the successful response
+        return ok_response(data=response_data, message="Successfully get logs.")
