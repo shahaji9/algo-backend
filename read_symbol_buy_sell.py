@@ -36,6 +36,8 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.indicator
             price = live_ltp
+            print("current_quantity::")
+            print(current_quantity)
             lot_size = math.floor(int(current_quantity))
             if "MCX" in exchange:
                 _quantity = lot_size

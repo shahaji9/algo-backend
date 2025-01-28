@@ -17,7 +17,7 @@ from s2trade.apps.broker.models import UserDematAccount
 from s2trade.apps.strategy.tasks import broker_orders_logs
 
 # Set up logging configuration with red bold for errors and green bold for success
-logging.basicConfig(level=logging.DEBUG)
+# logging.basicConfig(level=logging.DEBUG)
 
 # Custom function to log success in bold green
 def success(message):
@@ -54,7 +54,8 @@ if not users:
 def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict):
 
     for user in users:
-    
+        print("user")
+        print(user)
         APP_ID = user.client_id
         APP_TYPE = user.broker_credentials.get("app_type")
         client_id = f'{APP_ID}-{APP_TYPE}'
@@ -101,14 +102,16 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     response = fyers.place_order(data=data)
                     success(f"{response}")
                    
+                    order_id = response.get("id")
+                    message = response.get("message")
                     if response.get("s") == "ok":
-                        order_id = response.get("id")
-                        message = response.get("message")
                         broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
                     else:
                         broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
                                     
             else:
+                print("quantity")
+                print(quantity)
                 data = {
                     "symbol": symbol,
                     "qty": int(quantity),
@@ -124,17 +127,17 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                 }
 
                 success("Executing single BUY orders.")
-
+                print(data)
                 # Place the order
                 response = fyers.place_order(data=data)
                 success(f"{response}")
                 
-                if response.get("s") == "ok":
-                    order_id = response.get("id")
-                    message = response.get("message")
-                    broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
+                order_id = response.get("id")
+                message = response.get("message")
+                if response.get("s") == "ok":                    
+                    broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict) 
+                    broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict) 
         else:
             # quntity 0 then pass
             error(f"Quantity is {quantity}.")
@@ -196,9 +199,9 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                     response = fyers.place_order(data=data)
                     success(f"{response}")
                     
+                    order_id = response.get("id")
+                    message = response.get("message")
                     if response.get("s") == "ok":
-                        order_id = response.get("id")
-                        message = response.get("message")
                         broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
                     else:
                         broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
@@ -224,12 +227,12 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                 response = fyers.place_order(data=data)
                 success(f"{response}")
                 
+                order_id = response.get("id")
+                message = response.get("message")
                 if response.get("s") == "ok":
-                    order_id = response.get("id")
-                    message = response.get("message")
-                    broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
+                    broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
+                    broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
         else:
             # quntity 0 then pass
             error(f"Quantity is {quantity}.")
@@ -243,14 +246,16 @@ if __name__ == '__main__':
 
     # symbol= "NSE:NIFTY2511623200CE" 
     # symbol= "NSE:BANKNIFTY25JAN49000CE" 
-    symbol= "NSE:NIFTY2512323200CE" 
-    quantity=225
+    symbol= "MCX:CRUDEOIL25FEB6500PE" 
+    quantity=4
     order_type="LIMIT"
-    price=196
+    price=228
     stop_price=0
-    freeze_qty=1800
-    lot_size=75
+    freeze_qty=10000
+    lot_size=100
     capital=100000
+    when_called="BUY"
+    to_dict={}
 
-    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty)
+    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict)
    

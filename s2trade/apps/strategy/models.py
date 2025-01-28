@@ -80,7 +80,11 @@ class Strategy(models.Model):
             # Calculate quantity before saving the model
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
             self.current_quantity = self.quantity
-          
+
+            if self.indice.symbol == "CRUDEOIL":
+                self.quantity = self.quantity // self.indice.lot_size
+                self.current_quantity = self.quantity    
+                      
             self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
             self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
 
@@ -195,8 +199,8 @@ class BrokerOrderLogs(models.Model):
         return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"
 
     class Meta:
-        verbose_name = 'Order Log'
-        verbose_name_plural = 'Order Logs'
+        verbose_name = 'Broker Order Log'
+        verbose_name_plural = 'Broker Order Logs'
         ordering = ['-id']
 
 
