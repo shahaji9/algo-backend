@@ -166,25 +166,23 @@ class ViewMultiOrdersLogs(generics.ListAPIView):
     
 
 # Get GetOrderLogs
-class GetMultiOrderLogs(generics.RetrieveAPIView):
+class GetMultiOrderLogs(generics.ListAPIView):
     serializer_class = MultiOrdersLogsSerializer    
     lookup_field = 'symbol'
 
     def get_queryset(self):
-        # Fetch the symbol from the URL parameters
         symbol = self.kwargs.get('symbol')  
-        return MultiOrdersLogs.objects.filter(symbol=symbol).all()
 
-    def get(self, request, *args, **kwargs):
-        try:
+        queryset = MultiOrdersLogs.objects.filter(symbol=symbol).all()
+        
+        # symbol = self.request.query_params.get('symbol', None)
+        
+        # if any([symbol]):
+        #     filter_kwargs = {}
             
-            instance = self.get_object()
-        except Exception as e:
-            return error_response(status_code=404, message="Logs not found.", error_details=str(e))
-
-        # Serialize the data
-        serializer = self.get_serializer(instance)
-        response_data = serializer.data
-
-        # Return the successful response
-        return ok_response(data=response_data, message="Successfully get logs.")
+        #     if symbol is not None:
+        #         filter_kwargs['symbol__istartswith'] = symbol
+                
+        #     return queryset.filter(**filter_kwargs)
+        
+        return queryset 

@@ -347,6 +347,7 @@ def main():
                             continue
                               
                         entry = strategy_data.get("entry", "")
+                        buffer_value = entry + constant.BUFFER_VALUE
                         buy_status = strategy_data.get("buy_status", "")
                         symbol = strategy_data.get("symbol", "")
                         signal = strategy_data.get("signal", "")
@@ -431,15 +432,15 @@ def main():
                                             
                                 else:
                                 
-                                    if live_ltp >= entry and live_ltp<= entry+constant.BUFFER_VALUE and buy_status == None:
+                                    if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
                                         print("W"*100)
                                         if buy_status:
                                             print(f"{symbol} - already bought")
                                             if full_exit_status:
-                                                buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                                buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
                                                 strategy.save()
                                         else:
-                                            buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                            buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
                                             strategy.save()
                                     else:
                                         print("A"*100)        
