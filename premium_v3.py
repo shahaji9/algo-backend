@@ -28,7 +28,7 @@ class LTPClient:
 
     async def get_instrument(self, instrument_codes, index):
         """Fetch LTP for the given instrument codes."""
-        
+       
         if index in self.processed_indices:
             # If the index has already been processed, broadcast the current result
             print(f"Index {index} already processed. Broadcasting the existing result.")
@@ -37,7 +37,7 @@ class LTPClient:
             await self.broadcast_to_clients(self.all_results)
             self.processed_indices.clear()  # Clear processed indices
             self.all_results.clear()
-            self.sequence_number = 0
+           
         else:
             # If the index is new, mark it as processed and process the data
             self.processed_indices.add(index)
@@ -98,7 +98,7 @@ class LTPClient:
 
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
-                self.sequence_number += 1
+                
 
             else:
                 print(f"Error fetching quotes: {response}")
