@@ -1,6 +1,9 @@
 from django.urls import path
 from .views import (
     FyersLoginAPIView,
+    LogoutFyer,
+    ToggleTradingStatus,
+
     FyerProfileAPIView,
     FyerOrdersAPIView,
     FyerOrdersExitAPIView,
@@ -27,6 +30,9 @@ from .views import (
 
 urlpatterns = [
     path('fyers-login/', FyersLoginAPIView.as_view(), name='fyers-login'),
+    path('logout-fyer/<str:client_id>/', LogoutFyer.as_view(), name='logout-fyer'),
+    path('toggle-trading/<str:client_id>/', ToggleTradingStatus.as_view(), name='toggle-trading'),
+
     path('fyers-profile/', FyerProfileAPIView.as_view(), name='fyers-profile'),
     path('fyers-orders/', FyerOrdersAPIView.as_view(), name='fyers-profile'),
     path('fyers-orders-exit/', FyerOrdersExitAPIView.as_view(), name='fyers-profile'),

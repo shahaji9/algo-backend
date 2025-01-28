@@ -152,6 +152,7 @@ class FyersLoginAPIView(APIView):
 
             if access_token:
                 bk.access_token = access_token
+                bk.is_logged_in = True
                 bk.save()  
 
                 serializer = UserDematAccountSerializer(bk)
@@ -160,6 +161,79 @@ class FyersLoginAPIView(APIView):
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Failed to retrieve access token", error_details=access_token)
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+
+# logout-fyer
+class LogoutFyer(APIView):
+
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
+
+    serializer_class = UserDematAccountSerializer
+
+    lookup_field = "client_id"
+
+    def get_queryset(self):
+        # Assuming `Brokers` model has a `client_id` field
+        return UserDematAccount.objects.filter(is_active=True)
+
+    def put(self, request, *args, **kwargs):
+        client_id = self.kwargs.get("client_id")  # Getting client_id from URL kwargs
+        
+        # Find the broker using client_id
+        try:
+            instance = UserDematAccount.objects.get(client_id=client_id, is_active=True)
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=404, message="Broker not found.", error_details="Broker with the given client_id not found or already inactive.")
+        
+        # Set is_active to False to deactivate the broker
+        instance.is_logged_in = False
+        instance.access_token = None
+        instance.save()
+        
+        # Serialize the deactivated broker instance
+        serializer = UserDematAccountSerializer(instance)
+        
+        return ok_response(data=serializer.data, message="Successfully logged out broker.")
+
+# ToggleTradingStatus
+class ToggleTradingStatus(APIView):
+    lookup_field = "client_id"
+
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
+    
+    def get_queryset(self):
+        # Assuming `Brokers` model has a `client_id` field
+        return UserDematAccount.objects.filter(is_active=True)
+
+    def put(self, request, *args, **kwargs):
+        client_id = self.kwargs.get("client_id")  # Get client_id from the URL
+        
+        # Fetch the broker instance by client_id
+        try:
+            instance = UserDematAccount.objects.get(client_id=client_id, is_active=True)
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=404, message="Broker not found.", error_details="Broker with the given client_id not found or inactive.")
+        
+        # Toggle the trading_disabled field
+        if instance.trading_disabled:
+            instance.trading_disabled = False  # If it's True, set it to False
+        else:
+            instance.trading_disabled = True  # If it's False, set it to True
+        
+        instance.save()  # Save the changes
+        
+          # Manually create a response data dict
+        response_data = {
+            "client_id": instance.client_id,
+            "is_active": instance.is_active,
+            "trading_disabled": instance.trading_disabled,
+            # Include any other fields you need to return
+        }
+        
+        return ok_response(data=response_data, message="Successfully toggled trading status.")
+
+
 
 # ViewBrokers
 class ViewBrokers(generics.ListAPIView):
