@@ -13,7 +13,7 @@ admin.site.register(Brokers, BrokersAdmin)
 # UserDematAccountAdmin
 class UserDematAccountAdmin(admin.ModelAdmin):
 
-    list_display = ('broker', 'client_id', 'access_token', 'created_on', 'updated_on', 'is_active')
+    list_display = ('broker', 'client_id', 'access_token', 'is_logged_in', 'trading_disabled', 'created_on', 'updated_on', 'is_active')
     search_fields = ('client_id',)
 
 admin.site.register(UserDematAccount, UserDematAccountAdmin)

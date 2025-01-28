@@ -46,8 +46,9 @@ def number_split(qty, freeze_quantity):
     return result
 
 # get all users
-users = UserDematAccount.objects.filter(is_active=True).all()
-
+users = UserDematAccount.objects.filter(is_active=True, is_logged_in=True, trading_disabled=True).all()
+if not users:
+    error("Users not found")
 
 # Place BUY order 
 def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict):
