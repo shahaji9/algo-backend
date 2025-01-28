@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, MainIndex
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex
 
 class StrategyAdmin(admin.ModelAdmin):
     # Display all fields in the list view
@@ -59,6 +59,16 @@ class SymbolDataAdmin(admin.ModelAdmin):
     search_fields = ('ex_symbol', 'ex_sym_name', 'strike_price')
     
 admin.site.register(SymbolData, SymbolDataAdmin)
+
+
+# BrokerOrderLogsAdmin
+class BrokerOrderLogsAdmin(admin.ModelAdmin):
+    list_display = ('order_id', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data')
+    list_filter = ('client_id', 'order_type', 'symbol')
+    search_fields = ('client_id', 'order_id', 'symbol')
+    ordering = ('-id',)
+
+admin.site.register(BrokerOrderLogs, BrokerOrderLogsAdmin)
 
 # MainIndex
 class MainIndexAdmin(admin.ModelAdmin):

@@ -177,6 +177,29 @@ class MultiOrdersLogs(models.Model):
     def __str__(self):
         return self.symbol   
     
+    
+# BrokerOrderLogs
+class BrokerOrderLogs(models.Model):
+    
+    order_id = models.CharField(max_length=100) 
+    client_id = models.CharField(max_length=100) 
+    message = models.TextField()  
+    order_type = models.CharField(max_length=4,)
+    symbol = models.CharField(max_length=20)
+    order_qty = models.DecimalField(max_digits=10, decimal_places=2)
+    live_ltp = models.DecimalField(max_digits=10, decimal_places=2) 
+    when_called = models.DateTimeField(auto_now_add=True) 
+    order_data = models.JSONField() 
+
+    def __str__(self):
+        return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"
+
+    class Meta:
+        verbose_name = 'Order Log'
+        verbose_name_plural = 'Order Logs'
+        ordering = ['-id']
+
+
 
 # class SymbolData
 class SymbolData(models.Model):
@@ -197,13 +220,18 @@ class MainIndex(models.Model):
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
     def save(self, *args, **kwargs):
-        # Save the symbol in Redis with "INDEX_SYMBOL_" prefix
-        redis_client.set(f"INDEX_SYMBOL_{self.symbol}", self.symbol)
+        # Save the symbol in Redis with "INDEX_SYMBOL_" prefix and value
+        if self.id:  # After the object has an id
+            redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
+        else:
+            redis_key = f"INDEX_SYMBOL_TEMP_{self.symbol}"  # Temporary key before saving with ID
+        redis_client.set(redis_key, self.symbol)  # Set both key and value
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        # Delete related Redis entry when deleting the strategy
-        redis_client.delete(f"INDEX_SYMBOL_{self.symbol}")
+        # Delete related Redis entry using the id and symbol in the key
+        redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
+        redis_client.delete(redis_key)  # Delete the key from Redis
         super().delete(*args, **kwargs)
 
     def __str__(self):
