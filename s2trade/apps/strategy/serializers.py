@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
-from .models import Strategy
+from .models import Strategy, Orders, MultiOrdersLogs
 
+# StrategySerializer
 class StrategySerializer(serializers.ModelSerializer):
     
     class Meta:
@@ -12,3 +13,17 @@ class StrategySerializer(serializers.ModelSerializer):
                   )
         model = Strategy
 
+
+# OrdersSerializer
+class OrdersSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        fields = ('id', 'signal', 'symbol', 'quantity', 'live_ltp', 'when_called', 'order_data', 'created_on')
+        model = Orders
+
+# MultiOrdersLogsSerializer
+class MultiOrdersLogsSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        fields = ('id', 'signal', 'symbol', 'quantity', 'live_ltp', 'when_called', 'order_data', 'created_on')
+        model = MultiOrdersLogs        

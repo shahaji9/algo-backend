@@ -1,7 +1,7 @@
 from rest_framework import generics
 
-from .serializers import StrategySerializer
-from .models import Strategy
+from .serializers import StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer
+from .models import Strategy, Orders, MultiOrdersLogs
 from s2trade.apps.utils import ok_response, error_response
 
 # View Strategy
@@ -76,8 +76,6 @@ class UpdateStrategy(generics.RetrieveUpdateAPIView):
         return ok_response(data=response.data, message="Successfully updated strategy.")
 
                 
- 
-
 # Delete Strategy
 class DeleteStrategy(generics.RetrieveDestroyAPIView):
 
@@ -99,3 +97,44 @@ class DeleteStrategy(generics.RetrieveDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return ok_response(data=serializer.data, message="Successfully delete strategy.")   
+    
+
+# View Orders
+class ViewOrders(generics.ListAPIView):
+    
+    serializer_class = OrdersSerializer
+    
+    def get_queryset(self):
+        queryset = Orders.objects.filter().all()
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset
+    
+# View MultiOrdersLogs
+class ViewMultiOrdersLogs(generics.ListAPIView):
+    
+    serializer_class = MultiOrdersLogsSerializer
+    
+    def get_queryset(self):
+        queryset = MultiOrdersLogs.objects.filter().all()
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset    
