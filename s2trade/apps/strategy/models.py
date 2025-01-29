@@ -81,7 +81,8 @@ class Strategy(models.Model):
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
             self.current_quantity = self.quantity
 
-            if self.indice.symbol == "CRUDEOIL":
+            if self.indice.exchange == "MCX":
+                
                 self.quantity = self.quantity // self.indice.lot_size
                 self.current_quantity = self.quantity    
                       

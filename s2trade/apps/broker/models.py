@@ -26,7 +26,7 @@ class UserDematAccount(Comman):
 
 # class IndicesMaster
 class IndicesMaster(Comman):
-
+    exchange = models.CharField(max_length=10, null=False, blank=False)
     symbol = models.CharField(max_length=20, null=False, blank=False, unique=True)
     lot = models.IntegerField(null=False, blank=False, default=0)
     lot_size = models.IntegerField(null=False, blank=False, default=0)

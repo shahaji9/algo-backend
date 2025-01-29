@@ -22,7 +22,7 @@ admin.site.register(UserDematAccount, UserDematAccountAdmin)
 # IndicesMasterAdmin
 class IndicesMasterAdmin(admin.ModelAdmin):
 
-    list_display = ('symbol', 'lot', 'lot_size', 'freeze_qty', 'created_on', 'updated_on', 'is_active')
+    list_display = ('symbol', 'exchange', 'lot', 'lot_size', 'freeze_qty', 'created_on', 'updated_on', 'is_active')
     search_fields = ('symbol',)
 
 admin.site.register(IndicesMaster, IndicesMasterAdmin)

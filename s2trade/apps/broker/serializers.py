@@ -17,7 +17,7 @@ class UserDematAccountSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserDematAccount
-        fields = ['id', 'broker', 'broker_name', 'client_id', 'access_token', 'broker_credentials','token_valid']
+        fields = ['id', 'broker', 'broker_name', 'client_id', 'access_token', 'broker_credentials','token_valid', 'is_logged_in', 'trading_disabled']
         read_only_fields = ['id', 'broker_name']
     def get_token_valid(self, obj):
         

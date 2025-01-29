@@ -356,8 +356,8 @@ class DeleteBroker(generics.RetrieveDestroyAPIView):
 # ViewUserDematAccount
 class ViewUserDematAccount(generics.ListAPIView):
 
-    authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
     
     serializer_class = UserDematAccountSerializer
     
@@ -421,8 +421,8 @@ class GetUserDematAccount(generics.RetrieveAPIView):
 # UpdateUserDematAccount
 class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
 
-    authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
     
     serializer_class = UserDematAccountSerializer
     
