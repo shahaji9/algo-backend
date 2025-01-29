@@ -92,8 +92,8 @@ class DeleteStrategy(generics.RetrieveDestroyAPIView):
            return error_response(status_code=404, message="Strategy not found.", error_details=str(e))
 
 
-        instance.is_active=False
-        instance.save()
+
+        instance.delete()
         serializer = self.get_serializer(instance)
         
         return ok_response(data=serializer.data, message="Successfully delete strategy.")   
