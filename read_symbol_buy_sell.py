@@ -100,8 +100,9 @@ def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, l
 
     
     strategy.book_50_status = True
-    book50_quantity = (math.floor(int(current_quantity * 0.5) // lot_size)) * lot_size
+    book50_quantity = (math.ceil(int(current_quantity * 0.5) / lot_size)) * lot_size
     strategy.current_quantity = current_quantity - book50_quantity
+    print( strategy.current_quantity)
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
 
@@ -328,7 +329,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        # time.sleep(2)
+        time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
