@@ -328,7 +328,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        time.sleep(2)
+        # time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
