@@ -99,7 +99,6 @@ class LTPClient:
 
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
-                self.sequence_number += 1
 
             else:
                 print(f"Error fetching quotes: {response}")
@@ -121,6 +120,8 @@ class LTPClient:
         fyers = fyersModel.FyersModel(client_id=self.client_id, token=self.access_token, is_async=False, log_path="")
 
         response = fyers.optionchain(data=data)
+
+        print(response)
         
         if response.get('code') == 200 and 'data' in response:
             option_chain = response['data']['optionsChain']
