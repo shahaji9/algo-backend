@@ -421,8 +421,8 @@ class GetUserDematAccount(generics.RetrieveAPIView):
 # UpdateUserDematAccount
 class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
 
-    # authentication_classes = [JWTAuthentication]
-    # permission_classes = (IsAuthenticated,)
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
     
     serializer_class = UserDematAccountSerializer
     
