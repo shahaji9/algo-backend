@@ -79,19 +79,23 @@ class Strategy(models.Model):
 
             # Calculate quantity before saving the model
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+            
             self.current_quantity = self.quantity
-
-            if self.indice.exchange == "MCX":
-                
-                self.quantity = self.quantity // self.indice.lot_size
-                self.current_quantity = self.quantity    
-                      
+           
             self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
+           
             self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
-
+           
             self.profit_on_50 = (self.book_50 - self.entry)*( self.current_quantity // 2  )
-            self.loss = (self.entry - self.sl_first) * ( self.current_quantity)
+            
+            self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
+           
             self.profit_on_full_exist_without_50_book = (self.target - self.entry) * (self.current_quantity)
+            
+            if self.indice.exchange == "MCX":
+                self.quantity = self.quantity // self.indice.lot_size
+                self.current_quantity = self.quantity   
+                      
             self.calculate_status = True
         
         # If not active, delete from Redis
