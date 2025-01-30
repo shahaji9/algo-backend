@@ -350,7 +350,6 @@ def main():
                             continue
                               
                         entry = strategy_data.get("entry", "")
-                        buffer_value = entry + constant.BUFFER_VALUE
                         buy_status = strategy_data.get("buy_status", "")
                         symbol = strategy_data.get("symbol", "")
                         signal = strategy_data.get("signal", "")
@@ -378,8 +377,9 @@ def main():
                         capital = strategy_data.get("capital")
                         book_50_status = strategy_data.get("book_50_status")
                         target = strategy_data.get("target")
-                        
-                        
+                        buffer_value = strategy_data.get("buffer_value",0)
+                        buffer_value = buffer_value + entry
+
                         if current_quantity:
                             current_quantity = int(current_quantity)
                         else:
@@ -434,7 +434,6 @@ def main():
 
                                             
                                 else:
-                                
                                     if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
                                         print("W"*100)
                                         if buy_status:

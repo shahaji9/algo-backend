@@ -31,6 +31,8 @@ class IndicesMaster(Comman):
     lot = models.IntegerField(null=False, blank=False, default=0)
     lot_size = models.IntegerField(null=False, blank=False, default=0)
     freeze_qty = models.IntegerField(null=False, blank=False, default=0)
+    buffer_value = models.FloatField(blank=True, null=True, default=0.00)
+
 
     def __str__(self):
         return self.symbol

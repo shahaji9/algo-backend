@@ -48,6 +48,7 @@ class Strategy(models.Model):
     freeze_qty = models.IntegerField(blank=True, null=True)
     lot_size = models.IntegerField(blank=True, null=True)
     capital = models.FloatField(blank=True, null=True, default=0.00)
+    buffer_value = models.FloatField(blank=True, null=True, default=0.00)
 
     calculate_status = models.BooleanField(default=False)
 
@@ -76,6 +77,7 @@ class Strategy(models.Model):
             if self.indice:
                 self.freeze_qty = self.indice.freeze_qty
                 self.lot_size = self.indice.lot_size
+                self.buffer_value = self.indice.buffer_value
 
             # Calculate quantity before saving the model
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
@@ -143,6 +145,7 @@ class Strategy(models.Model):
             'freeze_qty': self.freeze_qty,
             'lot_size': self.lot_size,
             'capital': self.capital,
+            'buffer_value':self.buffer_value,
             'loop': self.loop,
             'is_active': self.is_active,
         }
