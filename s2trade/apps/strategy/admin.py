@@ -15,7 +15,8 @@ class StrategyAdmin(admin.ModelAdmin):
     search_fields = ('symbol', 'signal')
     list_filter = ('signal', 'is_active', 'created_on')
     
-
+ # Point to the overridden template
+    change_form_template = "admin/strategy/change_form.html"
 # Register the Strategy model with the admin site
 admin.site.register(Strategy, StrategyAdmin)
 

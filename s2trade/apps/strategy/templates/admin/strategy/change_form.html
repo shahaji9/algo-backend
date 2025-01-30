@@ -1,0 +1,26 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+<input type="button" value="Reset Status" class="button reset-status-btn">
+
+    {{ block.super }}
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $(".reset-status-btn").click(function () {
+                // Reset dropdown fields to default (Assuming default is empty)
+                $("#id_buy_status").val("");
+                $("#id_book_50_status").val("");
+                $("#id_current_sl_status").val("");
+                $("#id_full_exit_status").val("");
+                 // Uncheck the calculate_status checkbox
+                $("#id_calculate_status").prop("checked", false);
+                alert("Status fields have been reset!");
+            });
+        });
+    </script>
+{% endblock %}

@@ -9,7 +9,8 @@ from .views import(
    ViewOrders,
    GetOrderLogs,
    ViewMultiOrdersLogs,
-   GetMultiOrderLogs
+   GetMultiOrderLogs,
+   GetBrokerOrderLogs
 )
 
 urlpatterns = [
@@ -28,4 +29,6 @@ urlpatterns = [
     # get Order Logs
     path('view-multi-orders-logs/', ViewMultiOrdersLogs.as_view(), name='view-multi-orders-logs'),
     path('get-multi-orders-logs/<str:symbol>/', GetMultiOrderLogs.as_view(), name='get-multi-orders-logs'),
+    
+    path('get-broker-orders-logs/', GetBrokerOrderLogs.as_view(), name='get-broker-orders-logs'),
 ]
