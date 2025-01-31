@@ -150,6 +150,9 @@ class FyersLoginAPIView(APIView):
             response = session.generate_token()
             access_token = response.get("access_token", None)
 
+            print("*"*100)
+            print("access_token")
+
             if access_token:
                 bk.access_token = access_token
                 bk.is_logged_in = True
