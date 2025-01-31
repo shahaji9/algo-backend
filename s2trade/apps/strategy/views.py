@@ -1,7 +1,7 @@
 from rest_framework import generics
 
-from .serializers import StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer
-from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs
+from .serializers import StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer,ClientOrdersLogsSerializer
+from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrders
 from s2trade.apps.utils import ok_response, error_response
 
 
@@ -210,6 +210,29 @@ class GetBrokerOrderLogs(generics.ListAPIView):
 
         # Serialize the queried data
         serializer = BrokerOrdersLogsSerializer(logs, many=True)
+
+        # Return the serialized data as a response
+        return ok_response(data=serializer.data, message="Successfully get log.")
+        
+        # return Response(serializer.data, status=200)
+    
+class GetLocalOrderLogs(generics.ListAPIView):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # Extract 'client_id' and 'symbol' from the request
+        client_id = request.data.get("client_id")
+        symbol = request.data.get("symbol")
+
+        if not client_id or not symbol:
+            return error_response(status_code=400, message="Both client_id and symbol are required.", error_details=str("Both client_id and symbol are required."))
+
+        # Query the database for matching data
+        logs = ClientOrders.objects.filter(client_id=client_id, symbol=symbol)
+
+        # Serialize the queried data
+        serializer = ClientOrdersLogsSerializer(logs, many=True)
 
         # Return the serialized data as a response
         return ok_response(data=serializer.data, message="Successfully get log.")
