@@ -14,7 +14,7 @@ from fyers_apiv3 import fyersModel
 
 # Import Django models and tasks after initializing Django
 from s2trade.apps.broker.models import UserDematAccount
-from s2trade.apps.strategy.tasks import broker_orders_logs
+from s2trade.apps.strategy.tasks import broker_orders_logs,client_orders_logs
 
 # Set up logging configuration with red bold for errors and green bold for success
 # logging.basicConfig(level=logging.DEBUG)
@@ -51,7 +51,7 @@ if not users:
     error("Users not found")
 
 # Place BUY order 
-def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict):
+def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict,signal):
 
     for user in users:
         print("user")
@@ -97,7 +97,8 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     }
 
                     success("Executing multiple BUY orders.")
-
+                    client_orders_logs.delay(client_id,signal,symbol,int(order_qty),live_ltp,"buy",to_dict)
+                    print("akshay")    
                     # Place the order
                     response = fyers.place_order(data=data)
                     success(f"{response}")
@@ -127,6 +128,8 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                 }
 
                 success("Executing single BUY orders.")
+                client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,"buy",to_dict)
+                
                 print(data)
                 # Place the order
                 response = fyers.place_order(data=data)
@@ -144,7 +147,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
             pass
 
 # Place SALE order
-def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict):
+def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict,signal):
     
     for user in users:
     
@@ -194,6 +197,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                     }
 
                     success("Executing multiple SELL orders.")
+                    client_orders_logs.delay(client_id,signal,symbol,int(order_qty),live_ltp,when_called,to_dict)
 
                     # Place the order
                     response = fyers.place_order(data=data)
@@ -222,6 +226,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                 }
 
                 success("Executing single SELL orders.")
+                client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,when_called,to_dict)
 
                 # Place the order
                 response = fyers.place_order(data=data)
@@ -254,8 +259,8 @@ if __name__ == '__main__':
     freeze_qty=10000
     lot_size=100
     capital=100000
-    when_called="BUY"
+    when_called="Full exit"
     to_dict={}
 
-    place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict)
+    place_sell_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict,"BUY")
    

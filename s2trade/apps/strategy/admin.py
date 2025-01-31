@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
@@ -86,3 +86,18 @@ class MainIndexAdmin(admin.ModelAdmin):
     search_fields = ('symbol',)
     
 admin.site.register(MainIndex, MainIndexAdmin)
+
+
+# OrdersAdmin
+class ClientOrdersAdmin(admin.ModelAdmin):
+    
+    # Fields to display in the list view
+    list_display = ('client_id','symbol', 'quantity', 'when_called', 'live_ltp', 'is_active', 'created_on', 'updated_on')
+    
+    # Fields that can be filtered by
+    list_filter = ('is_active', 'created_on')
+    
+    # Fields that can be searched
+    search_fields = ('symbol', 'signal')
+    
+admin.site.register(ClientOrders, ClientOrdersAdmin)
