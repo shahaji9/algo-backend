@@ -1,9 +1,9 @@
 {% extends "admin/change_form.html" %}
 
 {% block submit_buttons_bottom %}
-<input type="button" value="Reset Status" class="button reset-status-btn">
-
     {{ block.super }}
+<input type="button" value="Reset Status" class="button reset-status-btn" style="float: right; background-color: red;">
+
 {% endblock %}
 
 {% block extrahead %}
