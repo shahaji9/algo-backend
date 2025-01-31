@@ -2,6 +2,7 @@ import os
 import django
 import threading
 from fyers_apiv3.FyersWebsocket import data_ws
+from s2trade.settings import redis_client
 
 # Set up Django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
@@ -9,7 +10,6 @@ django.setup()
 
 from s2trade.apps.broker.models import UserDematAccount
 from s2trade.apps.strategy.models import Strategy, MainIndex
-from s2trade.settings import redis_client
 
 class WebSocketClient:
     """
@@ -45,32 +45,38 @@ class WebSocketClient:
         self.fyers.connect()
 
     def onopen(self):
-        
         """
-        Called when the WebSocket connection is established. Subscribes to the symbols.
+        Called when the WebSocket connection is established. Subscribes to the active symbols from Redis.
         """
         data_type = "SymbolUpdate"
-        active_symbols = Strategy.objects.filter(is_active=True).values_list('symbol', flat=True)
-        index_symbols = MainIndex.objects.filter(is_active=True).values_list('symbol', flat=True)
 
-        combined_symbols = list(active_symbols) + list(index_symbols)
-
+        # Fetch active symbols from Redis (this will be a set of symbols)
+        active_symbols = redis_client.smembers('active_symbols')  # Assuming this is stored as a Redis set
         
-        self.fyers.subscribe(symbols=combined_symbols, data_type=data_type)
+        # Convert byte strings into regular strings
+        active_symbols = {symbol.decode('utf-8') for symbol in active_symbols}
 
+        # Subscribe to the active symbols
+        if active_symbols:
+            self.fyers.subscribe(symbols=list(active_symbols), data_type=data_type)
+        else:
+            print("No active symbols found in Redis.")
+        
+        # Keep the WebSocket connection alive
         self.fyers.keep_running()
+
 
     def onclose(self, message):
         """
         Called when the WebSocket connection is closed.
         """
-        print("Connection closed:", message)
+        pass
 
     def onerror(self, message):
         """
         Called when an error occurs in the WebSocket connection.
         """
-        print("Error:", message)
+        pass
 
     def onmessage(self, message):
         """
@@ -85,7 +91,35 @@ class WebSocketClient:
         # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
         redis_client.set(symbol, ltp)
 
-        # Step 2: Print the received LTP and symbol
+        data_type = "SymbolUpdate"
+
+        # Fetch current active and inactive symbols from Redis using pipeline
+        pipeline = redis_client.pipeline()
+        pipeline.smembers('active_symbols')
+        pipeline.smembers('inactive_symbols')
+        pipeline.smembers('subscribed_symbols')
+        active_symbols, inactive_symbols, subscribed_symbols = pipeline.execute()
+
+        # Decode byte strings into regular strings
+        active_symbols = {s.decode('utf-8') for s in active_symbols}
+        inactive_symbols = {s.decode('utf-8') for s in inactive_symbols}
+        subscribed_symbols = {s.decode('utf-8') for s in subscribed_symbols}
+
+        # Step 2: Unsubscribe from inactive symbols that are no longer active
+        symbols_to_unsubscribe = inactive_symbols & subscribed_symbols
+        if symbols_to_unsubscribe:
+            print("Unsubscribing from symbols:", symbols_to_unsubscribe)
+            self.fyers.unsubscribe(symbols=list(symbols_to_unsubscribe), data_type=data_type)
+            redis_client.srem('subscribed_symbols', *symbols_to_unsubscribe)
+
+        # Step 3: Subscribe to active symbols that are not already subscribed
+        symbols_to_subscribe = active_symbols - subscribed_symbols
+        if symbols_to_subscribe:
+            print("Subscribing to symbols:", symbols_to_subscribe)
+            self.fyers.subscribe(symbols=list(symbols_to_subscribe), data_type=data_type)
+            redis_client.sadd('subscribed_symbols', *symbols_to_subscribe)
+
+        # Step 4: Print the received LTP and symbol
         print("*" * 100)
         print(f"Symbol: {symbol}, LTP: {ltp}")
 

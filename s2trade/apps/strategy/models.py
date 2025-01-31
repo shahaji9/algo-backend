@@ -3,7 +3,7 @@ from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.settings import redis_client
 
-
+# Strategy
 class Strategy(models.Model):
     
     class SignalChoices(models.TextChoices):
@@ -48,6 +48,7 @@ class Strategy(models.Model):
     freeze_qty = models.IntegerField(blank=True, null=True)
     lot_size = models.IntegerField(blank=True, null=True)
     capital = models.FloatField(blank=True, null=True, default=0.00)
+    buffer_value = models.FloatField(blank=True, null=True, default=0.00)
 
     calculate_status = models.BooleanField(default=False)
 
@@ -57,8 +58,6 @@ class Strategy(models.Model):
     profit_on_50 = models.FloatField(blank=True, null=True)
     loss = models.FloatField(blank=True, null=True)
     second_sl_loss = models.FloatField(blank=True, null=True)
-
-
 
     loop = models.BooleanField(blank=True, null=True)
 
@@ -76,6 +75,7 @@ class Strategy(models.Model):
             if self.indice:
                 self.freeze_qty = self.indice.freeze_qty
                 self.lot_size = self.indice.lot_size
+                self.buffer_value = self.indice.buffer_value
 
             # Calculate quantity before saving the model
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
@@ -98,9 +98,9 @@ class Strategy(models.Model):
                       
             self.calculate_status = True
         
-        # If not active, delete from Redis
-        if not self.is_active:
-            redis_client.delete(f"SYMBOL_{self.symbol}")
+        # # If not active, delete from Redis
+        # if not self.is_active:
+        #     redis_client.delete(f"SYMBOL_{self.symbol}")
 
         # Save the model instance to the database
         super().save(*args, **kwargs)
@@ -115,7 +115,12 @@ class Strategy(models.Model):
 
             # Store the serialized string in Redis with the symbol as the key
             redis_client.set(f"SYMBOL_{self.symbol}", strategy_data_json)
-    
+
+            redis_client.sadd('active_symbols', self.symbol)  # Add to active set
+            redis_client.srem('inactive_symbols', self.symbol) 
+        else:
+            redis_client.sadd('inactive_symbols', self.symbol)  # Add to inactive set
+            redis_client.srem('active_symbols', self.symbol)  # Remove from active set
 
     def to_dict(self):
         """
@@ -143,6 +148,7 @@ class Strategy(models.Model):
             'freeze_qty': self.freeze_qty,
             'lot_size': self.lot_size,
             'capital': self.capital,
+            'buffer_value':self.buffer_value,
             'loop': self.loop,
             'is_active': self.is_active,
         }
@@ -150,6 +156,13 @@ class Strategy(models.Model):
     def delete(self, *args, **kwargs):
         # Delete related Redis entry when deleting the strategy
         redis_client.delete(f"SYMBOL_{self.symbol}")
+
+        # Update Redis active/inactive sets
+        if self.is_active:
+            redis_client.srem('active_symbols', self.symbol)
+        else:
+            redis_client.srem('inactive_symbols', self.symbol)
+
         super().delete(*args, **kwargs)
 
     def __str__(self):
@@ -229,19 +242,49 @@ class MainIndex(models.Model):
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
     def save(self, *args, **kwargs):
-        # Save the symbol in Redis with "INDEX_SYMBOL_" prefix and value
-        if self.id:  # After the object has an id
-            redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
+        redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
+        redis_client.set(redis_key, self.symbol)
+        
+        # Update Redis active/inactive sets
+        if self.is_active:
+            redis_client.sadd('active_symbols', self.symbol)
+            redis_client.srem('inactive_symbols', self.symbol)
         else:
-            redis_key = f"INDEX_SYMBOL_TEMP_{self.symbol}"  # Temporary key before saving with ID
-        redis_client.set(redis_key, self.symbol)  # Set both key and value
+            redis_client.sadd('inactive_symbols', self.symbol)
+            redis_client.srem('active_symbols', self.symbol)
+
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        # Delete related Redis entry using the id and symbol in the key
+        # Delete related Redis entry and update active/inactive sets
         redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
-        redis_client.delete(redis_key)  # Delete the key from Redis
+        redis_client.delete(redis_key)
+        
+        # Update Redis active/inactive sets
+        if self.is_active:
+            redis_client.srem('active_symbols', self.symbol)
+        else:
+            redis_client.srem('inactive_symbols', self.symbol)
+
         super().delete(*args, **kwargs)
 
     def __str__(self):
         return self.symbol
+
+
+
+# class Orders    
+class ClientOrders(models.Model):
+    client_id = models.CharField(max_length=100) 
+    signal = models.CharField(max_length=250, blank=True, null=True)
+    symbol = models.CharField(max_length=100, blank=True, null=True)
+    quantity = models.IntegerField(blank=True, null=True)
+    live_ltp = models.FloatField(blank=True, null=True)
+    when_called = models.CharField(max_length=250, blank=True, null=True)
+    order_data = models.JSONField()
+    is_active = models.BooleanField(default=True)
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def __str__(self):
+        return self.symbol  

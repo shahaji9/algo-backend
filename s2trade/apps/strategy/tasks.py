@@ -1,10 +1,23 @@
 from celery import shared_task
-from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs
+from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs,ClientOrders
 
 
 @shared_task
 def orders_logs(signal, symbol, quantity, live_ltp, when_called, order_data):
     order = Orders.objects.create(
+        signal = signal,
+        symbol = symbol,
+        quantity = quantity,
+        live_ltp = live_ltp,
+        when_called = when_called,
+        order_data = order_data
+    )
+
+    order.save()
+@shared_task
+def client_orders_logs(client_id,signal, symbol, quantity, live_ltp, when_called, order_data):
+    order = ClientOrders.objects.create(
+        client_id = client_id,
         signal = signal,
         symbol = symbol,
         quantity = quantity,

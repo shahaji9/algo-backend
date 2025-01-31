@@ -44,5 +44,5 @@ class UserDematAccountSerializer(serializers.ModelSerializer):
 class IndicesMasterSerializer(serializers.ModelSerializer):
     
     class Meta:
-        fields = ('id', 'symbol', 'lot', 'lot_size', 'freeze_qty')
+        fields = ('id','exchange', 'symbol', 'lot', 'lot_size', 'freeze_qty','buffer_value')
         model = IndicesMaster

@@ -1,13 +1,13 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
         'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'loss', 'target', 
         'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 'sl_second', 
         'full_exit', 'book_50', 'profit_on_50', 'buy_status', 'book_50_status', 'current_sl_status', 
-        'full_exit_status', 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 
+        'full_exit_status', 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'buffer_value',
         'capital', 'loop', 'created_on', 'updated_on', 'is_active'
     )
     
@@ -15,7 +15,8 @@ class StrategyAdmin(admin.ModelAdmin):
     search_fields = ('symbol', 'signal')
     list_filter = ('signal', 'is_active', 'created_on')
     
-
+ # Point to the overridden template
+    change_form_template = "admin/strategy/change_form.html"
 # Register the Strategy model with the admin site
 admin.site.register(Strategy, StrategyAdmin)
 
@@ -85,3 +86,18 @@ class MainIndexAdmin(admin.ModelAdmin):
     search_fields = ('symbol',)
     
 admin.site.register(MainIndex, MainIndexAdmin)
+
+
+# OrdersAdmin
+class ClientOrdersAdmin(admin.ModelAdmin):
+    
+    # Fields to display in the list view
+    list_display = ('client_id','symbol', 'quantity', 'when_called', 'live_ltp', 'is_active', 'created_on', 'updated_on')
+    
+    # Fields that can be filtered by
+    list_filter = ('is_active', 'created_on')
+    
+    # Fields that can be searched
+    search_fields = ('symbol', 'signal')
+    
+admin.site.register(ClientOrders, ClientOrdersAdmin)
