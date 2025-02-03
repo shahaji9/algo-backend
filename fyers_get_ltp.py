@@ -84,45 +84,36 @@ class WebSocketClient:
         """
         ltp = message.get('ltp')
         symbol = message.get('symbol')
-
         if ltp is None or symbol is None:
             return
-
         # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
         redis_client.set(symbol, ltp)
-
         data_type = "SymbolUpdate"
-
-        # Fetch current active and inactive symbols from Redis using pipeline
-        pipeline = redis_client.pipeline()
-        pipeline.smembers('active_symbols')
-        pipeline.smembers('inactive_symbols')
-        pipeline.smembers('subscribed_symbols')
-        active_symbols, inactive_symbols, subscribed_symbols = pipeline.execute()
-
+        # Fetch current active and inactive symbols from Redis
+        active_symbols = redis_client.smembers('active_symbols')
+        inactive_symbols = redis_client.smembers('inactive_symbols')
+        subscribed_symbols = redis_client.smembers('subscribed_symbols')
         # Decode byte strings into regular strings
         active_symbols = {s.decode('utf-8') for s in active_symbols}
         inactive_symbols = {s.decode('utf-8') for s in inactive_symbols}
         subscribed_symbols = {s.decode('utf-8') for s in subscribed_symbols}
-
         # Step 2: Unsubscribe from inactive symbols that are no longer active
         symbols_to_unsubscribe = inactive_symbols & subscribed_symbols
         if symbols_to_unsubscribe:
             print("Unsubscribing from symbols:", symbols_to_unsubscribe)
             self.fyers.unsubscribe(symbols=list(symbols_to_unsubscribe), data_type=data_type)
-            redis_client.srem('subscribed_symbols', *symbols_to_unsubscribe)
-
+            for symbol in symbols_to_unsubscribe:
+                redis_client.srem('subscribed_symbols', symbol)
         # Step 3: Subscribe to active symbols that are not already subscribed
         symbols_to_subscribe = active_symbols - subscribed_symbols
         if symbols_to_subscribe:
             print("Subscribing to symbols:", symbols_to_subscribe)
             self.fyers.subscribe(symbols=list(symbols_to_subscribe), data_type=data_type)
-            redis_client.sadd('subscribed_symbols', *symbols_to_subscribe)
-
+            for symbol in symbols_to_subscribe:
+                redis_client.sadd('subscribed_symbols', symbol)
         # Step 4: Print the received LTP and symbol
         print("*" * 100)
         print(f"Symbol: {symbol}, LTP: {ltp}")
-
 
 class WebSocketManager:
     """

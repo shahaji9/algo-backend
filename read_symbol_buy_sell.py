@@ -344,7 +344,8 @@ def main():
                     if strategy_data_str:
                         # Decode the JSON string into a Python dictionary
                         strategy_data = json.loads(strategy_data_str.decode('utf-8'))
-
+                        print("strategy_data::")
+                        print(strategy_data)    
                         if strategy_data == 0:
                             print(f"Skipping key {key} as strategy_data is 0.")
                             continue
@@ -434,7 +435,7 @@ def main():
 
                                             
                                 else:
-                                    if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
+                                    if live_ltp >= entry  and buy_status == None:
                                         print("W"*100)
                                         if buy_status:
                                             print(f"{symbol} - already bought")
