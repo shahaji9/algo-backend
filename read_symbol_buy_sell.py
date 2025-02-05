@@ -16,7 +16,7 @@ from s2trade.apps.strategy.tasks import orders_logs
 
 import constant
 # Buy Orders
-def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty):
+def buy(signal, symbol, current_quantity, strategy, live_ltp, buffer_value, _lot_size, derivative_type, freeze_qty):
 
     strategy.buy_status = True
     strategy.book_50_status  = False
@@ -35,7 +35,7 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
     if signal == "BUY":
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.indicator
-            price = live_ltp
+            price = buffer_value
             print("current_quantity::")
             print(current_quantity)
             lot_size = math.floor(int(current_quantity))
@@ -50,10 +50,10 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivat
                 _ORDER_TYPE = "LIMIT" 
             strategy.current_quantity = _quantity
 
-            place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,current_quantity,live_ltp,"buy",strategy.to_dict())
             
     # ----------------------------
@@ -156,10 +156,10 @@ def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, l
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity = current_quantity - book50_quantity
 
-            place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
             
     # ----------------------------
@@ -231,10 +231,10 @@ def full_exit(signal,symbol,current_quantity,strategy,live_ltp, derivative_type,
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity = current_quantity - lot_size_full
             
-            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
         else:
-            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal,live_ltp)
             orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
             
     # ----------------------------
@@ -303,9 +303,9 @@ def stop_loss(signal,symbol,current_quantity,strategy,live_ltp, derivative_type,
                 _ORDER_TYPE = "MARKET" 
             strategy.current_quantity = current_quantity - lot_size_full
             
-            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal,live_ltp)
         else:
-            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal)
+            place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal,live_ltp)
             
     # ----------------------------
     #  sell or short section  end %%%%%%%%%%%
@@ -329,7 +329,7 @@ def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        # time.sleep(2)
+        time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
         
         try:
@@ -440,10 +440,10 @@ def main():
                                         if buy_status:
                                             print(f"{symbol} - already bought")
                                             if full_exit_status:
-                                                buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
+                                                buy(signal, symbol, current_quantity, strategy,live_ltp, buffer_value, lot_size, derivative_type, freeze_qty)
                                                 strategy.save()
                                         else:
-                                            buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
+                                            buy(signal, symbol, current_quantity, strategy,live_ltp, buffer_value, lot_size, derivative_type, freeze_qty)
                                             strategy.save()
                                     else:
                                         print("A"*100)        

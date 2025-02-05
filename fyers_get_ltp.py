@@ -76,6 +76,7 @@ class WebSocketClient:
         """
         Called when an error occurs in the WebSocket connection.
         """
+        print(message)
         pass
 
     def onmessage(self, message):

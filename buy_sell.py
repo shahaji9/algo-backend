@@ -51,7 +51,7 @@ if not users:
     error("Users not found")
 
 # Place BUY order 
-def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict,signal):
+def place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict,signal,live_ltp):
 
     for user in users:
         print("user")
@@ -88,7 +88,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                         "type": od,
                         "side": 1,  # 1 indicates a buy order
                         "productType": "INTRADAY",
-                        "limitPrice": live_ltp,
+                        "limitPrice": price,
                         "stopPrice": 0,
                         "validity": "DAY",
                         "disclosedQty": 0,
@@ -119,7 +119,7 @@ def place_buy_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_
                     "type": od,
                     "side": 1,  # 1 indicates a buy order
                     "productType": "INTRADAY",
-                    "limitPrice": live_ltp,
+                    "limitPrice": price,
                     "stopPrice": 0,
                     "validity": "DAY",
                     "disclosedQty": 0,
