@@ -1,4 +1,5 @@
 import json
+import math
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.settings import redis_client
@@ -82,12 +83,16 @@ class Strategy(models.Model):
             self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
             
             self.current_quantity = self.quantity
+            
+            book50_quantity = (math.ceil(int(self.current_quantity * 0.5) / self.indice.lot_size)) * self.indice.lot_size
+            
+            remaining_quantity = self.current_quantity - book50_quantity
+            
+            self.profit_on_exist = (self.target - self.entry)* ( remaining_quantity )
            
-            self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
+            self.second_sl_loss = (self.sl_second - self.entry) * ( remaining_quantity )
            
-            self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
-           
-            self.profit_on_50 = (self.book_50 - self.entry)*( self.current_quantity // 2  )
+            self.profit_on_50 = (self.book_50 - self.entry)*( book50_quantity )
             
             self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
            
