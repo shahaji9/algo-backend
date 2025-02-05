@@ -166,8 +166,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
             od=1
 
         if order_type == "MARKET":
-            od=2 
-            live_ltp = 0   
+            od=2   
 
         if order_type == "SL-M)":
             od=3 
@@ -188,7 +187,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                         "type": od,
                         "side": -1,  # 1 indicates a sell order
                         "productType": "INTRADAY",
-                        "limitPrice": live_ltp,
+                        "limitPrice": 0,
                         "stopPrice": stop_price,
                         "validity": "DAY",
                         "disclosedQty": 0,
@@ -217,7 +216,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                     "type": od,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
-                    "limitPrice": live_ltp,
+                    "limitPrice": 0,
                     "stopPrice": stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
