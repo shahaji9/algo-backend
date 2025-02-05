@@ -22,43 +22,44 @@ class Strategy(models.Model):
 
     # Foreign Key for IndicesMaster
     indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)
-
+    
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)
-    entry = models.FloatField(blank=True, null=True, default=0.00)
-    sl_first = models.FloatField(blank=True, null=True, default=0.00)
-    target = models.FloatField(blank=True, null=True, default=0.00)
-    sl_second = models.FloatField(blank=True, null=True, default=0.00)
-    full_exit = models.FloatField(blank=True, null=True, default=0.00)
-    book_50 = models.FloatField(blank=True, null=True, default=0.00)
+    capital = models.FloatField(blank=True, null=True, default=0.00)
+    is_active_50 = models.BooleanField(default=True, null=True)
 
+    sl_first = models.FloatField(blank=True, null=True, default=0.00)
+    entry = models.FloatField(blank=True, null=True, default=0.00)
+    sl_second = models.FloatField(blank=True, null=True, default=0.00)
+    book_50 = models.FloatField(blank=True, null=True, default=0.00)
+    target = models.FloatField(blank=True, null=True, default=0.00)    
+    full_exit = models.FloatField(blank=True, null=True, default=0.00)
+    
     # Status & Control Flags
     buy_status = models.BooleanField(blank=True, null=True)
     book_50_status = models.BooleanField(blank=True, null=True)
     current_sl_status = models.BooleanField(blank=True, null=True)
     full_exit_status = models.BooleanField(blank=True, null=True)
-    current_quantity = models.IntegerField(blank=True, null=True)
-    is_active_50 = models.BooleanField(default=True, null=True)
 
-    # Position Management
     quantity = models.IntegerField(blank=True, null=True)
-    freeze_qty = models.IntegerField(blank=True, null=True)
+    current_quantity = models.IntegerField(blank=True, null=True)
+    
+    # Position Management
     lot_size = models.IntegerField(blank=True, null=True)
-    capital = models.FloatField(blank=True, null=True, default=0.00)
+    freeze_qty = models.IntegerField(blank=True, null=True)
     buffer_value = models.FloatField(blank=True, null=True, default=0.00)
 
     calculate_status = models.BooleanField(default=False)
 
-
+    loss = models.FloatField(blank=True, null=True)
+    profit_on_50 = models.FloatField(blank=True, null=True)
+    second_sl_loss = models.FloatField(blank=True, null=True)
     profit_on_exist = models.FloatField(blank=True, null=True)
     profit_on_full_exist_without_50_book = models.FloatField(blank=True, null=True)
-    profit_on_50 = models.FloatField(blank=True, null=True)
-    loss = models.FloatField(blank=True, null=True)
-    second_sl_loss = models.FloatField(blank=True, null=True)
-
+    
     loop = models.BooleanField(blank=True, null=True)
 
     # Timestamps
@@ -203,7 +204,7 @@ class MultiOrdersLogs(models.Model):
 # BrokerOrderLogs
 class BrokerOrderLogs(models.Model):
     
-    order_id = models.CharField(max_length=100) 
+    order_id = models.CharField(max_length=100,null=True,blank=True) 
     client_id = models.CharField(max_length=100) 
     message = models.TextField()  
     order_type = models.CharField(max_length=4,)

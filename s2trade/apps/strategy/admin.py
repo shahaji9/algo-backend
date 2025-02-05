@@ -4,20 +4,21 @@ from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLo
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
-        'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'loss', 'target', 
-        'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 'sl_second', 
-        'full_exit', 'book_50', 'profit_on_50', 'buy_status', 'book_50_status', 'current_sl_status', 
-        'full_exit_status', 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'buffer_value',
-        'capital', 'loop', 'created_on', 'updated_on', 'is_active'
+        'symbol', 'signal', 'order_type', 'derivative_type', 'capital', 'is_active_50', 'sl_first', 'entry', 
+        'sl_second', 'book_50', 'target', 'full_exit',
+        'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status',
+        'loss', 'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 
+        'profit_on_50',
+        'quantity', 'current_quantity', 'lot_size', 'freeze_qty', 'buffer_value',
+        'loop', 'created_on', 'updated_on', 'is_active'
     )
     
-    # Optionally, you can add search fields or filters (if necessary)
     search_fields = ('symbol', 'signal')
     list_filter = ('signal', 'is_active', 'created_on')
-    
- # Point to the overridden template
+    ordering = ('-created_on',)  # Add ordering if necessary
     change_form_template = "admin/strategy/change_form.html"
-# Register the Strategy model with the admin site
+
+# Register the Strategy model
 admin.site.register(Strategy, StrategyAdmin)
 
 # OrdersAdmin
