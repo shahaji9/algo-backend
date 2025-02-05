@@ -11,7 +11,9 @@ from .views import(
    ViewMultiOrdersLogs,
    GetMultiOrderLogs,
    GetBrokerOrderLogs,
-   GetLocalOrderLogs
+   GetLocalOrderLogs,
+
+   ViewPickleStrategy,
 )
 
 urlpatterns = [
@@ -33,4 +35,6 @@ urlpatterns = [
     
     path('get-broker-orders-logs/', GetBrokerOrderLogs.as_view(), name='get-broker-orders-logs'),
     path('get-client-orders-logs/', GetLocalOrderLogs.as_view(), name='get-client-orders-logs'),
+
+    path('view-pickle-strategy/', ViewPickleStrategy.as_view(), name='view-pickle-strategy'),
 ]

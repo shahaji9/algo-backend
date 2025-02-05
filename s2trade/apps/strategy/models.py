@@ -1,3 +1,4 @@
+import os
 import json
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
@@ -66,42 +67,40 @@ class Strategy(models.Model):
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
     # Manage entry
+    strategy_active = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     subscribe_status = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
-        if not self.calculate_status:
-            # Fetch related indice data before save
-            if self.indice:
-                self.freeze_qty = self.indice.freeze_qty
-                self.lot_size = self.indice.lot_size
-                self.buffer_value = self.indice.buffer_value
+        if self.strategy_active:    
+            if not self.calculate_status:
+                # Fetch related indice data before save
+                if self.indice:
+                    self.freeze_qty = self.indice.freeze_qty
+                    self.lot_size = self.indice.lot_size
+                    self.buffer_value = self.indice.buffer_value
 
-            # Calculate quantity before saving the model
-            self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+                # Calculate quantity before saving the model
+                self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+                
+                self.current_quantity = self.quantity
             
-            self.current_quantity = self.quantity
-           
-            self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
-           
-            self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
-           
-            self.profit_on_50 = (self.book_50 - self.entry)*( self.current_quantity // 2  )
+                self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
             
-            self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
-           
-            self.profit_on_full_exist_without_50_book = (self.target - self.entry) * (self.current_quantity)
+                self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
             
-            if self.indice.exchange == "MCX":
-                self.quantity = self.quantity // self.indice.lot_size
-                self.current_quantity = self.quantity   
-                      
-            self.calculate_status = True
+                self.profit_on_50 = (self.book_50 - self.entry)*( self.current_quantity // 2  )
+                
+                self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
+            
+                self.profit_on_full_exist_without_50_book = (self.target - self.entry) * (self.current_quantity)
+                
+                if self.indice.exchange == "MCX":
+                    self.quantity = self.quantity // self.indice.lot_size
+                    self.current_quantity = self.quantity   
+                        
+                self.calculate_status = True
         
-        # # If not active, delete from Redis
-        # if not self.is_active:
-        #     redis_client.delete(f"SYMBOL_{self.symbol}")
-
         # Save the model instance to the database
         super().save(*args, **kwargs)
 
@@ -154,6 +153,14 @@ class Strategy(models.Model):
         }
 
     def delete(self, *args, **kwargs):
+        # Construct the path for the pickle file
+        pickle_file_path = os.path.join('picklefile', f'{self.symbol}.pkl')
+
+        # Delete the pickle file if it exists
+        if os.path.exists(pickle_file_path):
+            os.remove(pickle_file_path)
+            print(f"Deleted pickle file: {pickle_file_path}")
+        
         # Delete related Redis entry when deleting the strategy
         redis_client.delete(f"SYMBOL_{self.symbol}")
 
@@ -163,6 +170,7 @@ class Strategy(models.Model):
         else:
             redis_client.srem('inactive_symbols', self.symbol)
 
+        # Call the superclass delete method
         super().delete(*args, **kwargs)
 
     def __str__(self):

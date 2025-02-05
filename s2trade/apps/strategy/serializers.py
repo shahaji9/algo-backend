@@ -42,3 +42,15 @@ class ClientOrdersLogsSerializer(serializers.ModelSerializer):
         fields = ('id','client_id', 'signal', 'symbol', 'quantity', 'live_ltp', 'when_called', 'order_data', 'created_on')
         model = ClientOrders
         
+        
+# PickleDataSerializer
+class PickleDataSerializer(serializers.Serializer):
+    data = serializers.DictField()
+
+    def to_representation(self, instance):
+        """
+        Customize how data is represented. For a dictionary, simply return the dictionary.
+        """
+        if isinstance(instance, dict):
+            return instance
+        return super().to_representation(instance)
