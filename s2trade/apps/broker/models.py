@@ -19,6 +19,7 @@ class UserDematAccount(Comman):
     token_valid = models.BooleanField(default=False)  
     is_logged_in = models.BooleanField(default=False)  
     trading_disabled = models.BooleanField(default=False) 
+    is_url_activated = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.broker.broker_name} - {self.client_id}"

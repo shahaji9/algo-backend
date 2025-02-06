@@ -32,6 +32,7 @@ from .serializers import UserDematAccountSerializer
 from s2trade.apps.utils import ok_response, error_response
 from s2trade.settings import redis_client
 
+import webbrowser
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
 BASE_URL_2 = "https://api.fyers.in/api/v2"
@@ -91,6 +92,11 @@ class FyersLoginAPIView(APIView):
                                             response_type='code', grant_type='authorization_code')
             
             url_to_activate = session.generate_authcode()
+            if not bk.is_url_activated:
+                webbrowser.open(url_to_activate)
+                bk.is_url_activated = True
+                bk.save()
+                time.sleep(10)
 
             print(f'URL to activate APP: {url_to_activate}')
             
