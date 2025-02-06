@@ -112,7 +112,7 @@ class ViewOrders(generics.ListAPIView):
     serializer_class = OrdersSerializer
     
     def get_queryset(self):
-        queryset = Orders.objects.filter().all()
+        queryset = Orders.objects.all().order_by('-id')
         
         symbol = self.request.query_params.get('symbol', None)
         
