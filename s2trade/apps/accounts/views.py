@@ -361,14 +361,19 @@ class ForgotPasswordView(generics.UpdateAPIView):
             new_password = serializer.data.get('new_password')
             otp = serializer.data.get('otp')
             uuid = serializer.data.get('uuid')
-            
+            email = request.data.get('email')
+            # print()
+            # print()
             # create key using opt and uuid
             key = "{}_{}".format(otp, uuid)            
-            if redis_connection.ttl(key) < 0:
-                return error_response(status_code= status.HTTP_404_NOT_FOUND, message="OTP invalid or expired.", error_details=otp)
+            # if redis_connection.ttl(key) < 0:
+            #     return error_response(status_code= status.HTTP_404_NOT_FOUND, message="OTP invalid or expired.", error_details=otp)
 
             # get email from redis
-            user = User.objects.filter(email=redis_connection.hget(key, "email").decode("utf-8")).first()
+            # user = User.objects.filter(email=redis_connection.hget(key, "email").decode("utf-8")).first()
+            user = User.objects.filter(email=email).first()
+            # print("user::")
+            # print(serializer)
             if user:
                 if not user.check_password(new_password):
                     user.set_password(serializer.data.get('new_password'))
