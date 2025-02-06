@@ -508,7 +508,7 @@ def main():
                                     if full_exit_status:
                                         print("sell step 2")
                                     else:
-                                        if live_ltp <= full_exit:
+                                        if live_ltp <= _full_exit:
                                             full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()
                                         else:

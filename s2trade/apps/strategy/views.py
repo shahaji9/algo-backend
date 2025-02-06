@@ -77,31 +77,46 @@ class CreateStrategy(generics.CreateAPIView):
         if not symbol:
             return error_response(status_code=404, message="Symbol not found.", error_details=symbol)
         
+        # Retrieve the indice object
         indice_obj = IndicesMaster.objects.filter(id=indice).first()
 
-        obj = Strategy(indice=indice_obj, symbol=symbol)
-        obj.save()
+        # Check if a strategy with this symbol already exists
+        strategy_obj = Strategy.objects.filter(symbol=symbol).first()
 
-        print("*"*100)
-        print(obj)
+        if strategy_obj:
+            # If strategy exists, update it
+            strategy_obj.indice = indice_obj
+            strategy_obj.save()
+            action = "updated"
+        else:
+            # If strategy doesn't exist, create a new one
+            strategy_obj = Strategy(indice=indice_obj, symbol=symbol)
+            strategy_obj.save()
+            action = "created"
 
+        # Folder path for pickle file
         folder_path = 'picklefile'
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
 
+        # Path for the pickle file based on the symbol
         pickle_file_path = os.path.join(folder_path, f'{symbol}.pkl')
 
+        # Get strategies from the request
         strategies = data.get("strategies")
-        
+
         # Create a pandas DataFrame from the list of strategies
         df = pd.DataFrame(strategies)
 
-        # Save the DataFrame as a pickle file
+        # If pickle file exists, remove it before saving new data
+        if os.path.exists(pickle_file_path):
+            os.remove(pickle_file_path)
+
+        # Save the new DataFrame as a pickle file, replacing the old one
         df.to_pickle(pickle_file_path)
 
-        # Return success response with the symbol
-        return ok_response(data=symbol, message="Strategies created and saved as DataFrame pickle successfully.")
-    
+        # Return a success response with the action performed (created/updated)
+        return ok_response(data=symbol, message=f"Strategy {action} and saved as new DataFrame pickle successfully.")
 
 # Update Strategy    
 class UpdateStrategy(generics.RetrieveUpdateAPIView):

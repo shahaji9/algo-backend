@@ -149,6 +149,7 @@ class Strategy(models.Model):
             'capital': self.capital,
             'buffer_value':self.buffer_value,
             'loop': self.loop,
+            'strategy_active': self.strategy_active,
             'is_active': self.is_active,
         }
 
