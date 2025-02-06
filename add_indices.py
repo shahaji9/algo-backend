@@ -21,14 +21,15 @@ def add_default_indices():
         return
     # Data to add
     data = [
-        {"symbol": "BANKEX", "exchange": "NSE", "lot": 1, "lot_size": 30, "freeze_qty": 900, "buffer_value": 0.0},
-        {"symbol": "NATURALGAS", "exchange": "MCX", "lot": 1, "lot_size": 1250, "freeze_qty": 90000, "buffer_value": 0.2},
-        {"symbol": "CRUDEOIL", "exchange": "MCX", "lot": 1, "lot_size": 100, "freeze_qty": 10000, "buffer_value": 0.0},
-        {"symbol": "MIDCPNIFTY", "exchange": "NSE", "lot": 1, "lot_size": 120, "freeze_qty": 2760, "buffer_value": 0.0},
-        {"symbol": "FINNIFTY", "exchange": "NSE", "lot": 1, "lot_size": 65, "freeze_qty": 1820, "buffer_value": 0.0},
+        {"symbol": "NIFTY", "exchange": "NSE", "lot": 1, "lot_size": 75, "freeze_qty": 1800, "buffer_value": 5.0},
         {"symbol": "BANKNIFTY", "exchange": "NSE", "lot": 1, "lot_size": 30, "freeze_qty": 900, "buffer_value": 10.0},
         {"symbol": "SENSEX", "exchange": "BSE", "lot": 1, "lot_size": 20, "freeze_qty": 1000, "buffer_value": 10.0},
-        {"symbol": "NIFTY", "exchange": "NSE", "lot": 1, "lot_size": 75, "freeze_qty": 1800, "buffer_value": 5.0},
+        {"symbol": "MIDCPNIFTY", "exchange": "NSE", "lot": 1, "lot_size": 120, "freeze_qty": 2760, "buffer_value": 0.0},
+        {"symbol": "FINNIFTY", "exchange": "NSE", "lot": 1, "lot_size": 65, "freeze_qty": 1820, "buffer_value": 0.0}, 
+        {"symbol": "NATURALGAS", "exchange": "MCX", "lot": 1, "lot_size": 1250, "freeze_qty": 90000, "buffer_value": 0.2},
+        {"symbol": "CRUDEOIL", "exchange": "MCX", "lot": 1, "lot_size": 100, "freeze_qty": 10000, "buffer_value": 0.0},
+        {"symbol": "BANKEX", "exchange": "NSE", "lot": 1, "lot_size": 30, "freeze_qty": 900, "buffer_value": 0.0},
+
     ]
 
     for item in data:
