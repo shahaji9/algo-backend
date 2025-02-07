@@ -293,15 +293,16 @@ class GetLocalOrderLogs(generics.ListAPIView):
         # return Response(serializer.data, status=200)
     
 
-class ViewPickleStrategy(APIView):
+class ViewPickleStrategy(generics.RetrieveAPIView):
     """
     Fetches pickle files for all strategies and returns the data in JSON format.
     """
-    def get(self, request):
+    def get(self, request, *args, **kwargs):
 
         try:
             # Get all active Strategy objects
-            strategies = Strategy.objects.filter(is_active=True).all()
+            symbol = self.kwargs.get('symbol') 
+            strategies = Strategy.objects.filter(symbol=symbol, is_active=True).all()
 
             # Initialize an empty list to store the serialized pickle data for each symbol
             all_pickles_data = []
