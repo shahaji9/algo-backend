@@ -8,7 +8,7 @@ django.setup()
 from django.contrib.auth.models import User  # Ensure you have the User model
 from add_indices import add_default_indices
 from add_brokers import add_default_brokers
-
+from add_main_indices import add_default_main_indices
 def get_default_user():
     """Retrieve the first user in the database."""
 
@@ -22,6 +22,10 @@ def run_scripts():
         print("Running add_brokers.py...")
         add_default_brokers()
 
+        print("Running add_main_indices.py...")
+        add_default_main_indices()
+        
+        
         print("Scripts executed successfully.")
     except Exception as e:
         print(f"Error: {e}")
