@@ -161,12 +161,13 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
         client_id = f'{APP_ID}-{APP_TYPE}'
         access_token = user.access_token
         fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
-
+        sell_price = live_ltp
         if order_type == "LIMIT":
             od=1
 
         if order_type == "MARKET":
-            od=2   
+            od=2
+            sell_price = 0   
 
         if order_type == "SL-M)":
             od=3 
@@ -187,7 +188,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                         "type": od,
                         "side": -1,  # 1 indicates a sell order
                         "productType": "INTRADAY",
-                        "limitPrice": 0,
+                        "limitPrice": sell_price,
                         "stopPrice": stop_price,
                         "validity": "DAY",
                         "disclosedQty": 0,
@@ -216,7 +217,7 @@ def place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze
                     "type": od,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
-                    "limitPrice": 0,
+                    "limitPrice": sell_price,
                     "stopPrice": stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
