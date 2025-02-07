@@ -436,6 +436,7 @@ class MainExecution:
                                         pkl_strategy.full_exit = float(row_data['full_exit'])
                                         pkl_strategy.book_50 = float(row_data['book_50'])
                                         pkl_strategy.capital = float(row_data['capital'])
+                                        pkl_strategy.buffer_value = float(row_data['buffer_value'])
                                         
                                         # Update strategy_active and save
                                         pkl_strategy.strategy_active = True
