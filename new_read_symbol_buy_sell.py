@@ -176,7 +176,17 @@ class StrategyHandler:
         
 
     def full_exit(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
-        
+
+        if strategy.loop:
+            strategy.strategy_active=False
+            strategy.entry=None
+            strategy.sl_first=None
+            strategy.target=None
+            strategy.sl_second=None
+            strategy.full_exit=None
+            strategy.book_50=None            
+
+                    
         strategy.full_exit_status = True
         strategy.buy_status = False
         strategy.signal = None
@@ -251,6 +261,15 @@ class StrategyHandler:
 
 
     def stop_loss(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called):
+
+        if strategy.loop:
+            strategy.strategy_active=False
+            strategy.entry=None
+            strategy.sl_first=None
+            strategy.target=None
+            strategy.sl_second=None
+            strategy.full_exit=None
+            strategy.book_50=None 
 
         strategy.current_sl_status = True
         strategy.signal = None 
@@ -409,8 +428,7 @@ class MainExecution:
 
 
                             if not strategy_active:
-                                print(strategy_active)
-                                print("call-------------------------------------------------")      
+                               
                                 # Load the pickle file once
                                 with open(f"picklefile/{symbol}.pkl", "rb") as file:
                                     df = pickle.load(file)
