@@ -25,7 +25,7 @@ class StrategyHandler:
 
     # Buy Orders
     def buy(self, signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty):
-
+        
         strategy.buy_status = True
         strategy.book_50_status  = False
         strategy.current_sl_status  = False
@@ -179,12 +179,12 @@ class StrategyHandler:
 
         if strategy.loop:
             strategy.strategy_active=False
-            strategy.entry=None
-            strategy.sl_first=None
-            strategy.target=None
-            strategy.sl_second=None
-            strategy.full_exit=None
-            strategy.book_50=None            
+            strategy.entry=0
+            strategy.sl_first=0
+            strategy.target=0
+            strategy.sl_second=0
+            strategy.full_exit=0
+            strategy.book_50=0            
 
                     
         strategy.full_exit_status = True
@@ -264,12 +264,12 @@ class StrategyHandler:
 
         if strategy.loop:
             strategy.strategy_active=False
-            strategy.entry=None
-            strategy.sl_first=None
-            strategy.target=None
-            strategy.sl_second=None
-            strategy.full_exit=None
-            strategy.book_50=None 
+            strategy.entry=0
+            strategy.sl_first=0
+            strategy.target=0
+            strategy.sl_second=0
+            strategy.full_exit=0
+            strategy.book_50=0
 
         strategy.current_sl_status = True
         strategy.signal = None 
@@ -455,6 +455,7 @@ class MainExecution:
                                         pkl_strategy.book_50 = float(row_data['book_50'])
                                         pkl_strategy.capital = float(row_data['capital'])
                                         pkl_strategy.buffer_value = float(row_data['buffer_value'])
+                                        pkl_strategy.loop = float(row_data['loop'])
                                         
                                         # Update strategy_active and save
                                         pkl_strategy.strategy_active = True
