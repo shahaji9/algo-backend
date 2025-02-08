@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
@@ -101,3 +101,12 @@ class ClientOrdersAdmin(admin.ModelAdmin):
     search_fields = ('symbol', 'signal')
     
 admin.site.register(ClientOrders, ClientOrdersAdmin)
+
+
+# SymbolSubscriptionAdmin
+class SymbolSubscriptionAdmin(admin.ModelAdmin):
+    
+    # Fields to display in the list view
+    list_display = ('symbol', 'status', 'created_on', 'updated_on')
+    
+admin.site.register(SymbolSubscription, SymbolSubscriptionAdmin)

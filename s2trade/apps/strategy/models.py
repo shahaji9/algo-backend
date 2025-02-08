@@ -297,3 +297,13 @@ class ClientOrders(models.Model):
 
     def __str__(self):
         return self.symbol  
+
+# SymbolSubscription
+class SymbolSubscription(models.Model):
+    symbol = models.CharField(max_length=100, unique=True)
+    status = models.CharField(max_length=20, choices=[('subscribed', 'Subscribed'), ('unsubscribed', 'Unsubscribed')])
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def __str__(self):
+        return f"{self.symbol} - {self.status}"
