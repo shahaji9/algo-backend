@@ -105,12 +105,15 @@ class LTPClient:
 
     async def broadcast_to_clients(self, data):
         """Broadcast data to all connected WebSocket clients."""
-        if connected_clients:
-            message = json.dumps(data)
-            print(f"Broadcasting data to {len(connected_clients)} client(s).")
-            await asyncio.gather(*(client.send(message) for client in connected_clients))
-        else:
-            print("No connected clients to broadcast.")
+        try:
+            if connected_clients:
+                message = json.dumps(data)
+                print(f"Broadcasting data to {len(connected_clients)} client(s).")
+                await asyncio.gather(*(client.send(message) for client in connected_clients))
+            else:
+                print("No connected clients to broadcast.")
+        except:
+            pass        
 
     async def fetch_ltp_for_symbol(self, symbol):
        
