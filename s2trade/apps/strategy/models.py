@@ -25,7 +25,7 @@ class Strategy(models.Model):
     indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)
 
     # Trading Parameters
-    symbol = models.CharField(max_length=100, blank=True, null=True)
+    symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)

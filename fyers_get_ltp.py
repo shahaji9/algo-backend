@@ -148,33 +148,6 @@ class WebSocketClient:
         print("*" * 100)
         print(f"Symbol: {symbol}, LTP: {ltp}")
 
-    def check_for_missing_symbols(self):
-        """
-        Periodically check if all active symbols are receiving updates in the last minute.
-        Subscribe to any active symbols that did not receive updates.
-        """
-        print("Checking for missing updates...")
-
-        # Get active symbols from Redis
-        active_symbols = redis_client.smembers('active_symbols')
-        active_symbols = {s.decode('utf-8') for s in active_symbols}
-
-        # Find active symbols that did not receive updates in the last minute
-        symbols_missing_update = active_symbols - recently_updated_symbols
-        if symbols_missing_update:
-            print(f"Symbols missing update: {symbols_missing_update}")
-            # Subscribe to missing symbols
-            self.fyers.subscribe(symbols=list(symbols_missing_update), data_type="SymbolUpdate")
-            for symbol in symbols_missing_update:
-                redis_client.sadd('subscribed_symbols', symbol)
-                self.log_symbol_subscription(symbol, 'subscribed')
-
-        # Reset the recently updated symbols after each check
-        recently_updated_symbols.clear()
-
-        # Schedule the next check in 1 minute
-        Timer(CHECK_INTERVAL, self.check_for_missing_symbols).start()
-
 
 class WebSocketManager:
     """
