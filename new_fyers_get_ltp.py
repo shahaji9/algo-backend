@@ -88,15 +88,27 @@ class WebSocketClient:
         print("WebSocket error:", message)
 
     def onmessage(self, message):
-        """Processes incoming WebSocket messages and updates Redis."""
+        """
+        Callback function to handle incoming messages from the WebSocket and update LTP in Redis and SQLite.
+        """
         ltp = message.get("ltp")
         symbol = message.get("symbol")
 
         if ltp is None or symbol is None:
             return
 
-        redis_client.set(symbol, ltp)  # Update LTP in Redis
+        # Check if the symbol is still subscribed before processing
+        subscribed_symbols = redis_client.smembers("subscribed_symbols")
+        subscribed_symbols = {s.decode("utf-8") for s in subscribed_symbols}
+
+        if symbol not in subscribed_symbols:
+            # print(f"Ignoring LTP update for {symbol} as it is unsubscribed.")
+            return  # Stop processing this LTP update
+
+        # Step 1: Update LTP in Redis (only for actively subscribed symbols)
+        redis_client.set(symbol, ltp)
         print(f"Updated Redis: {symbol} -> {ltp}")
+
 
     def monitor_redis(self):
         """

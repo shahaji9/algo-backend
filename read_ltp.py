@@ -15,27 +15,32 @@ from s2trade.settings import redis_client
 class LTPClient:
    
     async def push_ltp(self, symbol):
-        """Fetch LTP for the given instrument codes."""
-        
-        # Fetch the LTP from the Redis client
+        """Fetch LTP and subscription status for the given symbol."""
+
+        # Fetch LTP from Redis
         live_ltp_str = redis_client.get(symbol)
+        live_ltp = float(live_ltp_str) if live_ltp_str else None  # Handle missing LTP
 
-        live_ltp = float(live_ltp_str) 
+        # Fetch subscription status from Redis
+        is_subscribed = redis_client.sismember("subscribed_symbols", symbol)
+        status = "subscribed" if is_subscribed else "unsubscribed"
 
+        # Extract exchange and symbol name
         data = symbol.split(":")
         exc = data[0]
         sym = data[1]
-       
-        # Prepare the result dictionary including the symbol and LTP
-        all_results = {
-                "exchange": exc,
-                "symbol": sym,
-                "ltp": live_ltp  # Add LTP to the dictionary
-            }
 
-        
-        # Broadcast the result to the clients
+        # Prepare the response
+        all_results = {
+            "exchange": exc,
+            "symbol": sym,
+            "ltp": live_ltp,  # Add LTP value
+            "status": status  # Subscription status only
+        }
+
+        # Broadcast the result to clients
         await self.broadcast_to_clients(all_results)
+
 
     async def broadcast_to_clients(self, data):
         """Broadcast data to all connected WebSocket clients."""
