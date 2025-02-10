@@ -28,7 +28,7 @@ class UserManagementSerializer(serializers.ModelSerializer):
     model_name = serializers.SerializerMethodField()
 
     class Meta:
-        fields = ('id', 'first_name', 'last_name', 'email', 'mobile_no',  'is_superuser',  'groups',  'added_groups',
+        fields = ('id', 'first_name', 'last_name', 'email', 'mobile_no','user_roles',  'is_superuser',  'groups',  'added_groups',
                   'user_permissions', 'object_permissions', 'get_user', 'update_user', 'delete_user', 'password', 'confirm_password', 'app_label', 'model_name',)
         model = User
         
@@ -41,8 +41,8 @@ class UserManagementSerializer(serializers.ModelSerializer):
         return obj._meta.model_name  
        
     # # return user role    
-    # def get_user_roles(self, obj):
-    #     return [{'id':role.id, 'role':role.name} for role in obj.roles.all()]
+    def get_user_roles(self, obj):
+        return [{'id':role.id, 'role':role.name} for role in obj.roles.all()]
         
     # return user added groups    
     def get_added_groups(self, obj):  # Changed method name
@@ -80,7 +80,7 @@ class UserManagementSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         password = validated_data.pop('password', None)
-        # roles_data = validated_data.pop('roles', None)
+        roles_data = validated_data.pop('roles', None)
         groups_data = validated_data.pop('groups', None)
     
         
@@ -88,8 +88,8 @@ class UserManagementSerializer(serializers.ModelSerializer):
         if password:
             instance.set_password(password)  # Use Django's set_password method to properly hash the password
         instance.save()
-        # if roles_data:
-        #     instance.roles.set(roles_data)  # Assign roles using set method
+        if roles_data:
+            instance.roles.set(roles_data)  # Assign roles using set method
             
         if groups_data:
             instance.groups.set(groups_data)  # Assign groups using set method

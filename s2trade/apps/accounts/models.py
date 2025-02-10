@@ -29,7 +29,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     last_name = models.CharField(max_length=150, blank=True, null=True)
     email = models.EmailField(max_length=50, blank=False, null=False, unique=True)
     mobile_no = models.CharField(max_length=15, blank=True, null=True)
-    # roles = models.ManyToManyField(Role)
+    roles = models.ManyToManyField(Role)
     email_verify = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
