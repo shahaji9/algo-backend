@@ -48,6 +48,7 @@ from s2trade.apps.permission_management.permissions import (
     IsManager,
     IsEmployee,
 )
+from s2trade.apps.permission_management.models import Role
 from s2trade.settings import redis_connection
 
 # Get the user model
@@ -150,7 +151,7 @@ class Login(generics.CreateAPIView):
                             'access': str(refresh.access_token),
                             'refresh': str(refresh),
                             'email': user.email,
-                            # 'roles': [{"id": role.id, "role":role.name} for role in user.roles.all()],
+                            'roles': [{"id": role.id, "role":role.name} for role in user.roles.all()],
                         }
                         return ok_response(data=data, message='access token get succeefully.')
                     else:
@@ -421,6 +422,36 @@ class ChangePasswordView(generics.UpdateAPIView):
         else:    
            return error_response(status_code= status.HTTP_400_BAD_REQUEST,  message="Validation error. Please check the provided data.", error_details=serializer.errors)
 
+class ChangeUserPasswordView(generics.UpdateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    serializer_class = ChangePasswordSerializer
+
+    def update(self, request, *args, **kwargs):
+        obj_id = self.kwargs.get('id')
+        
+        user = User.objects.filter(id=obj_id).first()
+        if not user:
+            return error_response(status_code= status.HTTP_404_NOT_FOUND,  message="User not found.", error_details=obj_id)
+
+        self.object = user
+        serializer = ChangePasswordSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            new_password = serializer.data.get('new_password')
+
+            if not self.object.check_password(new_password):
+                self.object.set_password(serializer.data.get("new_password"))
+                self.object.save()
+                data = {"data":self.object.email}
+                return ok_response(data=data, message='Password changed successfully.')
+            else:
+                return error_response(status_code= status.HTTP_409_CONFLICT, message="New password same as old password choose diffrent password.", error_details=new_password)
+        else:    
+           return error_response(status_code= status.HTTP_400_BAD_REQUEST,  message="Validation error. Please check the provided data.", error_details=serializer.errors)
+
 # custom blacklist token
 class CustomTokenBlacklistView(TokenBlacklistView):
     
@@ -509,7 +540,23 @@ class CreateUser(generics.CreateAPIView):
          
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
+         # Fetch the user instance created
+        # user_instance = self.get_object()  # Retrieve the newly created user
+        
+        # Fetch Role instances from the Role model
+        
+        # Assign roles to the user
+        # response.roles.set(roles)  # Using `set()` to assign roles
+
         return ok_response(data=response.data, message="User create Successfully.")
+    
+    def perform_create(self, serializer):
+        created_user = serializer.save()
+        roles_ids = self.request.data.get('roles', [])  # Get roles from request
+        roles = Role.objects.filter(id__in=roles_ids)
+        for role in roles:
+            created_user.roles.add(role)
+
        
    
 # get all users
@@ -526,8 +573,7 @@ class GetAllUsers(generics.ListAPIView):
     search_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # search filter
 
     def get_queryset(self):
-        queryset = User.objects.filter(is_active=True)
-        
+        queryset = User.objects.filter(is_active=True)       
         first_name = self.request.query_params.get('first_name', None)
         last_name = self.request.query_params.get('last_name', None)
         email = self.request.query_params.get('email', None)
@@ -579,7 +625,7 @@ class GetUser(generics.RetrieveAPIView):
 class UpdateUser(generics.RetrieveUpdateAPIView):
       
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
+    # permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
         
     serializer_class = UserManagementSerializer
     
@@ -589,12 +635,20 @@ class UpdateUser(generics.RetrieveUpdateAPIView):
     def put(self, request, *args, **kwargs):
         response = super().update(request, *args, **kwargs)
         return ok_response(data=response.data, message="Successfully update user.")
+    def perform_update(self, serializer):
+        updated_user = serializer.save()
+        roles_ids = self.request.data.get('roles', [])  # Get roles from request
+        roles = Role.objects.filter(id__in=roles_ids)
+        updated_user.roles.clear()  # Remove all existing roles
+
+        for role in roles:
+            updated_user.roles.add(role)
        
 # delete user
 class DeleteUser(generics.RetrieveDestroyAPIView):
     
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
+    # permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
     
     
     serializer_class = UserManagementSerializer

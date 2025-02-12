@@ -6,17 +6,19 @@ User = settings.AUTH_USER_MODEL
 
 from django.contrib.auth.models import Group
 
+from django.contrib.auth.models import Permission
 
 # Create your models here.
 
 class Role(models.Model):
     name = models.CharField(max_length=50, null=False, blank=False, unique=True)
-    created_by = models.ForeignKey(User, related_name="role_cretated_by",on_delete=models.PROTECT)
-    updated_by = models.ForeignKey(User, related_name="role_updated_by",on_delete=models.PROTECT)
+    permissions = models.ManyToManyField(Permission, related_name="roles", blank=True)
+    created_by = models.ForeignKey(User, related_name="role_created_by", on_delete=models.PROTECT)
+    updated_by = models.ForeignKey(User, related_name="role_updated_by", on_delete=models.PROTECT)
     created_on = models.DateTimeField(auto_now_add=True, null=True)
     updated_on = models.DateTimeField(auto_now=True, null=True)
     is_active = models.BooleanField(default=True)
-    
+
     def __str__(self):
         return self.name
     

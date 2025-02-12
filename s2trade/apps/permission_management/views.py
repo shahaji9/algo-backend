@@ -21,7 +21,7 @@ from rest_framework.filters import SearchFilter
 from django_filters.rest_framework import DjangoFilterBackend
 
 # import custom permissions
-from s2trade.apps.permission_management.permissions import CustomObjectPermissions, IsAdmin, IsManager, IsEmployee
+from s2trade.apps.permission_management.permissions import CustomObjectPermissions, IsAdmin, IsManager, IsEmployee,RoleBasedPermission, GlobalPermissions, CustomPermissionDenied
 from rest_framework.permissions import DjangoModelPermissions, DjangoObjectPermissions
 
 
@@ -37,7 +37,7 @@ from guardian.shortcuts import assign_perm, remove_perm
 from s2trade.apps.utils import ok_response, error_response
 
 # import serailizer
-from .serializers import (GroupSerializers, UserPermissionSerializer, ObjectLevelPermissionSerializer, GroupPermissionSerializer, RoleSerializers, PermissionsGroupSerializers, GroupObjectLevelPermissionSerializer)
+from .serializers import (GroupSerializers, UserPermissionSerializer, ObjectLevelPermissionSerializer, GroupPermissionSerializer,RoleSerializer, RoleSerializers, PermissionsGroupSerializers, GroupObjectLevelPermissionSerializer)
 
 # import model
 from .models import Role
@@ -819,11 +819,11 @@ class RemoveObjectLevelGroupPermissions(generics.CreateAPIView):
 
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)    
-        
+
 # view roles list
 class ViewRoles(generics.ListAPIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, RoleBasedPermission | GlobalPermissions)
     
     serializer_class = RoleSerializers
 
@@ -840,9 +840,9 @@ class ViewRoles(generics.ListAPIView):
                 filter_kwargs['name__icontains'] = name
             
             if filter_kwargs:
-                return queryset.filter(**filter_kwargs)
-        else:
-            return queryset
+                queryset = queryset.filter(**filter_kwargs)
+
+        return queryset.order_by('-created_on') 
 
     name="view-roles"       
     
@@ -851,7 +851,7 @@ class ViewRoles(generics.ListAPIView):
 class GetRole(generics.RetrieveAPIView):
     
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, RoleBasedPermission | GlobalPermissions)
     
     serializer_class = RoleSerializers
 
@@ -868,9 +868,9 @@ class GetRole(generics.RetrieveAPIView):
 class CreateRole(generics.CreateAPIView):
     
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,) 
+    permission_classes = (IsAuthenticated, RoleBasedPermission | GlobalPermissions) 
     
-    serializer_class = RoleSerializers
+    serializer_class = RoleSerializer
     name="create-role"
     
     def get_queryset(self):
@@ -881,14 +881,22 @@ class CreateRole(generics.CreateAPIView):
         return ok_response(data=response.data, message="Successfully create role.")
             
     def perform_create(self, serializer):
-        serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)
+        role = serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)
+
+        # Check if the role is 'SuperAdmin'
+        if role.name == 'SuperAdmin':
+            # Get all permissions
+            permissions = Permission.objects.all()
+
+            # Add permissions to the newly created role
+            role.permissions.set(permissions)
         
 # update role
 class UpdateRole(generics.RetrieveUpdateAPIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,) 
+    permission_classes = (IsAuthenticated, RoleBasedPermission | GlobalPermissions) 
     
-    serializer_class = RoleSerializers 
+    serializer_class = RoleSerializer
     
     def get_queryset(self):
         return Role.objects.filter(is_active=True)
@@ -903,7 +911,7 @@ class UpdateRole(generics.RetrieveUpdateAPIView):
 # delete role
 class DeleteRole(generics.RetrieveDestroyAPIView):
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, RoleBasedPermission | GlobalPermissions)
     
     serializer_class = RoleSerializers
     
