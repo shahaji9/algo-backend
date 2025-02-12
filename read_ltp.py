@@ -97,10 +97,6 @@ async def reconnect_client():
 
 async def main():
     
-    # Fetch all symbols from Redis
-    keys = redis_client.keys('SYMBOL_*')
-    symbols = [key.decode('utf-8').replace('SYMBOL_', '') for key in keys]
-
     # Initialize the LTP client with the symbols list
     client = LTPClient()
 
@@ -110,6 +106,10 @@ async def main():
     
     # Fetch and broadcast LTP data for each symbol in a loop
     while True:
+        # Fetch all symbols from Redis
+        keys = redis_client.keys('SYMBOL_*')
+        symbols = [key.decode('utf-8').replace('SYMBOL_', '') for key in keys]
+
         for symbol in symbols:
             await client.push_ltp(symbol)
         await asyncio.sleep(0.1) 
