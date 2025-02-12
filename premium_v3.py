@@ -222,7 +222,7 @@ async def main():
     while True:
         for symbol in symbols:
             await client.fetch_ltp_for_symbol(symbol)
-        await asyncio.sleep(2)  # Sleep between requests to prevent overload
+        await asyncio.sleep(60)  # Sleep between requests to prevent overload
 
 
 if __name__ == "__main__":
