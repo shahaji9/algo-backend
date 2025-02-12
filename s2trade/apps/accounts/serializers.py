@@ -32,6 +32,16 @@ class UserManagementSerializer(serializers.ModelSerializer):
                   'user_permissions', 'object_permissions', 'get_user', 'update_user', 'delete_user', 'password', 'confirm_password', 'app_label', 'model_name',)
         model = User
         
+    def __init__(self, *args, **kwargs):
+        """ Make password required only on creation, but optional during update """
+        super().__init__(*args, **kwargs)
+        if self.instance:  # If instance exists, it's an update
+            self.fields['password'].required = False
+            self.fields['confirm_password'].required = False
+        else:  # It's a create operation
+            self.fields['password'].required = True
+            self.fields['confirm_password'].required = True    
+        
     # return app label
     def get_app_label(self, obj):
         return obj._meta.app_label
@@ -72,30 +82,66 @@ class UserManagementSerializer(serializers.ModelSerializer):
         } for perm in user_object_permissions]
     
     def validate(self, attrs):
-        password = attrs.get('password')
-        confirm_password = attrs.pop('confirm_password', None)
-        if password and confirm_password and password != confirm_password:
-            raise serializers.ValidationError("Passwords do not match. Please make sure the passwords match.")
+        """
+        Validate password and confirm_password only for creation.
+        """
+        if self.instance is None:  # This means we are creating a new user
+            password = attrs.get('password')
+            confirm_password = attrs.pop('confirm_password', None)
+
+            if not password or not confirm_password:
+                raise serializers.ValidationError("Both password and confirm_password are required.")
+            if password != confirm_password:
+                raise serializers.ValidationError("Passwords do not match.")
+        
         return attrs
     
     def create(self, validated_data):
+        """
+        Create a new user with a hashed password.
+        """
         password = validated_data.pop('password', None)
-        roles_data = validated_data.pop('roles', None)
+        validated_data.pop('confirm_password', None)  # Remove confirm_password since we don't store it
+
+        # roles_data = validated_data.pop('roles', None)
         groups_data = validated_data.pop('groups', None)
-    
-        
+
         instance = self.Meta.model(**validated_data)
         if password:
-            instance.set_password(password)  # Use Django's set_password method to properly hash the password
+            instance.set_password(password)  # Hash the password
         instance.save()
-        if roles_data:
-            instance.roles.set(roles_data)  # Assign roles using set method
-            
+
+        # if roles_data and hasattr(instance, 'roles'):
+        #     instance.roles.set(roles_data)  # Assign roles
+
         if groups_data:
-            instance.groups.set(groups_data)  # Assign groups using set method
-            
+            instance.groups.set(groups_data)  # Assign groups
+
         return instance
-    
+
+    def update(self, instance, validated_data):
+        """
+        Exclude password & confirm_password fields during update.
+        """
+        validated_data.pop('password', None)  # Remove password from update payload
+        validated_data.pop('confirm_password', None)  # Remove confirm_password from update payload
+
+        roles_data = validated_data.pop('roles', None)
+        groups_data = validated_data.pop('groups', None)
+
+        # Update other fields
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        instance.save()
+
+        if roles_data and hasattr(instance, 'roles'):
+            instance.roles.set(roles_data)  # Update roles if provided
+
+        if groups_data:
+            instance.groups.set(groups_data)  # Update groups if provided
+
+        return instance
     
 # User login serliazer
 class UserLoginSerializer(serializers.Serializer):

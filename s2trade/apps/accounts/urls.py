@@ -9,6 +9,7 @@ from .views import (
     ResetPasswordView,
     ForgotPasswordView,
     ChangePasswordView,
+    ChangeUserPasswordView,
     CustomTokenBlacklistView,
     GenerateOTPAPIView,
     GetAllUsers,
@@ -35,6 +36,7 @@ urlpatterns = [
     path('reset-password/', ResetPasswordView.as_view(), name='reset-password'),
     path('forgot-user-password/', ForgotPasswordView.as_view(), name='forgot-user-password'),
     path('change-password/', ChangePasswordView.as_view(), name='change-password'),
+    path('change-user-password/<int:id>/', ChangeUserPasswordView.as_view(), name='change-user-password'),
 
     # Email Verification
     path('generate-otp/', GenerateOTPAPIView.as_view(), name='generate-otp'),
