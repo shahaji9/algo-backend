@@ -98,7 +98,6 @@ DATABASES = {
 
 CELERY_BROKER_URL = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
 CELERY_RESULT_BACKEND = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
-redis_connection = redis.Redis(host='localhost', port=6379, db=0)
 
 # Initialize Redis connection
 redis_client = redis.Redis(host=REDIS_HOSTNAME, port=REDIS_PORT, db=0)
