@@ -90,3 +90,4 @@ db.sqlite3
 note.md
 tabtrade-env/
 picklefile/
+logs/
