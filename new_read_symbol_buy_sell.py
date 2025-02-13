@@ -352,10 +352,10 @@ class MainExecution:
             # Extract necessary values
             sl_first = row['sl_first']
             entry = row['entry']
-            signal = row['signal']
+            # signal = row['signal']
 
             # Check the condition
-            if sl_first < float(live_ltp) < entry and signal != "BUY":
+            if float(sl_first) < float(live_ltp) < float(entry):
                 # df.at[index, 'signal'] = "BUY"
                 result = df.loc[[index]] 
                 if len(result) == 1:  
