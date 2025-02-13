@@ -2,7 +2,9 @@ import os
 import django
 import threading
 import time
+import pytz
 from fyers_apiv3.FyersWebsocket import data_ws
+from datetime import datetime
 
 # Set up Django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "s2trade.settings")
@@ -14,7 +16,6 @@ from s2trade.apps.strategy.models import SymbolSubscription
 
 CHECK_INTERVAL = 10  # Check every 10 seconds
 LTP_TIMEOUT = 10  # If no LTP update for 10 sec, re-subscribe
-
 
 class WebSocketClient:
     """
@@ -103,7 +104,6 @@ class WebSocketClient:
         subscribed_symbols = {s.decode("utf-8") for s in subscribed_symbols}
 
         if symbol not in subscribed_symbols:
-            # print(f"❌ Ignoring LTP update for {symbol}, it is unsubscribed.")
             return  # Ignore updates for unsubscribed symbols
 
         # Update LTP only for subscribed symbols
@@ -112,6 +112,7 @@ class WebSocketClient:
 
         self.last_ltp_time[symbol] = time.time()
         print(f"✅ Updated LTP: {symbol} -> {ltp}")
+
 
     def monitor_symbols_worker(self):
         """
@@ -132,24 +133,24 @@ class WebSocketClient:
 
                 current_time = time.time()
 
-                # Step 1: Find symbols missing LTP updates
+                # Step 2: Find symbols missing LTP updates
                 missing_updates = {
                     symbol for symbol in active_symbols
                     if self.last_ltp_time.get(symbol, 0) < (current_time - LTP_TIMEOUT)
                 }
 
-                # Step 2: Subscribe symbols not updating
+                # Step 3: Subscribe symbols not updating
                 if missing_updates:
                     print(f"🔄 Re-subscribing symbols with no LTP updates: {missing_updates}")
                     self.fyers.subscribe(symbols=list(missing_updates), data_type="SymbolUpdate")
                     redis_client.sadd("subscribed_symbols", *missing_updates)
 
-                    for symbol in missing_updates:  # ✅ Properly loop through symbols
+                    for symbol in missing_updates:
                         redis_client.hset(f"symbol_status:{symbol}", "status", "subscribed")
                         self.log_symbol_subscription(symbol, "subscribed")
 
 
-                # Step 3: Unsubscribe inactive symbols
+                # Step 4: Unsubscribe inactive symbols
                 symbols_to_unsubscribe = inactive_symbols & self.subscribed_symbols
 
                 if symbols_to_unsubscribe:
@@ -181,7 +182,6 @@ class WebSocketClient:
                     self.subscribed_symbols -= symbols_to_unsubscribe
 
 
-
 class WebSocketManager:
     """Manages the WebSocket client in a separate thread."""
 
@@ -198,12 +198,10 @@ class WebSocketManager:
         self.websocket_client.running = False
         self.websocket_thread.join()
 
-
 def main():
     """Main function to start the WebSocket manager."""
     manager = WebSocketManager()
     manager.start()
-
 
 if __name__ == "__main__":
     main()

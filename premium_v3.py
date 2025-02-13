@@ -14,7 +14,7 @@ django.setup()
 connected_clients = set()  # Store connected clients
 
 from s2trade.apps.broker.models import UserDematAccount
-from s2trade.settings import redis_client
+from s2trade.settings import redis_client_2
 
 class LTPClient:
     def __init__(self, credential, symbols):
@@ -32,8 +32,7 @@ class LTPClient:
         if index in self.processed_indices:
             # If the index has already been processed, broadcast the current result
             print(f"Index {index} already processed. Broadcasting the existing result.")
-            print(self.all_results)
-        
+                   
             await self.broadcast_to_clients(self.all_results)
             self.processed_indices.clear()  # Clear processed indices
             self.all_results.clear()
@@ -123,8 +122,6 @@ class LTPClient:
         fyers = fyersModel.FyersModel(client_id=self.client_id, token=self.access_token, is_async=False, log_path="")
 
         response = fyers.optionchain(data=data)
-
-        print(response)
         
         if response.get('code') == 200 and 'data' in response:
             option_chain = response['data']['optionsChain']
@@ -208,7 +205,7 @@ async def main():
     credential = await get_credential()
 
     # Fetch all symbols from Redis
-    keys = redis_client.keys('INDEX_SYMBOL_*')
+    keys = redis_client_2.keys('INDEX_SYMBOL_*')
     symbols = [key.decode('utf-8').replace('INDEX_SYMBOL_', '') for key in keys]
 
     # Initialize the LTP client with the symbols list
