@@ -447,15 +447,15 @@ class MainExecution:
                                         # Use direct assignments with float conversions
                                         pkl_strategy.order_type = row_data['order_type']
                                         pkl_strategy.derivative_type = row_data['derivative_type']
-                                        pkl_strategy.entry = float(row_data['entry'])
-                                        pkl_strategy.sl_first = float(row_data['sl_first'])
-                                        pkl_strategy.target = float(row_data['target'])
-                                        pkl_strategy.sl_second = float(row_data['sl_second'])
-                                        pkl_strategy.full_exit = float(row_data['full_exit'])
-                                        pkl_strategy.book_50 = float(row_data['book_50'])
-                                        pkl_strategy.capital = float(row_data['capital'])
-                                        pkl_strategy.buffer_value = float(row_data['buffer_value'])
-                                        pkl_strategy.loop = float(row_data['loop'])
+                                        pkl_strategy.entry = float(row_data['entry']) if row_data['entry'] not in ('', None) else None
+                                        pkl_strategy.sl_first = float(row_data['sl_first']) if row_data['sl_first'] not in ('', None) else None
+                                        pkl_strategy.target = float(row_data['target']) if row_data['target'] not in ('', None) else None
+                                        pkl_strategy.sl_second = float(row_data['sl_second']) if row_data['sl_second'] not in ('', None) else None
+                                        pkl_strategy.full_exit = float(row_data['full_exit']) if row_data['full_exit'] not in ('', None) else None
+                                        pkl_strategy.book_50 = float(row_data['book_50']) if row_data['book_50'] not in ('', None) else None
+                                        pkl_strategy.capital = float(row_data['capital']) if row_data['capital'] not in ('', None) else None
+                                        pkl_strategy.buffer_value = float(row_data['buffer_value']) if row_data['buffer_value'] not in ('', None) else None
+                                        pkl_strategy.loop = True if row_data['loop'] == 'True' else False if row_data['loop'] == 'False' else None
                                         
                                         # Update strategy_active and save
                                         pkl_strategy.strategy_active = True
