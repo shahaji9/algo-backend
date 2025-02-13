@@ -2,7 +2,7 @@ import os
 import json
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
-from s2trade.settings import redis_client
+from s2trade.settings import redis_client, redis_client_2
 
 # Strategy
 class Strategy(models.Model):
@@ -252,28 +252,28 @@ class MainIndex(models.Model):
 
     def save(self, *args, **kwargs):
         redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
-        redis_client.set(redis_key, self.symbol)
+        redis_client_2.set(redis_key, self.symbol)
         
         # Update Redis active/inactive sets
         if self.is_active:
-            redis_client.sadd('active_symbols', self.symbol)
-            redis_client.srem('inactive_symbols', self.symbol)
+            redis_client_2.sadd('active_symbols', self.symbol)
+            redis_client_2.srem('inactive_symbols', self.symbol)
         else:
-            redis_client.sadd('inactive_symbols', self.symbol)
-            redis_client.srem('active_symbols', self.symbol)
+            redis_client_2.sadd('inactive_symbols', self.symbol)
+            redis_client_2.srem('active_symbols', self.symbol)
 
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         # Delete related Redis entry and update active/inactive sets
         redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
-        redis_client.delete(redis_key)
+        redis_client_2.delete(redis_key)
         
         # Update Redis active/inactive sets
         if self.is_active:
-            redis_client.srem('active_symbols', self.symbol)
+            redis_client_2.srem('active_symbols', self.symbol)
         else:
-            redis_client.srem('inactive_symbols', self.symbol)
+            redis_client_2.srem('inactive_symbols', self.symbol)
 
         super().delete(*args, **kwargs)
 
