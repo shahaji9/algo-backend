@@ -1,16 +1,14 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
-        'symbol', 'signal', 'order_type', 'derivative_type', 'capital', 'is_active_50', 'sl_first', 'entry', 
-        'sl_second', 'book_50', 'target', 'full_exit',
-        'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status',
-        'loss', 'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 
-        'profit_on_50',
-        'quantity', 'current_quantity', 'lot_size', 'freeze_qty', 'buffer_value',
-        'loop', 'created_on', 'updated_on', 'is_active'
+        'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'loss', 'target', 
+        'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 'sl_second', 
+        'full_exit', 'book_50', 'profit_on_50', 'buy_status', 'book_50_status', 'current_sl_status', 
+        'full_exit_status', 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'buffer_value',
+        'capital', 'loop', 'created_on', 'updated_on', 'strategy_active', 'is_active'
     )
     
     search_fields = ('symbol', 'signal')
@@ -102,3 +100,12 @@ class ClientOrdersAdmin(admin.ModelAdmin):
     search_fields = ('symbol', 'signal')
     
 admin.site.register(ClientOrders, ClientOrdersAdmin)
+
+
+# SymbolSubscriptionAdmin
+class SymbolSubscriptionAdmin(admin.ModelAdmin):
+    
+    # Fields to display in the list view
+    list_display = ('symbol', 'status', 'created_on', 'updated_on')
+    
+admin.site.register(SymbolSubscription, SymbolSubscriptionAdmin)

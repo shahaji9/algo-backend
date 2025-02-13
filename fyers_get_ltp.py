@@ -3,13 +3,21 @@ import django
 import threading
 from fyers_apiv3.FyersWebsocket import data_ws
 from s2trade.settings import redis_client
+import time
+from threading import Timer
 
 # Set up Django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 from s2trade.apps.broker.models import UserDematAccount
-from s2trade.apps.strategy.models import Strategy, MainIndex
+from s2trade.apps.strategy.models import SymbolSubscription
+
+# This will be a set to track symbols that have received updates in the last minute
+recently_updated_symbols = set()
+
+# Timer interval in seconds (1 minute = 60 seconds)
+CHECK_INTERVAL = 60
 
 class WebSocketClient:
     """
@@ -20,6 +28,15 @@ class WebSocketClient:
         self.fyers = None
         self.token = None
         self.subscribed_symbols = set()  # Track currently subscribed symbols
+
+    def log_symbol_subscription(self, symbol, status):
+        """
+        Logs the symbol subscription status ('subscribed' or 'unsubscribed') into the Django database.
+        """
+        # Use Django ORM to insert or update the record
+        symbol_subscription, created = SymbolSubscription.objects.get_or_create(symbol=symbol)
+        symbol_subscription.status = status
+        symbol_subscription.save()
 
     def connect(self):
         """
@@ -65,7 +82,6 @@ class WebSocketClient:
         # Keep the WebSocket connection alive
         self.fyers.keep_running()
 
-
     def onclose(self, message):
         """
         Called when the WebSocket connection is closed.
@@ -89,30 +105,45 @@ class WebSocketClient:
             return
         # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
         redis_client.set(symbol, ltp)
+
+        # Mark the symbol as updated
+        recently_updated_symbols.add(symbol)
+
         data_type = "SymbolUpdate"
-        # Fetch current active and inactive symbols from Redis
+
+        # Step 2: Fetch current active and inactive symbols from Redis using smembers (no pipeline)
         active_symbols = redis_client.smembers('active_symbols')
         inactive_symbols = redis_client.smembers('inactive_symbols')
         subscribed_symbols = redis_client.smembers('subscribed_symbols')
+
         # Decode byte strings into regular strings
         active_symbols = {s.decode('utf-8') for s in active_symbols}
         inactive_symbols = {s.decode('utf-8') for s in inactive_symbols}
         subscribed_symbols = {s.decode('utf-8') for s in subscribed_symbols}
-        # Step 2: Unsubscribe from inactive symbols that are no longer active
+
+        # Step 3: Unsubscribe from inactive symbols that are no longer active
         symbols_to_unsubscribe = inactive_symbols & subscribed_symbols
         if symbols_to_unsubscribe:
             print("Unsubscribing from symbols:", symbols_to_unsubscribe)
             self.fyers.unsubscribe(symbols=list(symbols_to_unsubscribe), data_type=data_type)
+
+            # Remove unsubscribed symbols from the Redis set
             for symbol in symbols_to_unsubscribe:
                 redis_client.srem('subscribed_symbols', symbol)
-        # Step 3: Subscribe to active symbols that are not already subscribed
+                self.log_symbol_subscription(symbol, 'subscribed')
+
+        # Step 4: Subscribe to active symbols that are not already subscribed
         symbols_to_subscribe = active_symbols - subscribed_symbols
         if symbols_to_subscribe:
             print("Subscribing to symbols:", symbols_to_subscribe)
             self.fyers.subscribe(symbols=list(symbols_to_subscribe), data_type=data_type)
+
+            # Add newly subscribed symbols to the Redis set
             for symbol in symbols_to_subscribe:
                 redis_client.sadd('subscribed_symbols', symbol)
-        # Step 4: Print the received LTP and symbol
+                self.log_symbol_subscription(symbol, 'subscribed')
+
+        # Step 5: Print the received LTP and symbol
         print("*" * 100)
         print(f"Symbol: {symbol}, LTP: {ltp}")
 
