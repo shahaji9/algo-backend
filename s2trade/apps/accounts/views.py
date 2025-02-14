@@ -39,6 +39,8 @@ from s2trade.apps.permission_management.permissions import (
     CustomObjectPermissions,
     IsAdmin,
 )
+from s2trade.apps.permission_management.models import Role
+
 from s2trade.settings import redis_client
 
 # Get the user model
