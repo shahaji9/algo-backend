@@ -1,10 +1,15 @@
+import os
+import pickle
+import pandas as pd
 from rest_framework import generics
+from rest_framework.views import APIView
 
-from .serializers import StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer,ClientOrdersLogsSerializer
+
+from .serializers import (StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer, 
+                          ClientOrdersLogsSerializer, PickleDataSerializer,)
 from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrders
+from s2trade.apps.broker.models import IndicesMaster
 from s2trade.apps.utils import ok_response, error_response
-
-
 
 # import Auth
 from rest_framework.permissions import IsAuthenticated
@@ -54,17 +59,65 @@ class GetStrategy(generics.RetrieveAPIView):
 
 # Create Strategy
 class CreateStrategy(generics.CreateAPIView):
-    
     serializer_class = StrategySerializer
 
-    
     def get_queryset(self):
-        return Strategy.objects.filter()
-    
+        return Strategy.objects.all()
+
     def create(self, request, *args, **kwargs):
-        response = super().create(request, *args, **kwargs)
-        return ok_response(data=response.data, message="Strategy create successfully .")
-    
+        # Get the input data from the request
+        data = request.data
+
+        symbol = data.get('strategies', [{}])[0].get('symbol', '')
+        indice = data.get('strategies', [{}])[0].get('indice', '')
+
+        if not indice:
+            return error_response(status_code=404, message="Indice not found.", error_details=symbol)
+
+        if not symbol:
+            return error_response(status_code=404, message="Symbol not found.", error_details=symbol)
+        
+        # Retrieve the indice object
+        indice_obj = IndicesMaster.objects.filter(id=indice).first()
+
+        # Check if a strategy with this symbol already exists
+        strategy_obj = Strategy.objects.filter(symbol=symbol).first()
+
+        if strategy_obj:
+            # If strategy exists, update it
+            strategy_obj.indice = indice_obj
+            strategy_obj.save()
+            action = "updated"
+        else:
+            # If strategy doesn't exist, create a new one
+            strategy_obj = Strategy(indice=indice_obj, symbol=symbol)
+            strategy_obj.save()
+            action = "created"
+
+        # Folder path for pickle file
+        folder_path = 'picklefile'
+        if not os.path.exists(folder_path):
+            os.makedirs(folder_path)
+
+        # Path for the pickle file based on the symbol
+        pickle_file_path = os.path.join(folder_path, f'{symbol}.pkl')
+
+        # Get strategies from the request
+        strategies = data.get("strategies")
+
+        # Create a pandas DataFrame from the list of strategies
+        df = pd.DataFrame(strategies)
+
+        # If pickle file exists, remove it before saving new data
+        if os.path.exists(pickle_file_path):
+            os.remove(pickle_file_path)
+
+        # Save the new DataFrame as a pickle file, replacing the old one
+        df.to_pickle(pickle_file_path)
+
+        # Return a success response with the action performed (created/updated)
+        return ok_response(data=symbol, message=f"Strategy {action} and saved as new DataFrame pickle successfully.")
+
 # Update Strategy    
 class UpdateStrategy(generics.RetrieveUpdateAPIView):
     serializer_class = StrategySerializer
@@ -239,3 +292,53 @@ class GetLocalOrderLogs(generics.ListAPIView):
         
         # return Response(serializer.data, status=200)
     
+
+class ViewPickleStrategy(generics.RetrieveAPIView):
+    """
+    Fetches pickle files for all strategies and returns the data in JSON format.
+    """
+    def get(self, request, *args, **kwargs):
+
+        try:
+            # Get all active Strategy objects
+            symbol = self.kwargs.get('symbol') 
+            strategies = Strategy.objects.filter(symbol=symbol, is_active=True).all()
+
+            # Initialize an empty list to store the serialized pickle data for each symbol
+            all_pickles_data = []
+
+            for strategy in strategies:
+                symbol = strategy.symbol
+                pickle_folder = 'picklefile/'  # Path where pickle files are stored
+                pickle_file_path = os.path.join(pickle_folder, f'{symbol}.pkl')
+
+                # Check if the pickle file exists
+                if os.path.exists(pickle_file_path):
+                    # Open and load the pickle data
+                    with open(pickle_file_path, 'rb') as file:
+                        data = pickle.load(file)
+
+                    # Assuming the data is a Pandas DataFrame, convert it to a list of dictionaries
+                    if isinstance(data, pd.DataFrame):
+                        data_dict = data.to_dict(orient='records')  # Convert DataFrame to list of dicts
+                        serializer = PickleDataSerializer(data_dict, many=True)  # Use 'many=True' for list of dicts
+                        all_pickles_data.append({
+                            'symbol': symbol,
+                            'data': serializer.data
+                        })
+                    else:
+                        all_pickles_data.append({
+                            'symbol': symbol,
+                            'error': "Pickle file does not contain DataFrame data."
+                        })
+                else:
+                    all_pickles_data.append({
+                        'symbol': symbol,
+                        'error': "Pickle file not found."
+                    })
+
+            # Return the list of all symbols and their associated pickle data (or errors)
+            return ok_response(data=all_pickles_data, message="Successfully fetched all pickle files.")
+        
+        except Exception as e:
+            return error_response(status_code=500, message="An error occurred.", error_details=str(e))

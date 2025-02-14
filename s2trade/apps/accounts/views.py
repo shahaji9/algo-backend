@@ -1,13 +1,7 @@
 # Standard library imports
-import json
-import time
 import logging
-from urllib.parse import urlparse, parse_qs
 
 # Third-party imports
-import requests
-import pyotp
-from rest_framework.views import APIView
 from rest_framework import status, generics
 from rest_framework.response import Response
 from rest_framework.exceptions import AuthenticationFailed
@@ -22,7 +16,6 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.filters import SearchFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework_guardian import filters
-from fyers_apiv3 import fyersModel
 from django.contrib.auth import authenticate, get_user_model
 
 # Local app imports
@@ -38,17 +31,15 @@ from .serializers import (
     UserManagementSerializer,
 )
 from .managers import GenerateUUIDOTP
-from .tasks import SendOtp
+
 from s2trade.apps.utils import ok_response, error_response
 from s2trade.apps.logs.models import OTPlogs, ResetPasswordOTPLogs
 from s2trade.apps.configurations.models import SMTPEmailConfigrations
 from s2trade.apps.permission_management.permissions import (
     CustomObjectPermissions,
     IsAdmin,
-    IsManager,
-    IsEmployee,
 )
-from s2trade.settings import redis_connection
+from s2trade.settings import redis_client
 
 # Get the user model
 User = get_user_model()
@@ -82,10 +73,10 @@ class Registration(generics.CreateAPIView):
             # create key using opt and uuid
             key = "{}_{}".format(otp, uuid)  
                  
-            # if redis_connection.ttl(key) < 0:
+            # if redis_client.ttl(key) < 0:
             #     return error_response(status_code= status.HTTP_404_NOT_FOUND, message="OTP invalid or expired.", error_details=otp)
 
-            # if not redis_connection.hget(key, "email").decode("utf-8") == email:
+            # if not redis_client.hget(key, "email").decode("utf-8") == email:
             #     return error_response(status_code= status.HTTP_404_NOT_FOUND, message="The OTP for email change does not match. Please verify and try again.", error_details=email)
 
             # Check if a user with the provided email already exists
@@ -107,7 +98,7 @@ class Registration(generics.CreateAPIView):
             user_data = user_serializer.data
             user_data.pop('password', None)
             
-            redis_connection.delete(key)
+            redis_client.delete(key)
             return ok_response(data=user_data, message='user added successfully.')
         else:
             return error_response(status_code= status.HTTP_400_BAD_REQUEST, message="Validation error. Please check the provided data.", error_details=serializer.errors)
@@ -150,7 +141,7 @@ class Login(generics.CreateAPIView):
                             'access': str(refresh.access_token),
                             'refresh': str(refresh),
                             'email': user.email,
-                            # 'roles': [{"id": role.id, "role":role.name} for role in user.roles.all()],
+                            'roles': [{"id": role.id, "role":role.name} for role in user.roles.all()],
                         }
                         return ok_response(data=data, message='access token get succeefully.')
                     else:
@@ -317,7 +308,7 @@ class ResetPasswordView(generics.CreateAPIView):
                 
                 # first format data denoted by key and second dict data denoted by data
                 key = "{}_{}".format(otp, uuid)
-                # result = redis_connection.hmset(key, {'otp':otp, 'uuid': str(uuid), 'email': email})
+                # result = redis_client.hmset(key, {'otp':otp, 'uuid': str(uuid), 'email': email})
                 
                 # if not result:
                 #     return error_response(status_code= status.HTTP_400_BAD_REQUEST, message="result not stored in redis.", error_details=result)
@@ -325,7 +316,7 @@ class ResetPasswordView(generics.CreateAPIView):
                 # set result succefully in redis after send otp using celery to email     
                 # task_result = SendOtp.send_otp.delay(otp, email, smtp.smtp_server, smtp.smtp_port, smtp.smtp_username, smtp.sender_email,  smtp.smtp_password)
                 # actual_result = task_result.get()
-                # redis_connection.expire(key, 300)
+                # redis_client.expire(key, 300)
                 
                 # if actual_result["result"]=="success":     
                 if True:     
@@ -366,20 +357,17 @@ class ForgotPasswordView(generics.UpdateAPIView):
             # print()
             # create key using opt and uuid
             key = "{}_{}".format(otp, uuid)            
-            # if redis_connection.ttl(key) < 0:
-            #     return error_response(status_code= status.HTTP_404_NOT_FOUND, message="OTP invalid or expired.", error_details=otp)
+            if redis_client.ttl(key) < 0:
+                return error_response(status_code= status.HTTP_404_NOT_FOUND, message="OTP invalid or expired.", error_details=otp)
 
             # get email from redis
-            # user = User.objects.filter(email=redis_connection.hget(key, "email").decode("utf-8")).first()
-            user = User.objects.filter(email=email).first()
-            # print("user::")
-            # print(serializer)
+            user = User.objects.filter(email=redis_client.hget(key, "email").decode("utf-8")).first()
             if user:
                 if not user.check_password(new_password):
                     user.set_password(serializer.data.get('new_password'))
                     user.save()  
                     if user:
-                        redis_connection.delete(key)
+                        redis_client.delete(key)
                         return ok_response(data=new_password, message='Password updated successfully.')
                     else:
                         return error_response(status_code= status.HTTP_400_BAD_REQUEST, message="password does not forgot.", error_details=otp)
@@ -406,6 +394,36 @@ class ChangePasswordView(generics.UpdateAPIView):
         
     def update(self, request, *args, **kwargs):
         self.object = self.get_object()
+        serializer = ChangePasswordSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            new_password = serializer.data.get('new_password')
+
+            if not self.object.check_password(new_password):
+                self.object.set_password(serializer.data.get("new_password"))
+                self.object.save()
+                data = {"data":self.object.email}
+                return ok_response(data=data, message='Password changed successfully.')
+            else:
+                return error_response(status_code= status.HTTP_409_CONFLICT, message="New password same as old password choose diffrent password.", error_details=new_password)
+        else:    
+           return error_response(status_code= status.HTTP_400_BAD_REQUEST,  message="Validation error. Please check the provided data.", error_details=serializer.errors)
+
+class ChangeUserPasswordView(generics.UpdateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    serializer_class = ChangePasswordSerializer
+
+    def update(self, request, *args, **kwargs):
+        obj_id = self.kwargs.get('id')
+        
+        user = User.objects.filter(id=obj_id).first()
+        if not user:
+            return error_response(status_code= status.HTTP_404_NOT_FOUND,  message="User not found.", error_details=obj_id)
+
+        self.object = user
         serializer = ChangePasswordSerializer(data=request.data)
         
         if serializer.is_valid():
@@ -469,7 +487,7 @@ class GenerateOTPAPIView(generics.CreateAPIView):
                 return error_response(status_code= status.HTTP_400_BAD_REQUEST, message="UUID not generate.", error_details=uuid)
             
             # # first format data denoted by key and second dict data denoted by data
-            # result = redis_connection.hmset("{}_{}".format(otp, uuid), {'otp':otp, 'uuid': str(uuid), 'email': email})
+            # result = redis_client.hmset("{}_{}".format(otp, uuid), {'otp':otp, 'uuid': str(uuid), 'email': email})
            
             # if not result:
             #     return error_response(status_code= status.HTTP_400_BAD_REQUEST, message="result not stored in redis.", error_details=result)
@@ -477,7 +495,7 @@ class GenerateOTPAPIView(generics.CreateAPIView):
             # # set result succefully in redis after send otp using celery to email
             # task_result = SendOtp.send_email_verify_otp.delay(otp, email, smtp.smtp_server, smtp.smtp_port, smtp.smtp_username, smtp.sender_email, smtp.smtp_password)
             # actual_result = task_result.get()
-            # redis_connection.expire("{}_{}".format(otp, uuid), 900)
+            # redis_client.expire("{}_{}".format(otp, uuid), 900)
                         
             # if actual_result["result"]=="success":     
             if True:     
@@ -509,7 +527,23 @@ class CreateUser(generics.CreateAPIView):
          
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
+         # Fetch the user instance created
+        # user_instance = self.get_object()  # Retrieve the newly created user
+        
+        # Fetch Role instances from the Role model
+        
+        # Assign roles to the user
+        # response.roles.set(roles)  # Using `set()` to assign roles
+
         return ok_response(data=response.data, message="User create Successfully.")
+    
+    def perform_create(self, serializer):
+        created_user = serializer.save()
+        roles_ids = self.request.data.get('roles', [])  # Get roles from request
+        roles = Role.objects.filter(id__in=roles_ids)
+        for role in roles:
+            created_user.roles.add(role)
+
        
    
 # get all users
@@ -526,8 +560,7 @@ class GetAllUsers(generics.ListAPIView):
     search_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # search filter
 
     def get_queryset(self):
-        queryset = User.objects.filter(is_active=True)
-        
+        queryset = User.objects.filter(is_active=True)       
         first_name = self.request.query_params.get('first_name', None)
         last_name = self.request.query_params.get('last_name', None)
         email = self.request.query_params.get('email', None)
@@ -579,7 +612,7 @@ class GetUser(generics.RetrieveAPIView):
 class UpdateUser(generics.RetrieveUpdateAPIView):
       
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
+    # permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
         
     serializer_class = UserManagementSerializer
     
@@ -589,12 +622,20 @@ class UpdateUser(generics.RetrieveUpdateAPIView):
     def put(self, request, *args, **kwargs):
         response = super().update(request, *args, **kwargs)
         return ok_response(data=response.data, message="Successfully update user.")
+    def perform_update(self, serializer):
+        updated_user = serializer.save()
+        roles_ids = self.request.data.get('roles', [])  # Get roles from request
+        roles = Role.objects.filter(id__in=roles_ids)
+        updated_user.roles.clear()  # Remove all existing roles
+
+        for role in roles:
+            updated_user.roles.add(role)
        
 # delete user
 class DeleteUser(generics.RetrieveDestroyAPIView):
     
     authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
+    # permission_classes = (IsAuthenticated, IsAdmin, DjangoModelPermissions, DjangoObjectPermissions,)
     
     
     serializer_class = UserManagementSerializer

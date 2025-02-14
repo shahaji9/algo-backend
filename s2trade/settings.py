@@ -14,7 +14,7 @@ import os
 import redis
 from pathlib import Path
 from datetime import timedelta
-from .redis_config import REDIS_HOSTNAME, REDIS_PORT
+from .redis_config import REDIS_HOSTNAME, REDIS_PORT, REDIS_SERVER_2_HOSTNAME, REDIS_SERVER_2_PORT
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -98,10 +98,12 @@ DATABASES = {
 
 CELERY_BROKER_URL = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
 CELERY_RESULT_BACKEND = "redis://{}:{}/0".format(REDIS_HOSTNAME,REDIS_PORT)
-redis_connection = redis.Redis(host='localhost', port=6379, db=0)
 
 # Initialize Redis connection
 redis_client = redis.Redis(host=REDIS_HOSTNAME, port=REDIS_PORT, db=0)
+
+# Initialize Redis server 2 connection
+redis_client_2 = redis.Redis(host=REDIS_SERVER_2_HOSTNAME, port=REDIS_SERVER_2_PORT, db=0)
 
 
 # Password validation
@@ -132,7 +134,7 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_TZ = True
+USE_TZ = False
 
 
 # Static files (CSS, JavaScript, Images)

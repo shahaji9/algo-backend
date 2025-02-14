@@ -4,6 +4,8 @@ import math
 import json
 import time
 
+import pickle
+
 os.environ.setdefault('DJANGO_SETTINGS_MODULE',"s2trade.settings")
 import django
 django.setup()
@@ -35,9 +37,8 @@ def buy(signal, symbol, current_quantity, strategy, live_ltp, buffer_value, _lot
     if signal == "BUY":
         if derivative_type in ["OPTION","FUTURE"]:
             # price = strategy.indicator
-            price = buffer_value
-            print("current_quantity::")
-            print(current_quantity)
+            price = live_ltp
+           
             lot_size = math.floor(int(current_quantity))
             if "MCX" in exchange:
                 _quantity = lot_size
@@ -102,7 +103,7 @@ def book_50(signal,symbol,current_quantity,strategy,live_ltp, derivative_type, l
     strategy.book_50_status = True
     book50_quantity = (math.ceil(int(current_quantity * 0.5) / lot_size)) * lot_size
     strategy.current_quantity = current_quantity - book50_quantity
-    print( strategy.current_quantity)
+  
     list_symbol = symbol.split(":")  
     exchange = list_symbol[0]
 
@@ -323,15 +324,31 @@ lot_size = 50
 indicator = 257.5
 '''
 
+def check_ltp_nearest(df, live_ltp):
+    # Iterate through the DataFrame rows
+    for index, row in df.iterrows():
+        # Extract necessary values
+        sl_first = row['sl_first']
+        entry = row['entry']
+        signal = row['signal']
+
+        # Check the condition
+        if sl_first < float(live_ltp) < entry and signal != "BUY":
+            # df.at[index, 'signal'] = "BUY"
+            result = df.loc[[index]] 
+            if len(result) == 1:  
+                return result 
+
+    return None
 
 # Main function to execute
 def main():
     print("॥ श्री गणेशाय नमः ॥")
     
     while True:
-        # time.sleep(2)
+        time.sleep(2)
         print("ॐ महालक्ष्मयै नमो नमः")
-        
+            
         try:
             keys = redis_client.keys('SYMBOL_*')
           
@@ -344,8 +361,7 @@ def main():
                     if strategy_data_str:
                         # Decode the JSON string into a Python dictionary
                         strategy_data = json.loads(strategy_data_str.decode('utf-8'))
-                        print("strategy_data::")
-                        print(strategy_data)    
+                       
                         if strategy_data == 0:
                             print(f"Skipping key {key} as strategy_data is 0.")
                             continue
@@ -377,6 +393,7 @@ def main():
                         derivative_type = strategy_data.get("derivative_type")
                         capital = strategy_data.get("capital")
                         book_50_status = strategy_data.get("book_50_status")
+                        strategy_active = strategy_data.get("strategy_active")
                         target = strategy_data.get("target")
                         buffer_value = strategy_data.get("buffer_value",0)
                         buffer_value = buffer_value + entry
@@ -386,11 +403,45 @@ def main():
                         else:
                             current_quantity = 0
 
-                        print(f"SD Symbol = {symbol}")
-                        print(f"SD LTP = {live_ltp}")
-                        print(symbol, live_ltp)
+                        print(f"SD Symbol = {symbol}, SD LTP = {live_ltp}")
+
+
+                        if not strategy_active:
+                                                      
+                            # Load the pickle file once
+                            with open(f"picklefile/{symbol}.pkl", "rb") as file:
+                                df = pickle.load(file)
+
+                            # Check for nearest LTP row
+                            row = check_ltp_nearest(df, live_ltp)
+                            
+                            if row is not None and not row.empty:
+                                # Extract the first row once
+                                row_data = row.iloc[0]
+                                
+                                symbol_value = row_data['symbol']
+                                pkl_strategy = Strategy.objects.filter(symbol=symbol_value, is_active=True).first()
+
+                                if pkl_strategy:
+                                    # Use direct assignments with float conversions
+                                    pkl_strategy.order_type = row_data['order_type']
+                                    pkl_strategy.derivative_type = row_data['derivative_type']
+                                    pkl_strategy.entry = float(row_data['entry'])
+                                    pkl_strategy.sl_first = float(row_data['sl_first'])
+                                    pkl_strategy.target = float(row_data['target'])
+                                    pkl_strategy.sl_second = float(row_data['sl_second'])
+                                    pkl_strategy.full_exit = float(row_data['full_exit'])
+                                    pkl_strategy.book_50 = float(row_data['book_50'])
+                                    pkl_strategy.capital = float(row_data['capital'])
+                                    
+                                    # Update strategy_active and save
+                                    pkl_strategy.strategy_active = True
+                                    pkl_strategy.save()
+                        else:
+                            pass
+
                         if current_quantity > 0:
-                            strategy = Strategy.objects.filter(symbol=symbol).first()
+                            strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
 
                             # If live LTP is less than or equal to buy price, set signal to BUY
                             if sl_first < float(live_ltp) < entry and signal != "BUY":
@@ -457,7 +508,7 @@ def main():
                                     if full_exit_status:
                                         print("sell step 2")
                                     else:
-                                        if live_ltp <= full_exit:
+                                        if live_ltp <= _full_exit:
                                             full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
                                             strategy.save()
                                         else:
@@ -486,10 +537,8 @@ def main():
                     else:
                         print("Symbol list not found......")
                         print("Contact admin.")
-                        
                         pass
                         
-
         except Exception as e:
             print(f"Error : {e}")
             pass

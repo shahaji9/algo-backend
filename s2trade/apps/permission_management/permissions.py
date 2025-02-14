@@ -3,6 +3,7 @@ from rest_framework.permissions import SAFE_METHODS, DjangoObjectPermissions, Dj
 
 from guardian.admin import GuardedModelAdmin
 from guardian.shortcuts import get_objects_for_user
+from rest_framework.exceptions import PermissionDenied
 
 from s2trade.apps.permission_management.models import Role
 
@@ -162,3 +163,138 @@ class IsEmployee(permissions.BasePermission):
         if candidate_role in role_list or request.user.is_superuser:
             return True
         return False    
+    # base model
+class BasePermissionWithModelInfo(permissions.BasePermission):
+    """
+    Base class to handle common model and app label retrieval.
+    """
+
+    # get model info
+    def _get_model_info(self, view):
+        """
+        Determine the model name and app label from the view's queryset or serializer class.
+        """
+        for attr in ['queryset', 'serializer_class']:
+            model = getattr(view, attr, None)
+            if model:
+                if attr == 'serializer_class' and hasattr(model.Meta, 'model'):
+                    model = model.Meta.model
+                return model._meta.model_name, model._meta.app_label
+
+        queryset = getattr(view, 'get_queryset', lambda: None)()
+        if queryset:
+            return queryset.model._meta.model_name, queryset.model._meta.app_label
+
+        raise ValueError("Model and app label cannot be determined from the view")
+
+    # get permission code name
+    def _get_permission_codename(self, request, app_label, model_name):
+        """
+        Define the mapping of HTTP methods to permission codenames and return the permission codename.
+        """
+        permissions_mapping = {
+            'GET': f'{app_label}.view_{model_name}',
+            'POST': f'{app_label}.add_{model_name}',
+            'PUT': f'{app_label}.change_{model_name}',
+            'PATCH': f'{app_label}.change_{model_name}',
+            'DELETE': f'{app_label}.delete_{model_name}'
+        }
+        permission_codename = permissions_mapping.get(request.method)
+        if permission_codename:
+            _, codename = permission_codename.split('.', 1)
+            # Check if the user has been explicitly denied the permission (exclude permission)
+            if request.user.exclude_permissions.filter(codename=codename).exists():
+                return None
+            return permission_codename
+        return None
+
+
+
+# global permissions
+class GlobalPermissions(BasePermissionWithModelInfo):
+    """
+    Custom permission to check global permissions dynamically based on model name.
+    """
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        
+        # Check if the user is a superuser or has a SuperAdmin role
+        if request.user.is_superuser or self.is_superadmin(request.user):
+            return True
+
+        # Get the model name and app label dynamically
+        model_name, app_label = self._get_model_info(view)
+        
+        # Get the permission codename
+        permission_codename = self._get_permission_codename(request, app_label, model_name)
+        if permission_codename:
+            return self.has_global_permission(request, permission_codename)
+
+        return False
+
+    def has_global_permission(self, request, permission_codename):
+        # Check if the user has the specified global permission
+        return request.user.has_perm(permission_codename)
+    
+    def is_superadmin(self, user):
+        # Check if the user has a SuperAdmin role
+        return user.roles.filter(name='SuperAdmin').exists()
+
+
+
+# return role based permissions
+class RoleBasedPermission(BasePermissionWithModelInfo):
+    """
+    Custom permission to check role-based permissions dynamically based on model name and HTTP method.
+    Includes handling of user-specific include and exclude permissions.
+    """
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        # Check if the user is a superuser or has a SuperAdmin role
+        if request.user.is_superuser or self.is_superadmin(request.user):
+            return True
+
+        # Get the model name and app label dynamically
+        model_name, app_label = self._get_model_info(view)
+
+        # Get the permission codename
+        permission_codename = self._get_permission_codename(request, app_label, model_name)
+        if permission_codename:
+            # Extract just the codename part
+            _, codename = permission_codename.split('.', 1)
+
+            # Check if the user has been explicitly denied the permission (exclude permission)
+            if request.user.exclude_permissions.filter(codename=codename).exists():
+                return False
+
+            # Check role-based permissions
+            user_roles = request.user.roles.all()
+            if user_roles:
+                for role in user_roles:
+                    permissions_for_role = role.permissions.all()
+                    if permissions_for_role.filter(codename=codename).exists():
+                        return True
+
+        return False
+
+    def is_superadmin(self, user):
+        # Check if the user has a SuperAdmin role
+        return user.roles.filter(name='SuperAdmin').exists()
+
+
+
+# custome permission denied
+class CustomPermissionDenied(PermissionDenied):
+    def __init__(self, detail=None, code=None):
+        if detail is None:
+            detail = "You do not have permission to perform this action."
+        self.detail = detail
+
+    def is_superadmin(self, user):
+        # Check if the user has a SuperAdmin role
+        return user.roles.filter(name='SuperAdmin').exists()
+
+    

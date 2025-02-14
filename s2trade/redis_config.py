@@ -1,2 +1,6 @@
 REDIS_PORT = "6379"
 REDIS_HOSTNAME = "localhost"
+
+
+REDIS_SERVER_2_PORT = "6380"
+REDIS_SERVER_2_HOSTNAME = "localhost"

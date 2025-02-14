@@ -1,8 +1,9 @@
+import os
 import json
 import math
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
-from s2trade.settings import redis_client
+from s2trade.settings import redis_client, redis_client_2
 
 # Strategy
 class Strategy(models.Model):
@@ -25,7 +26,7 @@ class Strategy(models.Model):
     indice = models.ForeignKey(IndicesMaster, related_name="indices", on_delete=models.PROTECT)
     
     # Trading Parameters
-    symbol = models.CharField(max_length=100, blank=True, null=True)
+    symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)
@@ -68,46 +69,40 @@ class Strategy(models.Model):
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
     # Manage entry
+    strategy_active = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     subscribe_status = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
-        if not self.calculate_status:
-            # Fetch related indice data before save
-            if self.indice:
-                self.freeze_qty = self.indice.freeze_qty
-                self.lot_size = self.indice.lot_size
-                self.buffer_value = self.indice.buffer_value
+        if self.strategy_active:    
+            if not self.calculate_status:
+                # Fetch related indice data before save
+                if self.indice:
+                    self.freeze_qty = self.indice.freeze_qty
+                    self.lot_size = self.indice.lot_size
+                    self.buffer_value = self.indice.buffer_value
 
-            # Calculate quantity before saving the model
-            self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+                # Calculate quantity before saving the model
+                self.quantity = (self.capital // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+                
+                self.current_quantity = self.quantity
             
-            self.current_quantity = self.quantity
+                self.profit_on_exist = (self.target - self.entry)* ( self.current_quantity // 2 )
             
-            book50_quantity = (math.ceil(int(self.current_quantity * 0.5) / self.indice.lot_size)) * self.indice.lot_size
+                self.second_sl_loss = (self.sl_second - self.entry) * ( self.current_quantity // 2 )
             
-            remaining_quantity = self.current_quantity - book50_quantity
+                self.profit_on_50 = (self.book_50 - self.entry)*( self.current_quantity // 2  )
+                
+                self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
             
-            self.profit_on_exist = (self.target - self.entry)* ( remaining_quantity )
-           
-            self.second_sl_loss = (self.sl_second - self.entry) * ( remaining_quantity )
-           
-            self.profit_on_50 = (self.book_50 - self.entry)*( book50_quantity )
-            
-            self.loss = (self.entry - self.sl_first) * ( self.current_quantity)   
-           
-            self.profit_on_full_exist_without_50_book = (self.target - self.entry) * (self.current_quantity)
-            
-            if self.indice.exchange == "MCX":
-                self.quantity = self.quantity // self.indice.lot_size
-                self.current_quantity = self.quantity   
-                      
-            self.calculate_status = True
+                self.profit_on_full_exist_without_50_book = (self.target - self.entry) * (self.current_quantity)
+                
+                if self.indice.exchange == "MCX":
+                    self.quantity = self.quantity // self.indice.lot_size
+                    self.current_quantity = self.quantity   
+                        
+                self.calculate_status = True
         
-        # # If not active, delete from Redis
-        # if not self.is_active:
-        #     redis_client.delete(f"SYMBOL_{self.symbol}")
-
         # Save the model instance to the database
         super().save(*args, **kwargs)
 
@@ -156,10 +151,19 @@ class Strategy(models.Model):
             'capital': self.capital,
             'buffer_value':self.buffer_value,
             'loop': self.loop,
+            'strategy_active': self.strategy_active,
             'is_active': self.is_active,
         }
 
     def delete(self, *args, **kwargs):
+        # Construct the path for the pickle file
+        pickle_file_path = os.path.join('picklefile', f'{self.symbol}.pkl')
+
+        # Delete the pickle file if it exists
+        if os.path.exists(pickle_file_path):
+            os.remove(pickle_file_path)
+            print(f"Deleted pickle file: {pickle_file_path}")
+        
         # Delete related Redis entry when deleting the strategy
         redis_client.delete(f"SYMBOL_{self.symbol}")
 
@@ -169,6 +173,7 @@ class Strategy(models.Model):
         else:
             redis_client.srem('inactive_symbols', self.symbol)
 
+        # Call the superclass delete method
         super().delete(*args, **kwargs)
 
     def __str__(self):
@@ -249,28 +254,28 @@ class MainIndex(models.Model):
 
     def save(self, *args, **kwargs):
         redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
-        redis_client.set(redis_key, self.symbol)
+        redis_client_2.set(redis_key, self.symbol)
         
         # Update Redis active/inactive sets
         if self.is_active:
-            redis_client.sadd('active_symbols', self.symbol)
-            redis_client.srem('inactive_symbols', self.symbol)
+            redis_client_2.sadd('active_symbols', self.symbol)
+            redis_client_2.srem('inactive_symbols', self.symbol)
         else:
-            redis_client.sadd('inactive_symbols', self.symbol)
-            redis_client.srem('active_symbols', self.symbol)
+            redis_client_2.sadd('inactive_symbols', self.symbol)
+            redis_client_2.srem('active_symbols', self.symbol)
 
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         # Delete related Redis entry and update active/inactive sets
         redis_key = f"INDEX_SYMBOL_{self.id}_{self.symbol}"
-        redis_client.delete(redis_key)
+        redis_client_2.delete(redis_key)
         
         # Update Redis active/inactive sets
         if self.is_active:
-            redis_client.srem('active_symbols', self.symbol)
+            redis_client_2.srem('active_symbols', self.symbol)
         else:
-            redis_client.srem('inactive_symbols', self.symbol)
+            redis_client_2.srem('inactive_symbols', self.symbol)
 
         super().delete(*args, **kwargs)
 
@@ -294,3 +299,13 @@ class ClientOrders(models.Model):
 
     def __str__(self):
         return self.symbol  
+
+# SymbolSubscription
+class SymbolSubscription(models.Model):
+    symbol = models.CharField(max_length=100, unique=True)
+    status = models.CharField(max_length=20, choices=[('subscribed', 'Subscribed'), ('unsubscribed', 'Unsubscribed')])
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def __str__(self):
+        return f"{self.symbol} - {self.status}"
