@@ -1,38 +1,33 @@
-# import DRF packages
-from rest_framework import generics
-
-# import Models
-from .models import Brokers, UserDematAccount, IndicesMaster
-from s2trade.apps.strategy.models import Strategy
-
-# import Serializer 
-from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer
-
-# import utils
-from s2trade.apps.utils import ok_response, error_response
-
-# import Auth
-from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
-
-
-from rest_framework.views import APIView
-from rest_framework import status
-import requests
+# Standard Library Imports
 import json
 import time
 import pyotp
+import requests
+import webbrowser
 from urllib.parse import urlparse, parse_qs
+
+# Third-party Imports
+from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework.views import APIView
+
+# Custom Application Imports
+# Models
+from .models import Brokers, UserDematAccount, IndicesMaster
+from s2trade.apps.strategy.models import Strategy
+
+# Serializers
+from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer
+
+# Utils
+from s2trade.apps.utils import ok_response, error_response
+
+# Authentication
+from s2trade.settings import redis_client
+from SmartApi import SmartConnect
 from fyers_apiv3 import fyersModel
 
-
-from .models import UserDematAccount
-from .serializers import UserDematAccountSerializer
-
-from s2trade.apps.utils import ok_response, error_response
-from s2trade.settings import redis_client
-
-import webbrowser
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
 BASE_URL_2 = "https://api.fyers.in/api/v2"
@@ -702,3 +697,50 @@ class FyerOrdersExitAPIView(APIView):
         return ok_response(data=symbol_data, message="Successfully exit orders at current LTP as given.")   
         
         
+
+# AngelOneLoginAPIView
+class AngelOneLoginAPIView(APIView):
+    
+    def get_totp(self, totp_key):
+        totp = pyotp.TOTP(totp_key).now()
+        return totp
+        
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        
+        # Check if client id is provided
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="client id is required", error_details=client_id)
+
+        try:
+            user = UserDematAccount.objects.filter(client_id=client_id, is_active=True).first()
+            if not user:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Angelone user not found", error_details=client_id)
+
+            api_key = user.broker_credentials.get("api_key")
+            password = user.broker_credentials.get("password")
+            totp_key = user.broker_credentials.get("totp_key")
+
+            smartApi = SmartConnect(api_key)
+
+            totp = self.get_totp(totp_key)
+            if not totp:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="TOTP generate error", error_details=totp_key)
+
+            data = smartApi.generateSession(client_id, password, totp)
+
+            if data['status'] == False:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Session generate error", error_details=data)
+            
+            refreshToken = data['data']['refreshToken']
+
+            if refreshToken:
+                user.access_token = refreshToken
+                user.is_logged_in = True
+                user.save()  
+
+            serializer = UserDematAccountSerializer(user)
+            return ok_response(data=serializer.data, message='Access token stored successfully.')
+        
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
