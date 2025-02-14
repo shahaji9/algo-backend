@@ -4,14 +4,55 @@ from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrde
 
 # StrategySerializer
 class StrategySerializer(serializers.ModelSerializer):
+
+    buy_status_color_status = serializers.SerializerMethodField()
+    book_50_status_color_status = serializers.SerializerMethodField()
+    current_sl_status_color_status = serializers.SerializerMethodField()
+    full_exit_status_color_status = serializers.SerializerMethodField()
     
     class Meta:
-        fields = ('id', 'indice', 'symbol', 'signal', 'order_type', 'derivative_type', 'entry',
-                  'sl_first', 'target', 'sl_second', 'full_exit', 'book_50', 'buy_status', 'book_50_status',
-                  'current_sl_status', 'full_exit_status', 'current_quantity', 'is_active_50', 'quantity',
-                  'freeze_qty', 'lot_size', 'capital', 'loop','is_active',
-                  )
+        fields = ('id', 'indice', 'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'target', 'sl_second', 'full_exit', 'book_50', 
+                'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status', 
+                'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'capital', 'loop', 'is_active', 
+                'buy_status_color_status', 'book_50_status_color_status', 'current_sl_status_color_status', 'full_exit_status_color_status'
+        )
+
         model = Strategy
+
+    def get_buy_status_color_status(self, obj):
+        # Determines the color based on the buy_status field
+        if obj.buy_status:
+            return "green"  # Active buy signal
+        else:
+            return "red"  # No buy signal or buy failed
+
+    def get_book_50_status_color_status(self, obj):
+        # Determines the color based on the book_50_status field
+        if obj.book_50_status:
+            return "green"  # Book 50% completed or in good status
+        elif obj.book_50_status is None:  # If it's undefined or unknown status
+            return "yellow"  # Pending or in-progress status
+        else:
+            return "red"  # Book is not 50% or failed to meet 50% condition
+
+    def get_current_sl_status_color_status(self, obj):
+        # Determines the color based on the current_sl_status field
+        if obj.current_sl_status:
+            return "green"  # Stop loss (SL) is effectively active
+        elif obj.current_sl_status is None:  # If stop loss status is uncertain
+            return "yellow"  # Pending or unclear SL status
+        else:
+            return "red"  # Stop loss has failed or triggered in a loss situation
+
+    def get_full_exit_status_color_status(self, obj):
+        # Determines the color based on the full_exit_status field
+        if obj.full_exit_status:
+            return "green"  # Full exit reached successfully
+        elif obj.full_exit_status is None:  # If exit status is unknown or not yet triggered
+            return "gray"  # Waiting for exit or unclear status
+        else:
+            return "red"  # Full exit has not been reached or strategy is still active in a losing state
+
 
 
 # OrdersSerializer
