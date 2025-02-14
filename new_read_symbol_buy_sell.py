@@ -417,6 +417,8 @@ class MainExecution:
                             strategy_active = strategy_data.get("strategy_active")
                             target = strategy_data.get("target")
                             buffer_value = strategy_data.get("buffer_value",0)
+                            print("buffer_value::")
+                            print(buffer_value)
                             buffer_value = buffer_value + entry
 
                             if current_quantity:
@@ -455,7 +457,7 @@ class MainExecution:
                                             pkl_strategy.full_exit = float(row_data['full_exit']) if row_data['full_exit'] not in ('', None) else None
                                             pkl_strategy.book_50 = float(row_data['book_50']) if row_data['book_50'] not in ('', None) else None
                                             pkl_strategy.capital = float(row_data['capital']) if row_data['capital'] not in ('', None) else None
-                                            pkl_strategy.buffer_value = float(row_data['buffer_value']) if row_data['buffer_value'] not in ('', None) else None
+                                            pkl_strategy.buffer_value = float(row_data['buffer_value']) if row_data['buffer_value'] not in ('', 0) else 0
                                             pkl_strategy.loop = True if row_data['loop'] == 'True' else False if row_data['loop'] == 'False' else None
                                             
                                             # Update strategy_active and save
