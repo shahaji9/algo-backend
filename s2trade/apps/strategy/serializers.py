@@ -22,36 +22,36 @@ class StrategySerializer(serializers.ModelSerializer):
     def get_buy_status_color_status(self, obj):
         # Determines the color based on the buy_status field
         if obj.buy_status:
-            return "green"  # Active buy signal
+            return "#008055"  # Active buy signal
         else:
-            return "red"  # No buy signal or buy failed
+            return "#FF5555"  # No buy signal or buy failed
 
     def get_book_50_status_color_status(self, obj):
         # Determines the color based on the book_50_status field
         if obj.book_50_status:
-            return "green"  # Book 50% completed or in good status
+            return "#008055"  # Book 50% completed or in good status
         elif obj.book_50_status is None:  # If it's undefined or unknown status
-            return "yellow"  # Pending or in-progress status
+            return "#959595"  # Pending or in-progress status
         else:
-            return "red"  # Book is not 50% or failed to meet 50% condition
+            return "#FF5555"  # Book is not 50% or failed to meet 50% condition
 
     def get_current_sl_status_color_status(self, obj):
         # Determines the color based on the current_sl_status field
         if obj.current_sl_status:
-            return "green"  # Stop loss (SL) is effectively active
+            return "#008055"  # Stop loss (SL) is effectively active
         elif obj.current_sl_status is None:  # If stop loss status is uncertain
-            return "yellow"  # Pending or unclear SL status
+            return "#959595"  # Pending or unclear SL status
         else:
-            return "red"  # Stop loss has failed or triggered in a loss situation
+            return "#FF5555"  # Stop loss has failed or triggered in a loss situation
 
     def get_full_exit_status_color_status(self, obj):
         # Determines the color based on the full_exit_status field
         if obj.full_exit_status:
-            return "green"  # Full exit reached successfully
+            return "#008055"  # Full exit reached successfully
         elif obj.full_exit_status is None:  # If exit status is unknown or not yet triggered
-            return "gray"  # Waiting for exit or unclear status
+            return "#959595"  # Waiting for exit or unclear status
         else:
-            return "red"  # Full exit has not been reached or strategy is still active in a losing state
+            return "#FF5555"  # Full exit has not been reached or strategy is still active in a losing state
 
 
 
