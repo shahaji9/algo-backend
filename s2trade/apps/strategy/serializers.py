@@ -64,7 +64,9 @@ class StrategySerializer(serializers.ModelSerializer):
         if obj.full_exit_status:
             return "#2196F3"
         if obj.book_50_status and obj.full_exit_status:
-            return "#7D5BA6"    
+            return "#7D5BA6"
+        
+        return "#808080"    
         
         
 
