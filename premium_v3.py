@@ -96,7 +96,7 @@ class LTPClient:
                     "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
                 }
-
+                  
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
 
