@@ -25,6 +25,8 @@ from .views import (
     GetIndicesMaster,
     UpdateIndicesMaster,
     DeleteIndicesMaster,
+
+    AngelOneLoginAPIView,
     
 )
 
@@ -57,5 +59,8 @@ urlpatterns = [
     path('get-indice-master/<int:pk>/', GetIndicesMaster.as_view(), name='get-indice-master'),
     path('update-indice-master/<int:pk>/', UpdateIndicesMaster.as_view(), name='update-indice-master'),
     path('delete-indice-master/<int:pk>/', DeleteIndicesMaster.as_view(), name='delete-indice-master'),
+
+    # AngelOne API
+    path('angelone-login/', AngelOneLoginAPIView.as_view(), name='angelone-login'),
 
 ]
