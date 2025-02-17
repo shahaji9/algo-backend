@@ -9,13 +9,13 @@ class StrategySerializer(serializers.ModelSerializer):
     book_50_status_color_status = serializers.SerializerMethodField()
     current_sl_status_color_status = serializers.SerializerMethodField()
     full_exit_status_color_status = serializers.SerializerMethodField()
-    row_color_status = serializers.SerializerMethodField()
+    row_color = serializers.SerializerMethodField()
     
     class Meta:
         fields = ('id', 'indice', 'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'target', 'sl_second', 'full_exit', 'book_50', 
                 'buy_status', 'book_50_status', 'current_sl_status', 'full_exit_status', 
                 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'capital', 'loop', 'is_active', 
-                'buy_status_color_status', 'book_50_status_color_status', 'current_sl_status_color_status', 'full_exit_status_color_status','row_color_status'
+                'buy_status_color_status', 'book_50_status_color_status', 'current_sl_status_color_status', 'full_exit_status_color_status','row_color'
         )
 
         model = Strategy
@@ -54,9 +54,10 @@ class StrategySerializer(serializers.ModelSerializer):
         else:
             return "#FF5555"  # Full exit has not been reached or strategy is still active in a losing state
 
-    def get_row_color_status(self,obj):
+    def get_row_color(self,obj):
+        
         if obj.buy_status:
-            return "#4CAF50"
+            return "#00A36C"
         if obj.current_sl_status:
             return "#F44336"   
         if obj.book_50_status:
@@ -65,6 +66,8 @@ class StrategySerializer(serializers.ModelSerializer):
             return "#2196F3"
         if obj.book_50_status and obj.full_exit_status:
             return "#7D5BA6"
+        if obj.signal == "BUY":
+            return "#4CAF50"
         
         return "#808080"    
         
