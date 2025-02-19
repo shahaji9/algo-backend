@@ -57,19 +57,19 @@ class StrategySerializer(serializers.ModelSerializer):
     def get_row_color(self,obj):
         
         if obj.buy_status:
-            return "#00A36C"
+            return "#20B2AA"
         if obj.current_sl_status:
-            return "#F44336"   
+            return "#F08080"   
         if obj.book_50_status:
-            return "#FF9800"   
+            return "#FFD580"   
         if obj.full_exit_status:
-            return "#2196F3"
+            return "#8EC7D9"
         if obj.book_50_status and obj.full_exit_status:
-            return "#7D5BA6"
+            return "#9b81bb"
         if obj.signal == "BUY":
-            return "#4CAF50"
+            return "#90EE90"
         
-        return "#808080"    
+        return "#D3D3D3"    
         
         
 
