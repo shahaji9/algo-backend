@@ -56,8 +56,27 @@ class GetStrategy(generics.RetrieveAPIView):
         response_data = serializer.data
         return ok_response(data=response_data, message="Successfully get strategy.")
 
+def read_csv_file(file_path, column_name, value):
+    """
+    Utility function to read CSV file and filter by column value.
+    """
+    try:
+        df = pd.read_csv(file_path, low_memory=False)
+        result = df[df[column_name] == value]
+        return result
+    except FileNotFoundError:
+        return None
 
-# Create Strategy
+
+def extract_token_from_result(result, token_column):
+    """
+    Extract token from filtered result and handle missing values.
+    """
+    if result.empty or pd.isna(result[token_column].iloc[0]):
+        return None
+    return result[token_column].iloc[0]
+
+
 class CreateStrategy(generics.CreateAPIView):
     serializer_class = StrategySerializer
 
@@ -65,58 +84,88 @@ class CreateStrategy(generics.CreateAPIView):
         return Strategy.objects.all()
 
     def create(self, request, *args, **kwargs):
-        # Get the input data from the request
         data = request.data
+        brokers_dict = {}
 
-        symbol = data.get('strategies', [{}])[0].get('symbol', '')
-        indice = data.get('strategies', [{}])[0].get('indice', '')
+        # Extract strategy data
+        strategies_data = data.get('strategies', [{}])[0]
+        symbol = strategies_data.get('symbol', '')
+        indice = strategies_data.get('indice', '')
+        trade_symbol = symbol.split(":")[1] if symbol else ''
 
+        # Process Fyers CSV
+        fyer_result = read_csv_file("symbolmaster/fyers_for_sym_master.csv", 'exSymName', trade_symbol)
+        if fyer_result is None:
+            return error_response(status_code=404, message="File not found.", error_details="fyers_for_sym_master.csv")
+        
+        exToken_value = extract_token_from_result(fyer_result, 'exToken')
+        if exToken_value is None:
+            return error_response(status_code=404, message="exToken not found.", error_details="Invalid exToken for the given trade_symbol.")
+        
+        # Process AngelOne CSV
+        angel_result = read_csv_file("symbolmaster/angelone_for_sym_master.csv", 'token', str(exToken_value))
+        if angel_result is None:
+            return error_response(status_code=404, message="File not found.", error_details="angelone_for_sym_master.csv")
+
+        symbol = extract_token_from_result(angel_result, 'symbol')
+        token = extract_token_from_result(angel_result, 'token')
+
+        if symbol is None or token is None:
+            return error_response(status_code=404, message="Symbol or Token not found.", error_details="Invalid data in AngelOne.")
+
+        brokers_dict['angelone'] = {'symbol': symbol, 'token': token}
+
+        # Process Dhan CSV
+        dhan_result = read_csv_file("symbolmaster/dhan_for_sym_master.csv", 'SEM_SMST_SECURITY_ID', exToken_value)
+        if dhan_result is None:
+            return error_response(status_code=404, message="File not found.", error_details="dhan_for_sym_master.csv")
+
+        d_symbol = extract_token_from_result(dhan_result, 'SEM_TRADING_SYMBOL')
+        d_token = extract_token_from_result(dhan_result, 'SEM_SMST_SECURITY_ID')
+
+        if d_symbol is None or d_token is None:
+            return error_response(status_code=404, message="Symbol or Token not found.", error_details="Invalid data in Dhan.")
+
+        brokers_dict['dhan'] = {'symbol': d_symbol, 'token': int(d_token)}
+
+        # Validate symbol and indice
         if not indice:
             return error_response(status_code=404, message="Indice not found.", error_details=symbol)
 
         if not symbol:
             return error_response(status_code=404, message="Symbol not found.", error_details=symbol)
-        
-        # Retrieve the indice object
-        indice_obj = IndicesMaster.objects.filter(id=indice).first()
 
-        # Check if a strategy with this symbol already exists
+        # Retrieve the indice and strategy objects
+        indice_obj = IndicesMaster.objects.filter(id=indice).first()
         strategy_obj = Strategy.objects.filter(symbol=symbol).first()
 
+        # Create or update strategy
+        action = "created" if not strategy_obj else "updated"
         if strategy_obj:
-            # If strategy exists, update it
             strategy_obj.indice = indice_obj
+            strategy_obj.broker_json = brokers_dict
             strategy_obj.save()
-            action = "updated"
         else:
-            # If strategy doesn't exist, create a new one
-            strategy_obj = Strategy(indice=indice_obj, symbol=symbol)
+            strategy_obj = Strategy(indice=indice_obj, symbol=symbol, broker_json=brokers_dict)
             strategy_obj.save()
-            action = "created"
 
-        # Folder path for pickle file
+        # Save strategy data as pickle file
         folder_path = 'picklefile'
-        if not os.path.exists(folder_path):
-            os.makedirs(folder_path)
-
-        # Path for the pickle file based on the symbol
+        os.makedirs(folder_path, exist_ok=True)
         pickle_file_path = os.path.join(folder_path, f'{symbol}.pkl')
 
-        # Get strategies from the request
         strategies = data.get("strategies")
-
-        # Create a pandas DataFrame from the list of strategies
         df = pd.DataFrame(strategies)
 
-        # If pickle file exists, remove it before saving new data
         if os.path.exists(pickle_file_path):
             os.remove(pickle_file_path)
 
-        # Save the new DataFrame as a pickle file, replacing the old one
         df.to_pickle(pickle_file_path)
 
-        # Return a success response with the action performed (created/updated)
+        # Return success response
         return ok_response(data=symbol, message=f"Strategy {action} and saved as new DataFrame pickle successfully.")
+
+
 
 # Update Strategy    
 class UpdateStrategy(generics.RetrieveUpdateAPIView):

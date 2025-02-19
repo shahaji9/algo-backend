@@ -1,5 +1,7 @@
+import json
 from django.db import models
 from s2trade.apps.accounts.models import Comman
+from s2trade.settings import redis_client
 
 # class Brokers
 class Brokers(Comman):
@@ -20,6 +22,35 @@ class UserDematAccount(Comman):
     is_logged_in = models.BooleanField(default=False)  
     trading_disabled = models.BooleanField(default=False) 
     is_url_activated = models.BooleanField(default=False)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+
+        data = {
+            'client_id': self.client_id,
+            'access_token': self.access_token,
+            'broker_credentials': self.broker_credentials,  
+            'token_valid': int(self.token_valid), 
+            'is_logged_in': int(self.is_logged_in), 
+            'trading_disabled': int(self.trading_disabled), 
+            'is_url_activated': int(self.is_url_activated),  
+            'broker': str(self.broker.id),
+            'broker_name': self.broker.broker_name 
+        }
+
+        # Serialize the dictionary to a JSON string
+        json_data = json.dumps(data)
+
+        # Store the entire dictionary (as JSON) under a single Redis key
+        redis_key = f"demat_users_{self.client_id}"
+        redis_client.set(redis_key, json_data)
+
+
+    def delete(self, *args, **kwargs):
+        redis_key = f"demat_users_{self.client_id}"
+        redis_client.delete(redis_key)
+
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.broker.broker_name} - {self.client_id}"

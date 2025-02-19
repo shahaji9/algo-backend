@@ -64,6 +64,8 @@ class Strategy(models.Model):
     
     loop = models.BooleanField(blank=True, null=True)
 
+    broker_json = models.JSONField(default=dict, null=True, blank=True)
+
     # Timestamps
     created_on = models.DateTimeField(auto_now_add=True, null=True)
     updated_on = models.DateTimeField(auto_now=True, null=True)
