@@ -40,6 +40,7 @@ from s2trade.apps.permission_management.permissions import (
     IsAdmin,
 )
 from s2trade.apps.permission_management.models import Role
+from s2trade.apps.broker.models import Brokers,UserDematAccount
 
 from s2trade.settings import redis_client
 
@@ -653,3 +654,16 @@ class DeleteUser(generics.RetrieveDestroyAPIView):
         
         return ok_response(data=serializer.data, message="Successfully delete user.")    
    
+
+# API to get count of active User account, DeMat Account, Broker, etc.
+class DashboardCount(generics.RetrieveAPIView):
+    def get(self, request, *args, **kwargs):
+        try:
+            data = {
+                "user_count": User.objects.filter(is_active=True).count(),
+                "brokers_count": Brokers.objects.filter(is_active=True).count(),
+                "user_demat_account_count": UserDematAccount.objects.filter(is_active=True).count(),
+            }
+            return ok_response(data=data, message="Successfully get count.")
+        except Exception as e:
+            return error_response(status_code=500, message="An error occurred.", error_details=str(e))

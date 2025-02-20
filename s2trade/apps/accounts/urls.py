@@ -17,6 +17,7 @@ from .views import (
     GetUser,
     UpdateUser,
     DeleteUser,
+    DashboardCount
 )
 urlpatterns = [
     # Account Management
@@ -47,4 +48,6 @@ urlpatterns = [
     path('get-user/<int:pk>/', GetUser.as_view(), name='get-user'),
     path('update-user/<int:pk>/', UpdateUser.as_view(), name='update-user'),
     path('delete-user/<int:pk>/', DeleteUser.as_view(), name='delete-user'),
+    path('get-count-dashboard/', DashboardCount.as_view(), name='get-all-users'),
+    
 ]
