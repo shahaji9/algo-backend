@@ -1,0 +1,111 @@
+import os
+import json
+import django
+
+# Set the default Django settings module
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
+# Initialize Django
+django.setup()
+
+from s2trade.settings import redis_client
+from angelone_buy_sell import AngeloneOrderManager
+from fyers_buy_sell import FyersOrderManager
+from dhan_buy_sell import DhanOrderManager
+
+from s2trade.apps.broker.models import Brokers
+
+
+# BrokerOrderProcessor
+class BrokerOrderProcessor:
+
+    def __init__(self):
+
+        self.users = []
+        
+        # Loop through all Redis keys to fetch user data
+        for redis_key in redis_client.keys("demat_users_*"):
+            user_data = redis_client.get(redis_key)
+            
+            if user_data:
+                # Parse the JSON data for each user
+                user_data = json.loads(user_data)
+                
+                # Check the conditions for each user
+                if user_data.get("is_logged_in") and not user_data.get("trading_disabled"):
+                    
+                    self.users.append(user_data)
+        
+        if not self.users:
+            print("Users not found")
+
+        # create objects
+        self.angelone = AngeloneOrderManager()   
+        self.dhan = DhanOrderManager()   
+        self.fyers = FyersOrderManager()    
+         
+
+    def place_buy_orders(self, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
+        
+        for user in self.users:
+            
+            if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
+
+                print("*"*100)
+                print("ANGELONE execute")
+
+                angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
+                angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
+                exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
+
+                self.angelone.angelone_place_buy_order(angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token)
+                
+            if user.get("broker_name") == Brokers.BrokerNames.DHAN:
+
+                print("*"*100)
+                print("DHAN execute")
+
+                dhan_symbol = broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
+                dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
+                exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
+
+                self.dhan.dhan_place_buy_order(quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token)
+
+            if user.get("broker_name") == Brokers.BrokerNames.FYERS:
+
+                print("*"*100)
+                print("FYERS execute")
+
+                live_ltp = price
+                self.fyers.fyers_place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp)
+
+            else:
+                pass
+
+
+    def place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
+
+       
+        for user in self.users:
+
+            if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
+
+                angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
+                angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
+                exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
+
+                self.angelone.angelone_place_sell_order(angelone_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token)
+
+            elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
+
+                dhan_symbol = broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
+                dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
+                exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
+
+                self.dhan.dhan_place_sell_order(quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token)
+
+            elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
+                self.fyers.fyers_place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal)
+
+            else:
+                pass
+
