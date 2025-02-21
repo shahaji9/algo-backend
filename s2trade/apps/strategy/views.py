@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from .serializers import (StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer, 
                           ClientOrdersLogsSerializer, PickleDataSerializer,)
+
 from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrders
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.apps.utils import ok_response, error_response
@@ -15,6 +16,7 @@ from s2trade.apps.utils import ok_response, error_response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
+from s2trade.apps.broker.models import Brokers
 
 # View Strategy
 class ViewStrategy(generics.ListAPIView):
@@ -89,9 +91,9 @@ class CreateStrategy(generics.CreateAPIView):
 
         # Extract strategy data
         strategies_data = data.get('strategies', [{}])[0]
-        symbol = strategies_data.get('symbol', '')
+        _symbol = strategies_data.get('symbol', '')
         indice = strategies_data.get('indice', '')
-        trade_symbol = symbol.split(":")[1] if symbol else ''
+        trade_symbol = _symbol.split(":")[1] if _symbol else ''
 
         # Process Fyers CSV
         fyer_result = read_csv_file("symbolmaster/fyers_for_sym_master.csv", 'exSymName', trade_symbol)
@@ -109,11 +111,12 @@ class CreateStrategy(generics.CreateAPIView):
 
         symbol = extract_token_from_result(angel_result, 'symbol')
         token = extract_token_from_result(angel_result, 'token')
+        exch_seg = extract_token_from_result(angel_result, 'exch_seg')
 
         if symbol is None or token is None:
             return error_response(status_code=404, message="Symbol or Token not found.", error_details="Invalid data in AngelOne.")
 
-        brokers_dict['angelone'] = {'symbol': symbol, 'token': token}
+        brokers_dict[Brokers.BrokerNames.ANGELONE] = {'symbol': symbol, 'token': token, 'exch_seg': exch_seg}
 
         # Process Dhan CSV
         dhan_result = read_csv_file("symbolmaster/dhan_for_sym_master.csv", 'SEM_SMST_SECURITY_ID', exToken_value)
@@ -122,11 +125,30 @@ class CreateStrategy(generics.CreateAPIView):
 
         d_symbol = extract_token_from_result(dhan_result, 'SEM_TRADING_SYMBOL')
         d_token = extract_token_from_result(dhan_result, 'SEM_SMST_SECURITY_ID')
+        SEM_EXM_EXCH_ID = extract_token_from_result(dhan_result, 'SEM_EXM_EXCH_ID')
+        SEM_INSTRUMENT_NAME = extract_token_from_result(dhan_result, 'SEM_INSTRUMENT_NAME')
+        
+        if SEM_EXM_EXCH_ID == "BSE" and SEM_INSTRUMENT_NAME == "OPTIDX":
+            exch_seg = "BSE_FNO"
+
+        if SEM_EXM_EXCH_ID == "NSE" and SEM_INSTRUMENT_NAME == "OPTIDX":
+            exch_seg = "NSE_FNO"  
+
+        if SEM_EXM_EXCH_ID == "NSE" and SEM_INSTRUMENT_NAME == "EQUITY":
+            exch_seg = "NSE_EQ" 
+
+        if SEM_EXM_EXCH_ID == "BSE" and SEM_INSTRUMENT_NAME == "EQUITY":
+            exch_seg = "BSE_EQ"  
+
+        if SEM_EXM_EXCH_ID == "MCX" and SEM_INSTRUMENT_NAME == "OPTFUT":
+            exch_seg = "MCX_COMM"             
+
+
 
         if d_symbol is None or d_token is None:
             return error_response(status_code=404, message="Symbol or Token not found.", error_details="Invalid data in Dhan.")
 
-        brokers_dict['dhan'] = {'symbol': d_symbol, 'token': int(d_token)}
+        brokers_dict[Brokers.BrokerNames.DHAN] = {'symbol': d_symbol, 'token': int(d_token), 'exch_seg': exch_seg}
 
         # Validate symbol and indice
         if not indice:
@@ -137,22 +159,23 @@ class CreateStrategy(generics.CreateAPIView):
 
         # Retrieve the indice and strategy objects
         indice_obj = IndicesMaster.objects.filter(id=indice).first()
-        strategy_obj = Strategy.objects.filter(symbol=symbol).first()
+        strategy_obj = Strategy.objects.filter(symbol=_symbol).first()
 
-        # Create or update strategy
-        action = "created" if not strategy_obj else "updated"
         if strategy_obj:
+            action = "updated"
             strategy_obj.indice = indice_obj
             strategy_obj.broker_json = brokers_dict
             strategy_obj.save()
         else:
-            strategy_obj = Strategy(indice=indice_obj, symbol=symbol, broker_json=brokers_dict)
+            action = "created"
+            strategy_obj = Strategy(indice=indice_obj, symbol=_symbol, broker_json=brokers_dict)
             strategy_obj.save()
+
 
         # Save strategy data as pickle file
         folder_path = 'picklefile'
         os.makedirs(folder_path, exist_ok=True)
-        pickle_file_path = os.path.join(folder_path, f'{symbol}.pkl')
+        pickle_file_path = os.path.join(folder_path, f'{_symbol}.pkl')
 
         strategies = data.get("strategies")
         df = pd.DataFrame(strategies)
@@ -163,7 +186,7 @@ class CreateStrategy(generics.CreateAPIView):
         df.to_pickle(pickle_file_path)
 
         # Return success response
-        return ok_response(data=symbol, message=f"Strategy {action} and saved as new DataFrame pickle successfully.")
+        return ok_response(data=_symbol, message=f"Strategy {action} and saved as new DataFrame pickle successfully.")
 
 
 

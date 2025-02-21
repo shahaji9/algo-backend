@@ -5,7 +5,13 @@ from s2trade.settings import redis_client
 
 # class Brokers
 class Brokers(Comman):
-    broker_name = models.CharField(max_length=50, null=False, blank=False, unique=True)
+
+    class BrokerNames(models.TextChoices):
+        FYERS = 'FYERS', 'FYERS'
+        ANGELONE = 'ANGELONE', 'ANGELONE'
+        DHAN = 'DHAN', 'DHAN'
+
+    broker_name = models.CharField(max_length=50, null=False, blank=False, unique=True,  choices=BrokerNames.choices)
 
     def __str__(self):
         return self.broker_name
