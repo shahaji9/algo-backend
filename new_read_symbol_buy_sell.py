@@ -1,3 +1,5 @@
+# new_read_symbol_buy_sell.py
+
 import os
 import sys
 import math
@@ -13,19 +15,19 @@ django.setup()
 from s2trade.settings import redis_client
 from s2trade.apps.strategy.models import Strategy
 
-from new_buy_sell import OrderManager
+from handler import BrokerOrderProcessor
 from s2trade.apps.strategy.tasks import orders_logs
 
 class StrategyHandler:
 
     def __init__(self):
 
-        self.order_manager = OrderManager()
+        self.order_manager = BrokerOrderProcessor()
 
 
     # Buy Orders
-    def buy(self, signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty):
-        
+    def buy(self, signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty, broker_json):
+
         strategy.buy_status = True
         strategy.book_50_status  = False
         strategy.current_sl_status  = False
@@ -57,10 +59,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "LIMIT" 
                 strategy.current_quantity = _quantity
 
-                self.order_manager.place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,current_quantity,live_ltp,"buy",strategy.to_dict())
                 
         # ----------------------------
@@ -90,10 +92,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "LIMIT"  
                 strategy.current_quantity_status = _quantity
                 
-                self.order_manager.place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,_quantity,live_ltp,"sell",strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,current_quantity,live_ltp,"sell",strategy.to_dict())
                 
         # ----------------------------
@@ -103,7 +105,7 @@ class StrategyHandler:
         # strategy.save()
 
 
-    def book_50(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
+    def book_50(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, broker_json):
 
         
         strategy.book_50_status = True
@@ -132,10 +134,10 @@ class StrategyHandler:
                     book50_quantity = book50_quantity
                     _ORDER_TYPE = "MARKET" 
 
-                self.order_manager.place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
                 
         # ----------------------------
@@ -163,10 +165,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "MARKET" 
                 strategy.current_quantity = current_quantity - book50_quantity
 
-                self.order_manager.place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
             else:
-                self.order_manager.place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
                 
         # ----------------------------
@@ -175,7 +177,7 @@ class StrategyHandler:
         # strategy.save()
         
 
-    def full_exit(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty):
+    def full_exit(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, broker_json):
 
         if strategy.loop:
             strategy.strategy_active=False
@@ -216,10 +218,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "MARKET" 
                 strategy.current_quantity = current_quantity - current_quantity
 
-                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
                 
         # ----------------------------
@@ -248,10 +250,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "MARKET" 
                 strategy.current_quantity = current_quantity - lot_size_full
                 
-                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
                 
         # ----------------------------
@@ -260,7 +262,7 @@ class StrategyHandler:
         # strategy.save()
 
 
-    def stop_loss(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called):
+    def stop_loss(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json):
 
         if strategy.loop:
             strategy.strategy_active=False
@@ -298,10 +300,10 @@ class StrategyHandler:
                     _ORDER_TYPE = "MARKET" 
                 strategy.current_quantity = current_quantity - lot_size_full
                 
-                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 # place_sell_orders(symbol,int(book_full_quantity),"SL-L",float(price),float(0),strategy.freeze_quantity)
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty,  when_called, strategy.to_dict(),signal)
+                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 
 
         # ----------------------------
@@ -329,9 +331,9 @@ class StrategyHandler:
                     _ORDER_TYPE = "MARKET" 
                 strategy.current_quantity = current_quantity - lot_size_full
                 
-                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal)
+                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 
         # ----------------------------
         #  sell or short section  end %%%%%%%%%%%
@@ -368,9 +370,9 @@ class MainExecution:
         
         while True:
             
-            print("ॐ महालक्ष्मयै नमो नमः")
-                
-            try:
+                print("ॐ महालक्ष्मयै नमो नमः")
+                time.sleep(2)
+            # try:
                 keys = redis_client.keys('SYMBOL_*')
             
                 if keys:
@@ -399,7 +401,7 @@ class MainExecution:
                                 live_ltp = float(live_ltp_str.decode('utf-8'))
                             else:
                                 print(f"Error: LTP for {symbol} not found in Redis.")
-                                live_ltp = 0.0
+                                live_ltp = None
                             
                             sl_second = strategy_data.get("sl_second", "")
                             sl_first = strategy_data.get("sl_first", "")
@@ -417,8 +419,9 @@ class MainExecution:
                             strategy_active = strategy_data.get("strategy_active")
                             target = strategy_data.get("target")
                             buffer_value = strategy_data.get("buffer_value",0)
-                            print("buffer_value::")
-                            print(buffer_value)
+                            broker_json = strategy_data.get("broker_json")
+
+                                                       
                             buffer_value = buffer_value + entry
 
                             if current_quantity:
@@ -487,30 +490,30 @@ class MainExecution:
                                             print("step 2")
                                         else:
                                             if live_ltp >= _full_exit and full_exit_status:
-                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
                                             else:
                                                 if live_ltp >= target:
-                                                    self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                    self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     strategy.save() 
 
                                                 elif book_50_status:
                                                     if live_ltp <= sl_second:
                                                         print("Second stop loss execute")
                                                         when_called = "sl_second"
-                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
+                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
                                                         orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
                                                         strategy.save()
 
                                                 elif live_ltp <= sl_first:
                                                         print("First stop loss execute")
                                                         when_called = "sl_first"
-                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called)
+                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
                                                         orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
                                                         strategy.save()
 
                                                 elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
-                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     strategy.save()
 
                                                 
@@ -520,10 +523,10 @@ class MainExecution:
                                             if buy_status:
                                                 print(f"{symbol} - already bought")
                                                 if full_exit_status:
-                                                    self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
+                                                    self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
                                                     strategy.save()
                                             else:
-                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty)
+                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
                                                 strategy.save()
                                         else:
                                             print("A"*100)        
@@ -538,25 +541,25 @@ class MainExecution:
                                             print("sell step 2")
                                         else:
                                             if live_ltp <= _full_exit:
-                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
                                             else:
                                                 if live_ltp >= sl_first:
-                                                    self.strategy_handler.stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                    self.strategy_handler.stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
                                                     strategy.save()
 
                                                 if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty)
+                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     strategy.save()
                                     else:
                                         if buy_status:
                                             print(f"{symbol} - already sold")
                                             if strategy.full_exit_status:
-                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                                 strategy.save()
                                         else:
-                                            self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty)
+                                            self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                             strategy.save()
 
                                 else:
@@ -568,9 +571,9 @@ class MainExecution:
                             print("Contact admin.")
                             pass
                             
-            except Exception as e:
-                print(f"Error : {e}")
-                pass
+            # except Exception as e:
+            #     print(f"Error : {e}")
+            #     pass
 
 
 # main function
