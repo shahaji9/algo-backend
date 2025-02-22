@@ -195,7 +195,7 @@ class FyersOrderManager:
                 # live_ltp = 0   
                 sell_price = 0
 
-            if order_type == "SL-M)":
+            if order_type == "SL-M":
                 od=3 
 
             if order_type == "SL-L":
