@@ -27,7 +27,10 @@ from .views import (
     DeleteIndicesMaster,
 
     AngelOneLoginAPIView,
-    
+    AngelOneOrdersAPIView,
+    BrokerLoginAPIView,
+    DhanOrdersAPIView,
+    BrokerOrdersAPIView
 )
 
 urlpatterns = [
@@ -62,5 +65,8 @@ urlpatterns = [
 
     # AngelOne API
     path('angelone-login/', AngelOneLoginAPIView.as_view(), name='angelone-login'),
-
+    path('angelone-orders/', AngelOneOrdersAPIView.as_view(), name='angelone-orders'),
+    path('broker-login/', BrokerLoginAPIView.as_view(), name='broker-login'),
+    path('dhan-orders/', DhanOrdersAPIView.as_view(), name='dhan-orders'),
+    path('broker-orders/', BrokerOrdersAPIView.as_view(), name='dhan-orders'),
 ]
