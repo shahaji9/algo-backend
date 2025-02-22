@@ -370,9 +370,10 @@ class MainExecution:
         
         while True:
             
-                print("ॐ महालक्ष्मयै नमो नमः")
-                time.sleep(2)
-            # try:
+            print("ॐ महालक्ष्मयै नमो नमः")
+            time.sleep(2)
+            
+            try:
                 keys = redis_client.keys('SYMBOL_*')
             
                 if keys:
@@ -571,9 +572,9 @@ class MainExecution:
                             print("Contact admin.")
                             pass
                             
-            # except Exception as e:
-            #     print(f"Error : {e}")
-            #     pass
+            except Exception as e:
+                print(f"Error : {e}")
+                pass
 
 
 # main function
