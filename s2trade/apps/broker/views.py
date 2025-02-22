@@ -780,9 +780,10 @@ class BrokerLoginAPIView(APIView):
             user = UserDematAccount.objects.get(client_id=client_id)
             broker = user.broker.broker_name
             broker_credentials = user.broker_credentials
-            print("broker::")
-            print(broker)
-            print(Brokers.BrokerNames.ANGELONE)
+            
+            if broker == Brokers.BrokerNames.DHAN:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No Required Login For Dhan", error_details=broker)
+
             if broker == Brokers.BrokerNames.ANGELONE:
                 print(Brokers.BrokerNames.ANGELONE)
                 api_key = broker_credentials.get("api_key")
@@ -914,18 +915,11 @@ class BrokerOrdersAPIView(APIView):
         #     return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
 
         try:
-            bk = UserDematAccount.objects.get(client_id=client_id)
-            print("bk:::")
-            print(bk.broker.broker_name)
-            
+            bk = UserDematAccount.objects.get(client_id=client_id)            
             match bk.broker.broker_name:
                 case Brokers.BrokerNames.DHAN:
-                    print("Akshay Dhan")
                     dhan = dhanhq(client_id, bk.access_token)
                     response = dhan.get_order_list()
-                    print("response:::")
-                    print(response)
-
                     # Make a request to get the user profile information
                     # response = smartApi.orderBook()
                     if(response.get("status") == "success"):
@@ -934,37 +928,38 @@ class BrokerOrdersAPIView(APIView):
                         return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
                
                 case Brokers.BrokerNames.ANGELONE:
-                    client_code = client_id
-                    access_token = bk.access_token
-                    api_key = bk.broker_credentials.get("api_key")
-                    password = bk.broker_credentials.get("password")
-                    totp_secret = bk.broker_credentials.get("totp_secret")
-                
-                    smartApi = SmartConnect(api_key)
+                    try:
+                        client_code = client_id
+                        access_token = bk.access_token
+                        api_key = bk.broker_credentials.get("api_key")
+                        password = bk.broker_credentials.get("password")
+                        totp_secret = bk.broker_credentials.get("totp_key")
+                    
+                        smartApi = SmartConnect(api_key)
 
-                    totp = pyotp.TOTP(totp_secret).now()
+                        totp = pyotp.TOTP(totp_secret).now()
 
-                    data = smartApi.generateSession(client_code, password, totp)
+                        data = smartApi.generateSession(client_code, password, totp)
 
-                    if not data['status']:
-                        # logger.error(data)
-                        exit()
+                        if not data['status']:
+                            # logger.error(data)
+                            exit()
 
-                    authToken = data['data']['jwtToken']
-                    refreshToken = data['data']['refreshToken']
-                    feedToken = smartApi.getfeedToken()
-                    # smartApi.getProfile(refreshToken)
-                    smartApi.generateToken(refreshToken)
+                        authToken = data['data']['jwtToken']
+                        refreshToken = data['data']['refreshToken']
+                        feedToken = smartApi.getfeedToken()
+                        # smartApi.getProfile(refreshToken)
+                        smartApi.generateToken(refreshToken)
 
-                    # Make a request to get the user profile information
-                    response = smartApi.orderBook()
-                    print("response:::")
-                    print(response)
-                    if(response.get("status") == True):
-                        return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
-                    else:
-                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
-                
+                        # Make a request to get the user profile information
+                        response = smartApi.orderBook()
+                        if(response.get("status") == True):
+                            return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+                        else:
+                            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                    except UserDematAccount.DoesNotExist:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="User Not Found.", error_details=client_id)
+                    
                 case Brokers.BrokerNames.FYERS:
                     client_id = request.data.get("client_id")
                     # access_token = request.data.get("access_token")
@@ -986,7 +981,6 @@ class BrokerOrdersAPIView(APIView):
 
                         # Make a request to get the user profile information
                         response = fyers.orderbook()
-                        print(response)
                         if(response.get("code") == 200):
                             return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
                         else:
