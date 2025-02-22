@@ -51,7 +51,7 @@ class AngeloneOrderManager:
             print("Users not found")
 
     def angelone_place_buy_order(self, angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token):
-        
+            
         try:
 
             for user in self.users:
@@ -67,7 +67,9 @@ class AngeloneOrderManager:
                 smartApi.generateSession(client_id, password, totp)
 
                 if quantity >= 1:
+                    
                     if quantity > freeze_qty:
+                    
                         quantity_list = number_split(quantity, freeze_qty)
 
                         for order_qty in quantity_list:
@@ -94,42 +96,42 @@ class AngeloneOrderManager:
                             message = response.get('message')
 
                             if response.get("message") == "SUCCESS":
-                                broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
                             else:
-                                broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
                                     
-                else:    
-                    orderparams = {
-                        "variety": "NORMAL",
-                        "tradingsymbol": angelone_symbol,
-                        "symboltoken": angelone_token,
-                        "transactiontype": "BUY",
-                        "exchange": exch_seg,
-                        "ordertype": order_type,
-                        "producttype": "INTRADAY",
-                        "duration": "DAY",
-                        "price": price,
-                        "squareoff": "0",
-                        "stoploss": "0",
-                        "quantity": quantity
-                    }
+                    else:   
 
-                    response = smartApi.placeOrderFullResponse(orderparams)
-                    success(f"PlaceBuyOrder Response : {response}")
+                        orderparams = {
+                            "variety": "NORMAL",
+                            "tradingsymbol": angelone_symbol,
+                            "symboltoken": angelone_token,
+                            "transactiontype": "BUY",
+                            "exchange": exch_seg,
+                            "ordertype": order_type,
+                            "producttype": "INTRADAY",
+                            "duration": "DAY",
+                            "price": price,
+                            "squareoff": "0",
+                            "stoploss": "0",
+                            "quantity": quantity
+                        }
 
-                    order_id = response.get('data', {}).get('orderid')
-                    message = response.get('message')
+                        response = smartApi.placeOrderFullResponse(orderparams)
+                        success(f"PlaceBuyOrder Response : {response}")
 
-                    if response.get("message") == "SUCCESS":
-                        broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
-                    else:
-                        broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
-                            
+                        order_id = response.get('data', {}).get('orderid')
+                        message = response.get('message')
 
-            else:
-                # quntity 0 then pass
-                error(f"Quantity is {quantity}.")
-                pass
+                        if response.get("message") == "SUCCESS":
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, price, when_called, to_dict)
+                        else:
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, price, when_called, to_dict)
+                                
+                else:
+                    # quntity 0 then pass
+                    error(f"Quantity is {quantity}.")
+                    pass
 
         except Exception as e:
             error(f"Buy order placement failed: {e}")
@@ -153,9 +155,11 @@ class AngeloneOrderManager:
                 smartApi.generateSession(client_id, password, totp)
 
                 if quantity >= 1:
+
                     if quantity > freeze_qty:
+
                         quantity_list = number_split(quantity, freeze_qty)
-                        print("quantity_list", quantity_list)
+                       
                         for order_qty in quantity_list:
 
                             orderparams = {
@@ -180,9 +184,9 @@ class AngeloneOrderManager:
                             message = response.get('message')
 
                             if response.get("message") == "SUCCESS":
-                                broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
                             else:
-                                broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
                                     
                     else:
                         orderparams = {
@@ -207,9 +211,9 @@ class AngeloneOrderManager:
                         message = response.get('message')
 
                         if response.get("message") == "SUCCESS":
-                            broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, live_ltp, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, live_ltp, when_called, to_dict)
 
         except Exception as e:
             error(f"Sell order placement failed: {e}")
@@ -219,14 +223,17 @@ class AngeloneOrderManager:
 if __name__ == "__main__":
     
     angelone_symbol="NIFTY27FEB2522800CE"
-    exch_seg="NFO"
-    angelone_token="55631"
+    quantity=1425
     order_type="LIMIT"
-    live_ltp="105.05"
-    quantity="75"
-    stop_price=0
+    price=100
+    stop_price=100
+    freeze_qty=1800
+    when_called="BUY" 
+    to_dict={"test":"test"} 
+    exch_seg="NFO"
+    signal="BUY"
+    angelone_token="55631"
 
     angle = AngeloneOrderManager()
 
-    # angle.angelone_place_buy_order(tradingsymbol, ordertype, price, quantity)
-    angle.angelone_place_buy_order(angelone_symbol, exch_seg, angelone_token, order_type, live_ltp, stop_price)
+    angle.angelone_place_buy_order(angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token)
