@@ -44,6 +44,7 @@ class BrokerOrderProcessor:
         self.fyers = FyersOrderManager()    
          
 
+    # place_buy_orders handler
     def place_buy_orders(self, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
         
         for user in self.users:
@@ -81,10 +82,9 @@ class BrokerOrderProcessor:
             else:
                 pass
 
-
+    # place_sell_orders handler
     def place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
 
-       
         for user in self.users:
 
             if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
