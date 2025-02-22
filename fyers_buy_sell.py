@@ -74,7 +74,7 @@ class FyersOrderManager:
     def fyers_place_buy_orders(self, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp):
 
         for user in self.users:
-           
+            
             APP_ID = user.get("client_id")
             APP_TYPE = user.get("broker_credentials", {}).get("app_type") 
             client_id = f'{APP_ID}-{APP_TYPE}' if APP_ID and APP_TYPE else None
@@ -121,7 +121,7 @@ class FyersOrderManager:
                         }
 
                         success("Executing multiple BUY orders.")
-                        client_orders_logs.delay(client_id,signal,symbol,int(order_qty),live_ltp,"buy",to_dict)
+                        # client_orders_logs.delay(client_id,signal,symbol,int(order_qty),live_ltp,"buy",to_dict)
                         print("akshay")    
                         # Place the order
                         response = fyers.place_order(data=data)
@@ -130,13 +130,12 @@ class FyersOrderManager:
                         order_id = response.get("id")
                         message = response.get("message")
                         if response.get("s") == "ok":
-                            broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", symbol, order_qty, live_ltp, when_called, to_dict)
                                         
                 else:
-                    print("quantity")
-                    print(quantity)
+                    
                     data = {
                         "symbol": symbol,
                         "qty": int(quantity),
@@ -152,7 +151,7 @@ class FyersOrderManager:
                     }
 
                     success("Executing single BUY orders.")
-                    client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,"buy",to_dict)
+                    # client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,"buy",to_dict)
                     
                     print(data)
                     # Place the order
@@ -162,9 +161,9 @@ class FyersOrderManager:
                     order_id = response.get("id")
                     message = response.get("message")
                     if response.get("s") == "ok":                    
-                        broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict) 
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", symbol, quantity, live_ltp, when_called, to_dict) 
             else:
                 # quntity 0 then pass
                 error(f"Quantity is {quantity}.")
@@ -233,9 +232,9 @@ class FyersOrderManager:
                         order_id = response.get("id")
                         message = response.get("message")
                         if response.get("s") == "ok":
-                            broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", symbol, order_qty, live_ltp, when_called, to_dict)
 
                 else:
                     data = {
@@ -262,9 +261,9 @@ class FyersOrderManager:
                     order_id = response.get("id")
                     message = response.get("message")
                     if response.get("s") == "ok":
-                        broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", symbol, quantity, live_ltp, when_called, to_dict)
             else:
                 # quntity 0 then pass
                 error(f"Quantity is {quantity}.")
