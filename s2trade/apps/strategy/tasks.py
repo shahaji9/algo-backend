@@ -47,10 +47,11 @@ def multi_orders_logs(signal, symbol, quantity, live_ltp, when_called, order_dat
 
 # broker_orders_logs
 @shared_task
-def broker_orders_logs(order_id, client_id, message, order_type, symbol, order_qty, live_ltp, when_called, to_dict):
+def broker_orders_logs(order_id, broker, client_id, message, order_type, symbol, order_qty, live_ltp, when_called, to_dict):
 
     order = BrokerOrderLogs.objects.create(
         order_id = order_id,
+        broker = broker,
         client_id = client_id,
         message = message,
         order_type = order_type,

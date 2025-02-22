@@ -218,6 +218,7 @@ class MultiOrdersLogs(models.Model):
 class BrokerOrderLogs(models.Model):
     
     order_id = models.CharField(max_length=100,null=True,blank=True) 
+    broker = models.CharField(max_length=100,null=True,blank=True) 
     client_id = models.CharField(max_length=100) 
     message = models.TextField()  
     order_type = models.CharField(max_length=4,)
