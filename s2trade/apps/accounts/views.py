@@ -660,9 +660,12 @@ class DashboardCount(generics.RetrieveAPIView):
     def get(self, request, *args, **kwargs):
         try:
             data = {
-                "user_count": User.objects.filter(is_active=True).count(),
-                "brokers_count": Brokers.objects.filter(is_active=True).count(),
-                "user_demat_account_count": UserDematAccount.objects.filter(is_active=True).count(),
+                "user_active_count": User.objects.filter(is_active=True).count(),
+                "user_inactive_count": User.objects.filter(is_active=False).count(),
+                "brokers_active_count": Brokers.objects.filter(is_active=True).count(),
+                "brokers_inactive_count": Brokers.objects.filter(is_active=False).count(),
+                "user_demat_account_active_count": UserDematAccount.objects.filter(is_active=True).count(),
+                "user_demat_account_inactive_count": UserDematAccount.objects.filter(is_active=False).count(),
             }
             return ok_response(data=data, message="Successfully get count.")
         except Exception as e:
