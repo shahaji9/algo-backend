@@ -150,13 +150,13 @@ class FyersOrderManager:
                         "orderTag": "tag1",
                     }
 
-                    success("Executing single BUY orders.")
+                    print("Executing single BUY orders.")
                     # client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,"buy",to_dict)
                     
                     print(data)
                     # Place the order
                     response = fyers.place_order(data=data)
-                    success(f"{response}")
+                    print(f"{response}")
                     
                     order_id = response.get("id")
                     message = response.get("message")

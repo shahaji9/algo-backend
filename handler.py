@@ -57,6 +57,7 @@ class BrokerOrderProcessor:
                 angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
                 angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                 exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
+                print("handler place_buy_orders price:",price)
 
                 self.angelone.angelone_place_buy_order(angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token)
                 

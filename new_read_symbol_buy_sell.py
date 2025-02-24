@@ -58,7 +58,8 @@ class StrategyHandler:
                     # _ORDER_TYPE = "MARKET" 
                     _ORDER_TYPE = "LIMIT" 
                 strategy.current_quantity = _quantity
-
+                print("ney bysell place_buy_orders price:",price)
+                
                 self.order_manager.place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
                 orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
             else:

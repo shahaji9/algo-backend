@@ -51,7 +51,7 @@ class DhanOrderManager:
     def dhan_place_buy_order(self, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
         
         try:
-
+            print(Brokers.BrokerNames.DHAN)
             for user in self.users:
                
                 client_id = user.get("client_id")
@@ -75,17 +75,17 @@ class DhanOrderManager:
                                 price=price
                             )
 
-                            success(f"{response}")
+                            print(f"{response}")
                     
                             order_id = response.get('data', {}).get('orderId')
                             message = response.get('data', {})
 
-                            price(message)
+                            print(message)
 
                             if response.get('status') == "success":
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
                             else:
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
                                         
                     else:
                         response = dhan.place_order(
@@ -98,14 +98,14 @@ class DhanOrderManager:
                             price=price
                         )
 
-                        success(f"{response}")
+                        print(f"{response}")
                         order_id = response.get('data', {}).get('orderId')
                         message = response.get('data', {})
 
                         if response.get('status') == "success":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
                                         
                 else:
                     # quntity 0 then pass
@@ -150,9 +150,9 @@ class DhanOrderManager:
                             message = response.get('data', {})
 
                             if response.get('status') == "success":
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
                             else:
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
                                         
                     else:
                         response = dhan.place_order(
@@ -171,9 +171,9 @@ class DhanOrderManager:
                         message = response.get('data', {})
 
                         if response.get('status') == "success":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, quantity, live_ltp, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, quantity, live_ltp, when_called, to_dict)
                                         
                 else:
                     # quntity 0 then pass
@@ -187,10 +187,12 @@ class DhanOrderManager:
 if __name__ == "__main__":
 
     order_type="LIMIT"
-    dhan_token="63522"
+    dhan_token="839888"
     price="100"
-
+    dhan_symbol ="SENSEX-Feb2025-75000-CE"
+    quantity = 1000
+    exch_seg ="BSE_FNO"
     dhan = DhanOrderManager()
 
     # angle.angelone_place_buy_order(tradingsymbol, ordertype, price, quantity)
-    dhan.dhan_place_buy_order(order_type, dhan_token, price)
+    dhan.dhan_place_buy_order(dhan_symbol, quantity, order_type, price, 0, 1000, "buy", {"":""}, exch_seg, dhan_token)

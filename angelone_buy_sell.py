@@ -51,6 +51,7 @@ class AngeloneOrderManager:
             print("Users not found")
 
     def angelone_place_buy_order(self, angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token):
+        print("angel buy_sell place_buy_orders price:",price)
             
         try:
 
@@ -184,9 +185,9 @@ class AngeloneOrderManager:
                             message = response.get('message')
 
                             if response.get("message") == "SUCCESS":
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
                             else:
-                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
                                     
                     else:
                         orderparams = {
@@ -211,9 +212,9 @@ class AngeloneOrderManager:
                         message = response.get('message')
 
                         if response.get("message") == "SUCCESS":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, quantity, live_ltp, when_called, to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, quantity, live_ltp, when_called, to_dict)
 
         except Exception as e:
             error(f"Sell order placement failed: {e}")
