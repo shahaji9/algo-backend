@@ -14,6 +14,7 @@ django.setup()
 from s2trade.settings import redis_client
 from s2trade.apps.broker.models import Brokers
 from fyers_buy_sell import number_split
+from s2trade.apps.strategy.tasks import broker_orders_logs
 
 # Custom function to log success in bold green
 def success(message):
@@ -47,7 +48,7 @@ class DhanOrderManager:
         if not self.users:
             print("Users not found")
 
-    def dhan_place_buy_order(self, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
+    def dhan_place_buy_order(self, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
         
         try:
 
@@ -74,7 +75,18 @@ class DhanOrderManager:
                                 price=price
                             )
 
-                            print(response)
+                            success(f"{response}")
+                    
+                            order_id = response.get('data', {}).get('orderId')
+                            message = response.get('data', {})
+
+                            price(message)
+
+                            if response.get('status') == "success":
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                            else:
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                                        
                     else:
                         response = dhan.place_order(
                             security_id=dhan_token,          
@@ -86,7 +98,15 @@ class DhanOrderManager:
                             price=price
                         )
 
-                        print(response)
+                        success(f"{response}")
+                        order_id = response.get('data', {}).get('orderId')
+                        message = response.get('data', {})
+
+                        if response.get('status') == "success":
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                        else:
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                                        
                 else:
                     # quntity 0 then pass
                     error(f"Quantity is {quantity}.")
@@ -97,7 +117,7 @@ class DhanOrderManager:
             pass
 
 
-    def dhan_place_sell_order(self, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token):
+    def dhan_place_sell_order(self, dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token):
         
         try:
 
@@ -124,7 +144,16 @@ class DhanOrderManager:
                                 price=live_ltp
                             )
 
-                            print(response)
+                            success(f"{response}")
+                    
+                            order_id = response.get('data', {}).get('orderId')
+                            message = response.get('data', {})
+
+                            if response.get('status') == "success":
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                            else:
+                                broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                                        
                     else:
                         response = dhan.place_order(
                             security_id=dhan_token,          
@@ -136,7 +165,16 @@ class DhanOrderManager:
                             price=live_ltp
                         )
 
-                        print(response)
+                        success(f"{response}")
+                    
+                        order_id = response.get('data', {}).get('orderId')
+                        message = response.get('data', {})
+
+                        if response.get('status') == "success":
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                        else:
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                                        
                 else:
                     # quntity 0 then pass
                     error(f"Quantity is {quantity}.")
