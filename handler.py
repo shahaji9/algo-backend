@@ -69,7 +69,7 @@ class BrokerOrderProcessor:
                 dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                 exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                self.dhan.dhan_place_buy_order(quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token)
+                self.dhan.dhan_place_buy_order(dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token)
 
             if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
@@ -101,7 +101,7 @@ class BrokerOrderProcessor:
                 dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                 exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                self.dhan.dhan_place_sell_order(quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token)
+                self.dhan.dhan_place_sell_order(dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token)
 
             elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
                 self.fyers.fyers_place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal)

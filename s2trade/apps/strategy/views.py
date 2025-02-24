@@ -164,11 +164,12 @@ class CreateStrategy(generics.CreateAPIView):
         if strategy_obj:
             action = "updated"
             strategy_obj.indice = indice_obj
+            strategy_obj.exch_token = d_token
             strategy_obj.broker_json = brokers_dict
             strategy_obj.save()
         else:
             action = "created"
-            strategy_obj = Strategy(indice=indice_obj, symbol=_symbol, broker_json=brokers_dict)
+            strategy_obj = Strategy(indice=indice_obj, symbol=_symbol, exch_token=d_token, broker_json=brokers_dict)
             strategy_obj.save()
 
 

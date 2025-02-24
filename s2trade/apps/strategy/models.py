@@ -27,6 +27,7 @@ class Strategy(models.Model):
     
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
+    exch_token = models.CharField(max_length=100, blank=True, null=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)
