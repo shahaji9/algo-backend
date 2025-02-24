@@ -830,7 +830,7 @@ class ViewRoles(generics.ListAPIView):
     def get_queryset(self):
         queryset = Role.objects.filter(is_active=True).order_by('-id').all()
         
-        name = self.request.query_params.get('name', None)
+        name = self.request.query_params.get('role_name', None)
         
         if name is not None:
             

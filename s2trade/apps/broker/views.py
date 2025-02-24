@@ -369,12 +369,16 @@ class ViewUserDematAccount(generics.ListAPIView):
     def get_queryset(self):
         queryset = UserDematAccount.objects.filter(is_active=True)
         client_id = self.request.query_params.get('client_id', None)
+        broker_name = self.request.query_params.get('broker_name', None)
         
-        if any([client_id]):
+        if any([client_id,broker_name]):
             filter_kwargs = {}
             
             if client_id is not None:
                 filter_kwargs['client_id__istartswith'] = client_id
+                
+            if broker_name is not None:
+                filter_kwargs['broker__broker_name__istartswith'] = broker_name
                 
             return queryset.filter(**filter_kwargs)
         
@@ -485,12 +489,16 @@ class ViewIndicesMaster(generics.ListAPIView):
         queryset = IndicesMaster.objects.filter(is_active=True)
         
         symbol = self.request.query_params.get('symbol', None)
+        exchange = self.request.query_params.get('exchange', None)
         
-        if any([symbol]):
+        if any([symbol,exchange]):
             filter_kwargs = {}
             
             if symbol is not None:
                 filter_kwargs['symbol__istartswith'] = symbol
+                
+            if exchange is not None:
+                filter_kwargs['exchange__istartswith'] = exchange
                 
             return queryset.filter(**filter_kwargs)
         
