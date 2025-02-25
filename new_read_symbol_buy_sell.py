@@ -372,7 +372,7 @@ class MainExecution:
         while True:
             
             print("ॐ महालक्ष्मयै नमो नमः")
-            time.sleep(2)
+            # time.sleep(2)
             
             try:
                 keys = redis_client.keys('SYMBOL_*')

@@ -227,7 +227,7 @@ if __name__ == "__main__":
     quantity=1425
     order_type="LIMIT"
     price=100
-    stop_price=100
+    stop_price=0
     freeze_qty=1800
     when_called="BUY" 
     to_dict={"test":"test"} 
