@@ -4,11 +4,11 @@ from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLo
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
-        'symbol', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'loss', 'target', 
+        'symbol', 'exch_token', 'signal', 'order_type', 'derivative_type', 'entry', 'sl_first', 'loss', 'target', 
         'profit_on_exist', 'profit_on_full_exist_without_50_book', 'second_sl_loss', 'sl_second', 
         'full_exit', 'book_50', 'profit_on_50', 'buy_status', 'book_50_status', 'current_sl_status', 
         'full_exit_status', 'current_quantity', 'is_active_50', 'quantity', 'freeze_qty', 'lot_size', 'buffer_value',
-        'capital', 'loop', 'created_on', 'updated_on', 'strategy_active', 'is_active'
+        'capital', 'loop', 'broker_json', 'created_on', 'updated_on', 'strategy_active', 'is_active'
     )
     
     search_fields = ('symbol', 'signal')
@@ -65,7 +65,7 @@ admin.site.register(SymbolData, SymbolDataAdmin)
 
 # BrokerOrderLogsAdmin
 class BrokerOrderLogsAdmin(admin.ModelAdmin):
-    list_display = ('order_id', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data')
+    list_display = ('order_id', 'broker', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data')
     list_filter = ('client_id', 'order_type', 'symbol')
     search_fields = ('client_id', 'order_id', 'symbol')
     ordering = ('-id',)

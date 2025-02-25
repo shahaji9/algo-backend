@@ -7,11 +7,10 @@ django.setup()
 
 from s2trade.apps.broker.models import Brokers
 from django.contrib.auth import get_user_model
-
 User = get_user_model()
 
 def add_default_brokers():
-    default_brokers = ['Zerodha', 'Angel Broking', 'Upstox', 'Sharekhan', 'Groww']
+    default_brokers = [Brokers.BrokerNames.FYERS, Brokers.BrokerNames.ANGELONE, Brokers.BrokerNames.DHAN]
     
     # Fetch an existing user (update the ID as needed)
     created_by_user = User.objects.first()  # Gets the first user, update if needed
