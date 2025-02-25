@@ -27,6 +27,7 @@ class Strategy(models.Model):
     
     # Trading Parameters
     symbol = models.CharField(max_length=100, blank=True, null=True, unique=True)
+    exch_token = models.CharField(max_length=100, blank=True, null=True)
     signal = models.CharField(max_length=20, choices=SignalChoices.choices, blank=True, null=True)
     order_type = models.CharField(max_length=20, choices=OrderType.choices, blank=True, null=True)
     derivative_type = models.CharField(max_length=20, choices=DerivativeType.choices, default=DerivativeType.OPTION, blank=True, null=True)
@@ -63,6 +64,8 @@ class Strategy(models.Model):
     profit_on_full_exist_without_50_book = models.FloatField(blank=True, null=True)
     
     loop = models.BooleanField(blank=True, null=True)
+
+    broker_json = models.JSONField(default=dict, null=True, blank=True)
 
     # Timestamps
     created_on = models.DateTimeField(auto_now_add=True, null=True)
@@ -151,6 +154,7 @@ class Strategy(models.Model):
             'capital': self.capital,
             'buffer_value':self.buffer_value,
             'loop': self.loop,
+            'broker_json': self.broker_json,
             'strategy_active': self.strategy_active,
             'is_active': self.is_active,
         }
@@ -215,13 +219,15 @@ class MultiOrdersLogs(models.Model):
 class BrokerOrderLogs(models.Model):
     
     order_id = models.CharField(max_length=100,null=True,blank=True) 
+    broker = models.CharField(max_length=100,null=True,blank=True) 
     client_id = models.CharField(max_length=100) 
     message = models.TextField()  
-    order_type = models.CharField(max_length=4,)
+    order_type = models.CharField(max_length=30, null=True, blank=True)
     symbol = models.CharField(max_length=20)
     order_qty = models.DecimalField(max_digits=10, decimal_places=2)
     live_ltp = models.DecimalField(max_digits=10, decimal_places=2) 
-    when_called = models.DateTimeField(auto_now_add=True) 
+    when_called = models.CharField(max_length=30, null=True, blank=True) 
+    order_time = models.DateTimeField(auto_now_add=True) 
     order_data = models.JSONField() 
 
     def __str__(self):

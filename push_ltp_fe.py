@@ -1,121 +1,185 @@
 import os
-import json
 import django
-import asyncio
-import websockets
+import threading
+from fyers_apiv3.FyersWebsocket import data_ws
+from s2trade.settings import redis_client
+import time
+from threading import Timer
 
-# Set up Django environment
+# Set up Django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
-connected_clients = set()  # Store connected clients
+from s2trade.apps.broker.models import UserDematAccount
+from s2trade.apps.strategy.models import SymbolSubscription
 
-from s2trade.settings import redis_client
+# This will be a set to track symbols that have received updates in the last minute
+recently_updated_symbols = set()
 
-class LTPClient:
-   
-    async def push_ltp(self, symbol):
-        """Fetch LTP and subscription status for the given symbol."""
+# Timer interval in seconds (1 minute = 60 seconds)
+CHECK_INTERVAL = 60
 
-        # Fetch LTP from Redis
-        live_ltp_str = redis_client.get(symbol)
-        live_ltp = float(live_ltp_str) if live_ltp_str else None  # Handle missing LTP
+class WebSocketClient:
+    """
+    Class to manage the WebSocket connection and handle incoming messages.
+    """
 
-        # Fetch subscription status from Redis
-        is_subscribed = redis_client.sismember("subscribed_symbols", symbol)
-        status = "subscribed" if is_subscribed else "unsubscribed"
+    def __init__(self):
+        self.fyers = None
+        self.token = None
+        self.subscribed_symbols = set()  # Track currently subscribed symbols
 
-        # Extract exchange and symbol name
-        data = symbol.split(":")
-        exc = data[0]
-        sym = data[1]
+    def log_symbol_subscription(self, symbol, status):
+        """
+        Logs the symbol subscription status ('subscribed' or 'unsubscribed') into the Django database.
+        """
+        # Use Django ORM to insert or update the record
+        symbol_subscription, created = SymbolSubscription.objects.get_or_create(symbol=symbol)
+        symbol_subscription.status = status
+        symbol_subscription.save()
 
-        # Prepare the response
-        all_results = {
-            "exchange": exc,
-            "symbol": sym,
-            "ltp": live_ltp,  # Add LTP value
-            "status": status  # Subscription status only
-        }
+    def connect(self):
+        """
+        Initializes the WebSocket connection and starts the connection process.
+        """
+        self.token = UserDematAccount.objects.filter(is_active=True).first()
+        if not self.token:
+            print("No active broker account found.")
+            return
 
-        # Broadcast the result to clients
-        await self.broadcast_to_clients(all_results)
+        access_token = self.token.access_token
+        self.fyers = data_ws.FyersDataSocket(
+            access_token=access_token,
+            log_path="",
+            litemode=True,
+            write_to_file=False,
+            reconnect=True,
+            on_connect=self.onopen,
+            on_close=self.onclose,
+            on_error=self.onerror,
+            on_message=self.onmessage
+        )
+        self.fyers.connect()
+
+    def onopen(self):
+        """
+        Called when the WebSocket connection is established. Subscribes to the active symbols from Redis.
+        """
+        data_type = "SymbolUpdate"
+
+        # Fetch active symbols from Redis (this will be a set of symbols)
+        active_symbols = redis_client.smembers('active_symbols')  # Assuming this is stored as a Redis set
+        
+        # Convert byte strings into regular strings
+        active_symbols = {symbol.decode('utf-8') for symbol in active_symbols}
+
+        # Subscribe to the active symbols
+        if active_symbols:
+            self.fyers.subscribe(symbols=list(active_symbols), data_type=data_type)
+        else:
+            print("No active symbols found in Redis.")
+        
+        # Keep the WebSocket connection alive
+        self.fyers.keep_running()
+
+    def onclose(self, message):
+        """
+        Called when the WebSocket connection is closed.
+        """
+        pass
+
+    def onerror(self, message):
+        """
+        Called when an error occurs in the WebSocket connection.
+        """
+        print(message)
+        pass
+
+    def onmessage(self, message):
+        """
+        Callback function to handle incoming messages from the WebSocket and update LTP in Redis and SQLite.
+        """
+        ltp = message.get('ltp')
+        symbol = message.get('symbol')
+        if ltp is None or symbol is None:
+            return
+        # Step 1: Update LTP in Redis (this operation is fast and non-blocking)
+        redis_client.set(symbol, ltp)
+
+        # Mark the symbol as updated
+        recently_updated_symbols.add(symbol)
+
+        data_type = "SymbolUpdate"
+
+        # Step 2: Fetch current active and inactive symbols from Redis using smembers (no pipeline)
+        active_symbols = redis_client.smembers('active_symbols')
+        inactive_symbols = redis_client.smembers('inactive_symbols')
+        subscribed_symbols = redis_client.smembers('subscribed_symbols')
+
+        # Decode byte strings into regular strings
+        active_symbols = {s.decode('utf-8') for s in active_symbols}
+        inactive_symbols = {s.decode('utf-8') for s in inactive_symbols}
+        subscribed_symbols = {s.decode('utf-8') for s in subscribed_symbols}
+
+        # Step 3: Unsubscribe from inactive symbols that are no longer active
+        symbols_to_unsubscribe = inactive_symbols & subscribed_symbols
+        if symbols_to_unsubscribe:
+            print("Unsubscribing from symbols:", symbols_to_unsubscribe)
+            self.fyers.unsubscribe(symbols=list(symbols_to_unsubscribe), data_type=data_type)
+
+            # Remove unsubscribed symbols from the Redis set
+            for symbol in symbols_to_unsubscribe:
+                redis_client.srem('subscribed_symbols', symbol)
+                self.log_symbol_subscription(symbol, 'subscribed')
+
+        # Step 4: Subscribe to active symbols that are not already subscribed
+        symbols_to_subscribe = active_symbols - subscribed_symbols
+        if symbols_to_subscribe:
+            print("Subscribing to symbols:", symbols_to_subscribe)
+            self.fyers.subscribe(symbols=list(symbols_to_subscribe), data_type=data_type)
+
+            # Add newly subscribed symbols to the Redis set
+            for symbol in symbols_to_subscribe:
+                redis_client.sadd('subscribed_symbols', symbol)
+                self.log_symbol_subscription(symbol, 'subscribed')
+
+        # Step 5: Print the received LTP and symbol
+        print("*" * 100)
+        print(f"Symbol: {symbol}, LTP: {ltp}")
+
+class WebSocketManager:
+    """
+    Manages the threading and initialization of the WebSocket client.
+    """
+
+    def __init__(self):
+        self.websocket_thread = None
+        self.websocket_client = WebSocketClient()
+
+    def start(self):
+        """
+        Starts the WebSocket client in a separate thread.
+        """
+        self.websocket_thread = threading.Thread(target=self.websocket_client.connect)
+        self.websocket_thread.start()
+
+    def join(self):
+        """
+        Waits for the WebSocket thread to finish.
+        """
+        if self.websocket_thread:
+            self.websocket_thread.join()
 
 
-    async def broadcast_to_clients(self, data):
-        """Broadcast data to all connected WebSocket clients."""
-        try:
-            if connected_clients:
-                message = json.dumps(data)
-                print(f"Broadcasting data to {len(connected_clients)} client(s).")
-                await asyncio.gather(*(client.send(message) for client in connected_clients))
-            else:
-                print("No connected clients to broadcast.")
-        except:
-            pass
-
-async def handle_client(websocket):
-    """Handle WebSocket client connections."""
-    print(f"New WebSocket connection: {websocket.remote_address}")
-    connected_clients.add(websocket)
-
-    try:
-        while True:
-            await websocket.pong()  # Send a WebSocket pong to keep the connection alive
-            await asyncio.sleep(1)  # Keep the connection alive
-    except websockets.exceptions.ConnectionClosedOK:
-        # Remove the client IP after the connection closes normally
-        print(f"Client {websocket.remote_address} closed the connection normally.")
-        connected_clients.remove(websocket)
-                
-    except websockets.exceptions.ConnectionClosed as e:
-        print(f"Connection closed: {websocket.remote_address}. Reason: {e.reason}")
-        connected_clients.remove(websocket)
-        print(f"Client {websocket.remote_address} removed. Total clients: {len(connected_clients)}")
-
-        # Wait and attempt reconnect
-        await reconnect_client()
-    except Exception as e:
-        print(f"Unexpected error: {e}")
-        await websocket.close()
-
-async def reconnect_client():
-    """Attempt to reconnect the WebSocket client."""
-    retry_delay = 5  # Time in seconds between reconnection attempts
-    while True:
-        try:
-            # Your logic here might depend on whether the WebSocket server is still running
-            async with websockets.connect("ws://0.0.0.0:8766") as new_websocket:
-                print(f"Reconnected to {new_websocket.remote_address}")
-                connected_clients.add(new_websocket)
-                await handle_client(new_websocket)  # Re-initialize the client handling
-                break  # Successfully connected and handled, break the retry loop
-        except Exception as e:
-            print(f"Reconnection failed: {e}")
-            await asyncio.sleep(retry_delay)  # Wait before retrying
-
-
-async def main():
-    
-    # Initialize the LTP client with the symbols list
-    client = LTPClient()
-
-    # Start WebSocket server
-    server = await websockets.serve(handle_client, "0.0.0.0", 8766)
-    print("WebSocket server started on ws://0.0.0.0:8766")
-    
-    # Fetch and broadcast LTP data for each symbol in a loop
-    while True:
-        # Fetch all symbols from Redis
-        keys = redis_client.keys('SYMBOL_*')
-        symbols = [key.decode('utf-8').replace('SYMBOL_', '') for key in keys]
-
-        for symbol in symbols:
-            await client.push_ltp(symbol)
-        await asyncio.sleep(0.1) 
+def main():
+    """
+    Main function to initialize and run the WebSocket connection.
+    """
+    manager = WebSocketManager()
+    manager.start()
+    manager.join()
 
 
 if __name__ == "__main__":
-    # Run the main function using asyncio
-    asyncio.run(main())
-
+    # Call the main function when the script is executed.
+    main()

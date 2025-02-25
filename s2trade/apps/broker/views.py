@@ -27,6 +27,7 @@ from s2trade.apps.utils import ok_response, error_response
 from s2trade.settings import redis_client
 from SmartApi import SmartConnect
 from fyers_apiv3 import fyersModel
+from dhanhq import dhanhq
 
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
@@ -368,12 +369,16 @@ class ViewUserDematAccount(generics.ListAPIView):
     def get_queryset(self):
         queryset = UserDematAccount.objects.filter(is_active=True)
         client_id = self.request.query_params.get('client_id', None)
+        broker_name = self.request.query_params.get('broker_name', None)
         
-        if any([client_id]):
+        if any([client_id,broker_name]):
             filter_kwargs = {}
             
             if client_id is not None:
                 filter_kwargs['client_id__istartswith'] = client_id
+                
+            if broker_name is not None:
+                filter_kwargs['broker__broker_name__istartswith'] = broker_name
                 
             return queryset.filter(**filter_kwargs)
         
@@ -484,12 +489,16 @@ class ViewIndicesMaster(generics.ListAPIView):
         queryset = IndicesMaster.objects.filter(is_active=True)
         
         symbol = self.request.query_params.get('symbol', None)
+        exchange = self.request.query_params.get('exchange', None)
         
-        if any([symbol]):
+        if any([symbol,exchange]):
             filter_kwargs = {}
             
             if symbol is not None:
                 filter_kwargs['symbol__istartswith'] = symbol
+                
+            if exchange is not None:
+                filter_kwargs['exchange__istartswith'] = exchange
                 
             return queryset.filter(**filter_kwargs)
         
@@ -744,3 +753,331 @@ class AngelOneLoginAPIView(APIView):
         
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+
+
+class BrokerLoginAPIView(APIView):
+    def get_totp(self, totp_key):
+        return pyotp.TOTP(totp_key).now()
+
+    def send_login_otp(self, fy_id, app_id):
+        try:
+            result_string = requests.post(url=URL_SEND_LOGIN_OTP, json={"fy_id": fy_id, "app_id": app_id})
+            if result_string.status_code != 200:
+                return [ERROR, result_string.text]
+            result = json.loads(result_string.text)
+            return [SUCCESS, result["request_key"]]
+        except Exception as e:
+            return [ERROR, str(e)]
+
+    def verify_totp(self, request_key, totp):
+        try:
+            result_string = requests.post(url=URL_VERIFY_TOTP, json={"request_key": request_key, "otp": totp})
+            if result_string.status_code != 200:
+                return [ERROR, result_string.text]
+            result = json.loads(result_string.text)
+            return [SUCCESS, result["request_key"]]
+        except Exception as e:
+            return [ERROR, str(e)]
+
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="client_id is required")
+        
+        try:
+            user = UserDematAccount.objects.get(client_id=client_id)
+            broker = user.broker.broker_name
+            broker_credentials = user.broker_credentials
+            
+            if broker == Brokers.BrokerNames.DHAN:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No Required Login For Dhan", error_details=broker)
+
+            if broker == Brokers.BrokerNames.ANGELONE:
+                print(Brokers.BrokerNames.ANGELONE)
+                api_key = broker_credentials.get("api_key")
+                password = broker_credentials.get("password")
+                totp_key = broker_credentials.get("totp_key")
+                
+                smartApi = SmartConnect(api_key)
+                totp = self.get_totp(totp_key)
+                if not totp:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="TOTP generate error")
+                
+                data = smartApi.generateSession(client_id, password, totp)
+                if not data.get('status'):
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Session generate error", error_details=data)
+                
+                user.access_token = data['data']['refreshToken']
+                user.is_logged_in = True
+                user.save()
+
+            elif broker == Brokers.BrokerNames.FYERS:
+                print("akshayyyyyyy")
+                bk = UserDematAccount.objects.get(client_id=client_id)
+
+                APP_ID = client_id
+                APP_TYPE = bk.broker_credentials.get("app_type")
+                client_id = f'{APP_ID}-{APP_TYPE}'
+                FY_ID = bk.broker_credentials.get("fy_id")
+                APP_ID_TYPE = bk.broker_credentials.get("app_id_type")
+                TOTP_KEY = bk.broker_credentials.get("totp_key")
+                PIN = bk.broker_credentials.get("pin")
+                SECRET_KEY = bk.broker_credentials.get("secret_id")
+                REDIRECT_URI = bk.broker_credentials.get("redirect_uri")
+
+                session = fyersModel.SessionModel(client_id=client_id, secret_key=SECRET_KEY, redirect_uri=REDIRECT_URI,
+                                                response_type='code', grant_type='authorization_code')
+                
+                url_to_activate = session.generate_authcode()
+                if not bk.is_url_activated:
+                    webbrowser.open(url_to_activate)
+                    bk.is_url_activated = True
+                    bk.save()
+                    time.sleep(10)
+
+                print(f'URL to activate APP: {url_to_activate}')
+                
+                # Step 1: Retrieve request_key from send_login_otp API
+                send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
+                if send_otp_result[0] != SUCCESS:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"send_login_otp failure", error_details=send_otp_result[1])
+
+                # Step 2: Verify TOTP and get request_key from verify_otp API
+                for _ in range(1, 3):
+                    request_key = send_otp_result[1]
+                    verify_totp_result = self.verify_totp(request_key=request_key, totp=pyotp.TOTP(TOTP_KEY).now())
+                    if verify_totp_result[0] != SUCCESS:
+                        time.sleep(1)
+                    else:
+                        break
+
+                request_key_2 = verify_totp_result[1]
+
+                # Step 3: Verify PIN and get the access token
+                ses = requests.Session()
+                payload_pin = {"request_key": request_key_2, "identity_type": "pin", "identifier": PIN, "recaptcha_token": ""}
+                res_pin = ses.post(URL_VERIFY_PIN, json=payload_pin).json()
+
+                if 'data' not in res_pin:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="PIN verification failed", error_details=res_pin)
+
+                ses.headers.update({
+                    'authorization': f"Bearer {res_pin['data']['access_token']}"
+                })
+                
+            
+                authParam = {
+                    "fyers_id":FY_ID,
+                    "app_id":APP_ID,
+                    "redirect_uri":REDIRECT_URI,
+                    "appType":APP_TYPE,
+                    "code_challenge":"",
+                    "state":"None",
+                    "scope":"",
+                    "nonce":"",
+                    "response_type":"code",
+                    "create_cookie":True
+                }
+
+                authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
+            
+                if 'Url' not in authres:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
+                
+                url = authres['Url']
+                parsed = urlparse(url)
+                auth_code = parse_qs(parsed.query)['auth_code'][0]
+                session.set_token(auth_code)
+                
+                # Generate token and store the access token
+                response = session.generate_token()
+                access_token = response.get("access_token", None)
+
+                print("*"*100)
+                print("access_token")
+
+                if access_token:
+                    bk.access_token = access_token
+                    bk.is_logged_in = True
+                    bk.save()  
+
+                    serializer = UserDematAccountSerializer(bk)
+                    return ok_response(data=serializer.data, message='Access token stored successfully.')
+
+                
+            serializer = UserDematAccountSerializer(user)
+            return ok_response(data=serializer.data, message='Access token stored successfully.')
+        
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount not found")
+        
+        
+class BrokerOrdersAPIView(APIView):
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        # access_token = request.data.get("access_token")
+        
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        # if not access_token:
+        #     return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        try:
+            bk = UserDematAccount.objects.get(client_id=client_id)            
+            match bk.broker.broker_name:
+                case Brokers.BrokerNames.DHAN:
+                    dhan = dhanhq(client_id, bk.access_token)
+                    response = dhan.get_order_list()
+                    # Make a request to get the user profile information
+                    # response = smartApi.orderBook()
+                    if(response.get("status") == "success"):
+                        return ok_response(data=response.get("data"), message="Successfully fetch Orders.")   
+                    else:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+               
+                case Brokers.BrokerNames.ANGELONE:
+                    try:
+                        client_code = client_id
+                        access_token = bk.access_token
+                        api_key = bk.broker_credentials.get("api_key")
+                        password = bk.broker_credentials.get("password")
+                        totp_secret = bk.broker_credentials.get("totp_key")
+                    
+                        smartApi = SmartConnect(api_key)
+
+                        totp = pyotp.TOTP(totp_secret).now()
+
+                        data = smartApi.generateSession(client_code, password, totp)
+
+                        if not data['status']:
+                            # logger.error(data)
+                            exit()
+
+                        authToken = data['data']['jwtToken']
+                        refreshToken = data['data']['refreshToken']
+                        feedToken = smartApi.getfeedToken()
+                        # smartApi.getProfile(refreshToken)
+                        smartApi.generateToken(refreshToken)
+
+                        # Make a request to get the user profile information
+                        response = smartApi.orderBook()
+                        if(response.get("status") == True):
+                            return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+                        else:
+                            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                    except UserDematAccount.DoesNotExist:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="User Not Found.", error_details=client_id)
+                    
+                case Brokers.BrokerNames.FYERS:
+                    client_id = request.data.get("client_id")
+                    # access_token = request.data.get("access_token")
+                    
+                    if not client_id:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+                
+                    try:
+                        bk = UserDematAccount.objects.get(client_id=client_id)
+
+                        APP_ID = client_id
+                        access_token = bk.access_token
+                        APP_TYPE = bk.broker_credentials.get("app_type")
+
+                        client_id = f'{APP_ID}-{APP_TYPE}'
+                        
+                        # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+                        fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+                        # Make a request to get the user profile information
+                        response = fyers.orderbook()
+                        if(response.get("code") == 200):
+                            return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+                        else:
+                            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                    except UserDematAccount.DoesNotExist:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="User Not Found.", error_details=client_id)
+                    
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+
+
+
+class AngelOneOrdersAPIView(APIView):
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        access_token = request.data.get("access_token")
+        
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        if not access_token:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        try:
+            bk = UserDematAccount.objects.get(client_id=client_id,access_token=access_token)
+
+            client_code = client_id
+            access_token = bk.access_token
+            api_key = bk.broker_credentials.get("api_key")
+            password = bk.broker_credentials.get("password")
+            totp_secret = bk.broker_credentials.get("totp_secret")
+        
+            # # User credentials
+            # api_key = "hgu8L8X9"
+            # client_code = "A52668826"       
+            # password = "1432"
+            # totp_secret = "ZBL4BVJQCRP2YFNNXH7IBLEE4A"
+
+            smartApi = SmartConnect(api_key)
+            totp = pyotp.TOTP(totp_secret).now()
+            data = smartApi.generateSession(client_code, password, totp)
+
+            if not data['status']:
+                # logger.error(data)
+                exit()
+
+            authToken = data['data']['jwtToken']
+            refreshToken = data['data']['refreshToken']
+            feedToken = smartApi.getfeedToken()
+            smartApi.getProfile(refreshToken)
+            smartApi.generateToken(refreshToken)
+
+            # Make a request to get the user profile information
+            response = smartApi.orderBook()
+            if(response.get("code") == 200):
+                return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+            else:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                
+            
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+
+
+
+class DhanOrdersAPIView(APIView):
+    def post(self, request):
+        client_id = request.data.get("client_id")
+        access_token = request.data.get("access_token")
+        
+        if not client_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"client_id is required", error_details="client_id is required")
+        if not access_token:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"access_token is required", error_details="access_token is required")
+
+        try:
+            dhan = dhanhq(client_id, access_token)
+            response = dhan.get_order_list()
+            print("response:::")
+            print(response)
+
+            # Make a request to get the user profile information
+            # response = smartApi.orderBook()
+            if(response.get("status") == "success"):
+                return ok_response(data=response.get("data"), message="Successfully fetch Orders.")   
+            else:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                
+            
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+
+        
