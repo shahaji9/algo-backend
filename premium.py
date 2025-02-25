@@ -95,7 +95,8 @@ class LTPClient:
                     "color": constant.GREEN if difference > 0 else constant.RED,
                     "data": result_data,
                 }
-
+                print("Result:")
+                print(result)
                 # Append the result to all_results (this happens only once)
                 self.all_results.append(result)
 
@@ -219,7 +220,7 @@ async def main():
     while True:
         for symbol in symbols:
             await client.fetch_ltp_for_symbol(symbol)
-        await asyncio.sleep(60)  # Sleep between requests to prevent overload
+        await asyncio.sleep(1)  # Sleep between requests to prevent overload
 
 
 if __name__ == "__main__":
