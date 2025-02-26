@@ -43,6 +43,8 @@ class StrategyHandler:
         # buy or long section  start
         # ----------------------------
         if signal == "BUY":
+            print("akshay wavare")
+            print(strategy.to_dict())
             if derivative_type in ["OPTION","FUTURE"]:
                 # price = strategy.indicator
                 price = live_ltp
@@ -111,10 +113,15 @@ class StrategyHandler:
         
         strategy.book_50_status = True
         book50_quantity = (math.ceil(int(current_quantity * 0.5) / lot_size)) * lot_size
-        strategy.current_quantity = current_quantity - book50_quantity
-    
+        print("book50_quantity:::")
+        print(book50_quantity)
         list_symbol = symbol.split(":")  
         exchange = list_symbol[0]
+        if "MCX" in exchange:
+            book50_quantity = book50_quantity / lot_size
+        strategy.current_quantity = current_quantity - book50_quantity
+    
+        
 
         when_called = "book_50"
 
@@ -372,7 +379,7 @@ class MainExecution:
         while True:
             
             print("ॐ महालक्ष्मयै नमो नमः")
-            # time.sleep(2)
+            time.sleep(2)
             
             try:
                 keys = redis_client.keys('SYMBOL_*')
@@ -473,10 +480,14 @@ class MainExecution:
                                     pass      
                             else:
                                 pass
-
+                            print("current_quantity:::")
+                            print(current_quantity)    
                             if current_quantity > 0:
-                                strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
 
+                                strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
+                                # print("strategy::::::::::::")
+                                # print(strategy.indice)
+                                # print("End")
                                 # If live LTP is less than or equal to buy price, set signal to BUY
                                 if sl_first < float(live_ltp) < entry and signal != "BUY":
                                     strategy.signal = "BUY"

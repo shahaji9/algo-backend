@@ -170,18 +170,18 @@ class FyersOrderManager:
                 pass
 
     # Place SALE order
-    def fyers_place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict,signal):
+    def fyers_place_sell_orders(self,user, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict,signal):
         
-        for user in self.users:
+        # for user in self.users:
         
             APP_ID = user.get("client_id")
             APP_TYPE = user.get("broker_credentials", {}).get("app_type") 
             client_id = f'{APP_ID}-{APP_TYPE}' if APP_ID and APP_TYPE else None
             access_token = user.get("access_token")
 
-            if not client_id or not access_token:
-                error(f"Missing credentials for user {user.get('client_id')}")
-                continue  # Skip this user if credentials are missing
+            # if not client_id or not access_token:
+            #     error(f"Missing credentials for user {user.get('client_id')}")
+            #     continue  # Skip this user if credentials are missing
 
 
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")

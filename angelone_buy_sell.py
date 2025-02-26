@@ -31,24 +31,8 @@ class AngeloneOrderManager:
 
     
     def __init__(self):
-
-        self.users = []
+        pass
         
-        # Loop through all Redis keys to fetch user data
-        for redis_key in redis_client.keys("demat_users_*"):
-            user_data = redis_client.get(redis_key)
-            
-            if user_data:
-                # Parse the JSON data for each user
-                user_data = json.loads(user_data)
-                
-                # Check the conditions for each user
-                if (user_data.get("is_logged_in") and not user_data.get("trading_disabled") and  user_data.get("broker_name") == Brokers.BrokerNames.ANGELONE):
-                    
-                    self.users.append(user_data)
-        
-        if not self.users:
-            print("Users not found")
 
     def angelone_place_buy_order(self, user,angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token):
         print("angel buy_sell place_buy_orders price:",price)
@@ -157,12 +141,13 @@ class AngeloneOrderManager:
                 api_key = user.get("broker_credentials").get("api_key")
                 totp_key = user.get("broker_credentials").get("totp_key")
                 password = user.get("broker_credentials").get("password")
-        
+                
                 totp = pyotp.TOTP(totp_key).now()
                                
                 smartApi = SmartConnect(api_key)
                 smartApi.generateSession(client_id, password, totp)
-
+                if exch_seg == "MCX":
+                    quantity = quantity * to_dict.get("lot_size")
                 if quantity >= 1:
 
                     if quantity > freeze_qty:
