@@ -50,11 +50,12 @@ class BrokerOrderProcessor:
     # place_buy_orders handler
     def place_buy_orders(self, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
         
-        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+        # with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             futures = []
 
             for user in self.users:
-                
+                print("user::")
+                print(user)
                 if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
 
                     print("*"*100)
@@ -65,7 +66,7 @@ class BrokerOrderProcessor:
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
                     print("handler place_buy_orders price:",price)
 
-                    executor.submit(self.angelone.angelone_place_buy_order(angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
+                    (self.angelone.angelone_place_buy_order(user,angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
                     
                 if user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -76,7 +77,7 @@ class BrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                    executor.submit(self.dhan.dhan_place_buy_order(dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
+                    (self.dhan.dhan_place_buy_order(user,dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
 
                 if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
@@ -84,7 +85,7 @@ class BrokerOrderProcessor:
                     print("FYERS execute")
 
                     live_ltp = price
-                    executor.submit(self.fyers.fyers_place_buy_orders(symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp))
+                    (self.fyers.fyers_place_buy_orders(user,symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp))
 
                 else:
                     pass
@@ -92,7 +93,7 @@ class BrokerOrderProcessor:
     # place_sell_orders handler
     def place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
 
-        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+        # with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
 
             for user in self.users:
 
@@ -102,7 +103,7 @@ class BrokerOrderProcessor:
                     angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
 
-                    executor.submit(self.angelone.angelone_place_sell_order(angelone_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token))
+                    (self.angelone.angelone_place_sell_order(user,angelone_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token))
 
                 elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -110,10 +111,10 @@ class BrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                    executor.submit(self.dhan.dhan_place_sell_order(dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token))
+                    (self.dhan.dhan_place_sell_order(user,dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token))
 
                 elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
-                    executor.submit(self.fyers.fyers_place_sell_orders(symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal))
+                    (self.fyers.fyers_place_sell_orders(user,symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal))
 
                 else:
                     pass

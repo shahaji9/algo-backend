@@ -48,11 +48,11 @@ class DhanOrderManager:
         if not self.users:
             print("Users not found")
 
-    def dhan_place_buy_order(self, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
+    def dhan_place_buy_order(self,user, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
         
         try:
-            print(Brokers.BrokerNames.DHAN)
-            for user in self.users:
+                print(Brokers.BrokerNames.DHAN)
+            # for user in self.users:
                
                 client_id = user.get("client_id")
                 access_token = user.get("access_token")
@@ -117,11 +117,11 @@ class DhanOrderManager:
             pass
 
 
-    def dhan_place_sell_order(self, dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token):
+    def dhan_place_sell_order(self,user, dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token):
         
         try:
 
-            for user in self.users:
+            # for user in self.users:
                 
                 client_id = user.get("client_id")
                 access_token = user.get("access_token")
