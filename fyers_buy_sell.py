@@ -50,40 +50,17 @@ def number_split(qty, freeze_quantity):
 class FyersOrderManager:
     
     def __init__(self):
-
-        self.users = []
-        
-        # Loop through all Redis keys to fetch user data
-        for redis_key in redis_client.keys("demat_users_*"):
-            user_data = redis_client.get(redis_key)
-            
-            if user_data:
-                # Parse the JSON data for each user
-                user_data = json.loads(user_data)
-                
-                # Check the conditions for each user
-                if (user_data.get("is_logged_in") and not user_data.get("trading_disabled") and  user_data.get("broker_name") == Brokers.BrokerNames.FYERS):
-                    
-                    self.users.append(user_data)
-        
-        if not self.users:
-            error("Users not found")
-
+        pass
 
     # Place BUY order 
     def fyers_place_buy_orders(self,user, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp):
 
-        # for user in self.users:
-            
+        try:
+                   
             APP_ID = user.get("client_id")
             APP_TYPE = user.get("broker_credentials", {}).get("app_type") 
             client_id = f'{APP_ID}-{APP_TYPE}' if APP_ID and APP_TYPE else None
             access_token = user.get("access_token")
-
-            # if not client_id or not access_token:
-            #     error(f"Missing credentials for user {user.get('client_id')}")
-            #     continue  # Skip this user if credentials are missing
-
 
             # Initialize the FyersModel instance
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
@@ -120,9 +97,7 @@ class FyersOrderManager:
                             "orderTag": "tag1",
                         }
 
-                        success("Executing multiple BUY orders.")
-                        # client_orders_logs.delay(client_id,signal,symbol,int(order_qty),live_ltp,"buy",to_dict)
-                        print("akshay")    
+                        success("Executing multiple BUY orders.") 
                         # Place the order
                         response = fyers.place_order(data=data)
                         success(f"{response}")
@@ -151,9 +126,7 @@ class FyersOrderManager:
                     }
 
                     print("Executing single BUY orders.")
-                    # client_orders_logs.delay(client_id,signal,symbol,int(quantity),live_ltp,"buy",to_dict)
-                    
-                    print(data)
+                
                     # Place the order
                     response = fyers.place_order(data=data)
                     print(f"{response}")
@@ -169,20 +142,19 @@ class FyersOrderManager:
                 error(f"Quantity is {quantity}.")
                 pass
 
+        except Exception as e:
+            error(f"Buy order placement failed: {e}")
+            pass
+
+
     # Place SALE order
     def fyers_place_sell_orders(self,user, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called,to_dict,signal):
         
-        # for user in self.users:
-        
+        try:
             APP_ID = user.get("client_id")
             APP_TYPE = user.get("broker_credentials", {}).get("app_type") 
             client_id = f'{APP_ID}-{APP_TYPE}' if APP_ID and APP_TYPE else None
             access_token = user.get("access_token")
-
-            # if not client_id or not access_token:
-            #     error(f"Missing credentials for user {user.get('client_id')}")
-            #     continue  # Skip this user if credentials are missing
-
 
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
             sell_price = live_ltp
@@ -201,7 +173,7 @@ class FyersOrderManager:
             if order_type == "SL-L":
                 od=4    
 
-    
+
             if quantity >= 1:
                 if quantity > freeze_qty:
                     quantity_list = number_split(quantity, freeze_qty)
@@ -269,12 +241,13 @@ class FyersOrderManager:
                 error(f"Quantity is {quantity}.")
                 pass
 
+        except Exception as e:
+            error(f"Buy order placement failed: {e}")
+            pass 
 
     if __name__ == '__main__':
         pass
-
-        # {'symbol': 'NSE:NIFTY2512323200CE', 'qty': 225, 'type': 2, 'side': 1, 'productType': 'INTRADAY', 'limitPrice': 196.3, 'stopPrice': 0.0, 'validity': 'DAY', 'disclosedQty': 0, 'offlineOrder': False, 'orderTag': 'tag1'}
-
+       
         # symbol= "NSE:NIFTY2511623200CE" 
         # symbol= "NSE:BANKNIFTY25JAN49000CE" 
         # symbol= "MCX:CRUDEOIL25FEB6500PE" 

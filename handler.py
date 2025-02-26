@@ -51,11 +51,9 @@ class BrokerOrderProcessor:
     def place_buy_orders(self, symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
         
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            futures = []
-
+           
             for user in self.users:
-                print("user::")
-                print(user)
+               
                 if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
 
                     print("*"*100)
@@ -64,8 +62,7 @@ class BrokerOrderProcessor:
                     angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
                     angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
-                    print("handler place_buy_orders price:",price)
-
+                   
                     executor.submit(self.angelone.angelone_place_buy_order(user,angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
                     
                 if user.get("broker_name") == Brokers.BrokerNames.DHAN:
