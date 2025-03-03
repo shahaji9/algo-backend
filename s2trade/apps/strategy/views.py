@@ -18,6 +18,9 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from s2trade.apps.broker.models import Brokers
 
+from django.utils.timezone import now
+from django.db.models import Sum, Case, When, Value, FloatField, Q
+
 # View Strategy
 class ViewStrategy(generics.ListAPIView):
     
@@ -415,3 +418,48 @@ class ViewPickleStrategy(generics.RetrieveAPIView):
         
         except Exception as e:
             return error_response(status_code=500, message="An error occurred.", error_details=str(e))
+
+
+class GetTodaysProfitLoss(generics.RetrieveAPIView):
+    serializer_class = StrategySerializer  # Define this serializer to format the response
+
+    def get_queryset(self):
+        return Strategy.objects.filter()
+
+    def get(self, request, *args, **kwargs):
+        today = now().date()
+
+        # Filter trades created or updated today
+        today_trades = Strategy.objects.filter(
+            Q(created_on__date=today) | Q(updated_on__date=today)
+        )
+        print("today_trades::")
+        print(today_trades)
+        # # Calculate profit based on conditions
+        profit = today_trades.aggregate(
+            total_profit=Sum(
+                Case(
+                    When(is_active_50=True, book_50_status=True, then='profit_on_50'),
+                    When(is_active_50=True, full_exit_status=True, then='profit_on_exist'),
+                    When(is_active_50=False, full_exit_status=True, then='profit_on_full_exist_without_50_book'),
+                    default=Value(0),
+                    output_field=FloatField(),
+                )
+            )
+        )['total_profit']
+        print(profit)
+        # Calculate loss if `current_sl_status` is True
+        loss = today_trades.filter(current_sl_status=True).aggregate(
+            total_loss=Sum('loss', default=0)
+        )['total_loss']
+
+        # Net Profit/Loss Calculation
+        net_pnl = (profit or 0) - (loss or 0)
+
+        response_data = {
+            "total_profit": profit or 0,
+            "total_loss": loss or 0,
+            "net_pnl": net_pnl
+        }
+
+        return ok_response(data=response_data, message="Today's profit/loss calculated successfully.")
