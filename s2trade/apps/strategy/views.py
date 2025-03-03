@@ -4,19 +4,25 @@ import pandas as pd
 from rest_framework import generics
 from rest_framework.views import APIView
 
+from fyers_apiv3 import fyersModel
 
-from .serializers import (StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer,BrokerOrdersLogsSerializer, 
-                          ClientOrdersLogsSerializer, PickleDataSerializer,)
+# Import serializers
+from .serializers import (
+    StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer, BrokerOrdersLogsSerializer,
+    ClientOrdersLogsSerializer, PickleDataSerializer
+)
 
-from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrders
-from s2trade.apps.broker.models import IndicesMaster
+# Import models
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex
+from s2trade.apps.broker.models import IndicesMaster, Brokers, UserDematAccount
+
+# Import utilities and responses
 from s2trade.apps.utils import ok_response, error_response
 
-# import Auth
+# Import Auth and permissions
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from s2trade.apps.broker.models import Brokers
 
 # View Strategy
 class ViewStrategy(generics.ListAPIView):
@@ -415,3 +421,79 @@ class ViewPickleStrategy(generics.RetrieveAPIView):
         
         except Exception as e:
             return error_response(status_code=500, message="An error occurred.", error_details=str(e))
+
+
+
+# OptionsMatchView
+class OptionsMatchView(APIView):
+
+    def get(self, request, *args, **kwargs):
+
+        symbols = list(MainIndex.objects.filter(is_active=True).values_list('symbol', flat=True))
+
+        buffer_range = 5
+        csv_file = "data.csv"
+
+        if not symbols:
+            return error_response(status_code=400, message="Symbols list is required..", error_details=str("Symbols list is required."))
+
+        user_d = UserDematAccount.objects.filter(is_active=True).first()
+        client_id = user_d.client_id  
+        access_token = user_d.access_token 
+
+        fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
+
+        all_matches = []
+
+        # Loop through each symbol in the symbols list
+        for symbol in symbols:
+            data = {
+                "symbol": symbol,
+                "strikecount": 1,
+                "timestamp": ""  # Timestamp is optional, can be added if necessary
+            }
+
+            try:
+                # Fetch options chain data for the current symbol
+                response = fyers.optionchain(data=data)
+
+                print(response)
+
+                # Check if response contains optionsChain data
+                if 'data' in response and 'optionsChain' in response['data']:
+                    options_chain = response['data']['optionsChain']
+                    # Match the options with the CSV data
+                    matched_options = self.match_options_with_entry_from_csv(csv_file, options_chain, buffer_range)
+                    all_matches.extend(matched_options)
+
+                else:
+                    all_matches.append({"symbol": symbol, "error": "No options chain data found"})
+
+            except Exception as e:
+                all_matches.append({"symbol": symbol, "error": str(e)})
+
+        return ok_response(data=all_matches, message="Successfully get all matches.")
+        
+
+    def match_options_with_entry_from_csv(self, csv_file, options_chain, buffer_range):
+        df = pd.read_csv(csv_file)  # Read the CSV file
+        matches = []
+
+        # Loop through the DataFrame (which contains the entry values)
+        for index, row in df.iterrows():
+            entry_value = row['entry']
+
+            # Check options in the options chain
+            for option in options_chain:
+                ltp = option['ltp']
+
+                # Check if LTP is greater than 5 and is within ±5 of the entry value
+                if ltp > 5 and (entry_value - buffer_range <= ltp <= entry_value + buffer_range):
+                    # Option matches, append it to the matches list
+                    matches.append({
+                        'entry_value': entry_value,
+                        'ltp': ltp,
+                        'option': option
+                    })
+
+        return matches

@@ -14,6 +14,7 @@ from .views import(
    GetLocalOrderLogs,
 
    ViewPickleStrategy,
+   OptionsMatchView,
 )
 
 urlpatterns = [
@@ -37,4 +38,6 @@ urlpatterns = [
     path('get-client-orders-logs/', GetLocalOrderLogs.as_view(), name='get-client-orders-logs'),
 
     path('view-pickle-strategy/<str:symbol>/', ViewPickleStrategy.as_view(), name='view-pickle-strategy'),
+
+    path('match-options/', OptionsMatchView.as_view(), name='match-options'),
 ]
