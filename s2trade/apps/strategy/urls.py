@@ -15,6 +15,7 @@ from .views import(
 
    ViewPickleStrategy,
    OptionsMatchView,
+   GetTodaysProfitLoss
 )
 
 urlpatterns = [
@@ -40,4 +41,6 @@ urlpatterns = [
     path('view-pickle-strategy/<str:symbol>/', ViewPickleStrategy.as_view(), name='view-pickle-strategy'),
 
     path('match-options/', OptionsMatchView.as_view(), name='match-options'),
+    path('view-profit/', GetTodaysProfitLoss.as_view(), name='view-strategy'),
+
 ]

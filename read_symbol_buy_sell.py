@@ -353,10 +353,14 @@ def main():
             keys = redis_client.keys('SYMBOL_*')
           
             if keys:
+                print("keys:::")
+                print(keys)
                 for key in keys:
 
                     # Fetch the strategy data from Redis
                     strategy_data_str = redis_client.get(key)
+                    print("strategy_data_str:::")
+                    print(strategy_data_str)
 
                     if strategy_data_str:
                         # Decode the JSON string into a Python dictionary
@@ -370,7 +374,11 @@ def main():
                         buy_status = strategy_data.get("buy_status", "")
                         symbol = strategy_data.get("symbol", "")
                         signal = strategy_data.get("signal", "")
-                      
+                        print("*"*100)
+                        print("symbol::::::")
+                        print(symbol)
+                        print("*"*100)
+
                         # Fetch live LTP from Redis
                         live_ltp_str = redis_client.get(symbol)
                         

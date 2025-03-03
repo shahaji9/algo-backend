@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import django
 import asyncio
@@ -6,7 +7,8 @@ import websockets
 from asgiref.sync import sync_to_async
 from fyers_apiv3 import fyersModel
 import re
-import constant
+sys.path.append('/home/s2tab/2025/s2trade')
+
 # Set up Django environment
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
@@ -15,6 +17,7 @@ connected_clients = set()  # Store connected clients
 
 from s2trade.apps.broker.models import UserDematAccount
 from s2trade.settings import redis_client_2
+import constant
 
 class LTPClient:
     def __init__(self, credential, symbols):
@@ -219,7 +222,7 @@ async def main():
     while True:
         for symbol in symbols:
             await client.fetch_ltp_for_symbol(symbol)
-        await asyncio.sleep(60)  # Sleep between requests to prevent overload
+        await asyncio.sleep(1)  # Sleep between requests to prevent overload
 
 
 if __name__ == "__main__":

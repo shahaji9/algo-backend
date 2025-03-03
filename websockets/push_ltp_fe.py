@@ -1,8 +1,11 @@
 import os
+import sys
+
 import json
 import django
 import asyncio
 import websockets
+sys.path.append('/home/s2tab/2025/s2trade')
 
 # Set up Django environment
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
@@ -85,7 +88,7 @@ async def reconnect_client():
     while True:
         try:
             # Your logic here might depend on whether the WebSocket server is still running
-            async with websockets.connect("ws://0.0.0.0:8765") as new_websocket:
+            async with websockets.connect("ws://0.0.0.0:8766") as new_websocket:
                 print(f"Reconnected to {new_websocket.remote_address}")
                 connected_clients.add(new_websocket)
                 await handle_client(new_websocket)  # Re-initialize the client handling
@@ -101,8 +104,8 @@ async def main():
     client = LTPClient()
 
     # Start WebSocket server
-    server = await websockets.serve(handle_client, "0.0.0.0", 8765)
-    print("WebSocket server started on ws://0.0.0.0:8765")
+    server = await websockets.serve(handle_client, "0.0.0.0", 8766)
+    print("WebSocket server started on ws://0.0.0.0:8766")
     
     # Fetch and broadcast LTP data for each symbol in a loop
     while True:

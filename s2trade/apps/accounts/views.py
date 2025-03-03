@@ -559,34 +559,30 @@ class GetAllUsers(generics.ListAPIView):
     
     filter_backends = [filters.ObjectPermissionsFilter, DjangoFilterBackend, SearchFilter]
     
-    filterset_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # Backend filter
-    search_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # search filter
+    # filterset_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # Backend filter
+    # search_fields = ['first_name', 'last_name', 'email', 'mobile_no'] # search filter
 
     def get_queryset(self):
         queryset = User.objects.filter(is_active=True)       
+        filter_kwargs = {}
+
+        # Extracting query parameters
         first_name = self.request.query_params.get('first_name', None)
         last_name = self.request.query_params.get('last_name', None)
         email = self.request.query_params.get('email', None)
         mobile_no = self.request.query_params.get('mobile_no', None)
-        
-        if any([first_name, last_name, email, mobile_no]):
-            filter_kwargs = {}
-            
-            if first_name is not None:
-                filter_kwargs['first_name__icontains'] = first_name
-                
-            if last_name is not None:
-                filter_kwargs['last_name__icontains'] = last_name  
-                
-            if email is not None:
-                filter_kwargs['email__icontains'] = email
-                
-            if mobile_no is not None:
-                filter_kwargs['mobile_no__icontains'] = mobile_no  
-            
-            return queryset.filter(**filter_kwargs)
-        
-        return queryset
+
+        # Applying filters dynamically
+        if first_name:
+            filter_kwargs['first_name__icontains'] = first_name
+        if last_name:
+            filter_kwargs['last_name__icontains'] = last_name  
+        if email:
+            filter_kwargs['email__icontains'] = email
+        if mobile_no:
+            filter_kwargs['mobile_no__icontains'] = mobile_no  
+
+        return queryset.filter(**filter_kwargs) if filter_kwargs else queryset
     
     name = "get-all-users"
 
