@@ -961,8 +961,10 @@ class BrokerOrdersAPIView(APIView):
 
                         # Make a request to get the user profile information
                         response = smartApi.orderBook()
+                        print("response::")
+                        print(response)
                         if(response.get("status") == True):
-                            return ok_response(data=response.get("orderBook"), message="Successfully fetch Orders.")   
+                            return ok_response(data=response.get("data"), message="Successfully fetch Orders.")   
                         else:
                             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
                     except UserDematAccount.DoesNotExist:
