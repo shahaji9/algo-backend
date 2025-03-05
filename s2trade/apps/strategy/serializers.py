@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Strategy, Orders, MultiOrdersLogs,BrokerOrderLogs,ClientOrders
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, OptionMatch
 
 # StrategySerializer
 class StrategySerializer(serializers.ModelSerializer):
@@ -113,3 +113,12 @@ class PickleDataSerializer(serializers.Serializer):
         if isinstance(instance, dict):
             return instance
         return super().to_representation(instance)
+
+
+# OptionMatchSerializer
+class OptionMatchSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        fields = ('id', 'option_range', 'average_low', 'symbol', 'ask', 'bid', 'fytoken', 'ltp', 'ltpch', 'oi',
+                  'oich', 'oichp', 'option_type', 'prev_oi', 'strike_price', 'volume', 'created_on', 'updated_on')
+        model = OptionMatch

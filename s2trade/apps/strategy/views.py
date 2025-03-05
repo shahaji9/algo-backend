@@ -4,16 +4,18 @@ import pandas as pd
 from rest_framework import generics
 from rest_framework.views import APIView
 
+from datetime import datetime, timedelta
+
 from fyers_apiv3 import fyersModel
 
 # Import serializers
 from .serializers import (
     StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer, BrokerOrdersLogsSerializer,
-    ClientOrdersLogsSerializer, PickleDataSerializer
+    ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer
 )
 
 # Import models
-from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex, OptionMatch
 from s2trade.apps.broker.models import IndicesMaster, Brokers, UserDematAccount
 
 # Import utilities and responses
@@ -423,83 +425,9 @@ class ViewPickleStrategy(generics.RetrieveAPIView):
             return ok_response(data=all_pickles_data, message="Successfully fetched all pickle files.")
         
         except Exception as e:
-            return error_response(status_code=500, message="An error occurred.", error_details=str(e))
+            return error_response(status_code=500, message="An error occurred.", error_details=str(e))    
 
-
-
-# OptionsMatchView
-class OptionsMatchView(APIView):
-
-    def get(self, request, *args, **kwargs):
-
-        symbols = list(MainIndex.objects.filter(is_active=True).values_list('symbol', flat=True))
-
-        buffer_range = 5
-        csv_file = "data.csv"
-
-        if not symbols:
-            return error_response(status_code=400, message="Symbols list is required..", error_details=str("Symbols list is required."))
-
-        user_d = UserDematAccount.objects.filter(is_active=True).first()
-        client_id = user_d.client_id  
-        access_token = user_d.access_token 
-
-        fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
-
-        all_matches = []
-
-        # Loop through each symbol in the symbols list
-        for symbol in symbols:
-            data = {
-                "symbol": symbol,
-                "strikecount": 1,
-                "timestamp": ""  # Timestamp is optional, can be added if necessary
-            }
-
-            try:
-                # Fetch options chain data for the current symbol
-                response = fyers.optionchain(data=data)
-
-                print(response)
-
-                # Check if response contains optionsChain data
-                if 'data' in response and 'optionsChain' in response['data']:
-                    options_chain = response['data']['optionsChain']
-                    # Match the options with the CSV data
-                    matched_options = self.match_options_with_entry_from_csv(csv_file, options_chain, buffer_range)
-                    all_matches.extend(matched_options)
-
-                else:
-                    all_matches.append({"symbol": symbol, "error": "No options chain data found"})
-
-            except Exception as e:
-                all_matches.append({"symbol": symbol, "error": str(e)})
-
-        return ok_response(data=all_matches, message="Successfully get all matches.")
-        
-
-    def match_options_with_entry_from_csv(self, csv_file, options_chain, buffer_range):
-        df = pd.read_csv(csv_file)  # Read the CSV file
-        matches = []
-
-        # Loop through the DataFrame (which contains the entry values)
-        for index, row in df.iterrows():
-            entry_value = row['entry']
-
-            # Check options in the options chain
-            for option in options_chain:
-                ltp = option['ltp']
-
-                # Check if LTP is greater than 5 and is within ±5 of the entry value
-                if ltp > 5 and (entry_value - buffer_range <= ltp <= entry_value + buffer_range):
-                    # Option matches, append it to the matches list
-                    matches.append({
-                        'entry_value': entry_value,
-                        'ltp': ltp,
-                        'option': option
-                    })
-
-        return matches
+    
 class GetTodaysProfitLoss(generics.RetrieveAPIView):
     serializer_class = StrategySerializer  # Define this serializer to format the response
 
@@ -543,3 +471,270 @@ class GetTodaysProfitLoss(generics.RetrieveAPIView):
         }
 
         return ok_response(data=response_data, message="Today's profit/loss calculated successfully.")
+
+
+# OptionsChainView
+class OptionsChainView(APIView):
+    """ View for fetching and grouping option chain data based on historical highs and lows. """
+
+    def get(self, request, *args, **kwargs):
+        """ Handles GET request to fetch option chain data and categorize historical highs/lows into predefined ranges. """
+        # Default date ranges
+        to_date_default = (datetime.today() - timedelta(days=1)).strftime("%Y-%m-%d")
+        from_date_default = (datetime.today() - timedelta(days=30)).strftime("%Y-%m-%d")
+
+        # Extract parameters from request
+        timeframe = request.GET.get("timeframe", "D")
+        to_date = request.GET.get("todate", to_date_default)
+        from_date = request.GET.get("fromdate", from_date_default)
+        index = request.GET.get("index", "NSE:NIFTY50-INDEX")
+        strikecount = int(request.GET.get("strikecount", 5))
+        print(index)
+       
+        # Get active user demat account
+        user_demat = UserDematAccount.objects.filter(
+            is_active=True, broker__broker_name=Brokers.BrokerNames.FYERS
+        ).first()
+        if not user_demat:
+            return error_response(status_code=400, message="No active user demat account found.")
+
+        # Initialize Fyers API model
+        fyers = fyersModel.FyersModel(
+            client_id=user_demat.client_id, token=user_demat.access_token, is_async=False, log_path=""
+        )
+
+        # Predefined ranges (e.g., 0-10, 10-20, ..., 190-200)
+        ranges = [(i, i + 10) for i in range(0, 200, 10)]
+        all_matches = []
+        
+        # for index in indices:
+        try:
+            # Fetch option chain data
+            response = self.fetch_option_chain(fyers, index, strikecount)
+            
+            # Extract call (CE) and put (PE) option symbols
+            ce_symbols = [item['symbol'] for item in response if item['option_type'] == 'CE']
+            pe_symbols = [item['symbol'] for item in response if item['option_type'] == 'PE']
+            # print(ce_symbols)
+            # Fetch grouped historical highs and lows
+            ce_data = self.fetch_and_group_prices(fyers, ce_symbols, timeframe, from_date, to_date, ranges)
+            pe_data = self.fetch_and_group_prices(fyers, pe_symbols, timeframe, from_date, to_date, ranges)
+
+            all_matches.append({
+                "index": index,
+                "ce_data": ce_data,
+                "pe_data": pe_data
+            })
+
+            filtered_ce_data = self.filter_data(all_matches[0]['ce_data'])
+            filtered_pe_data = self.filter_data(all_matches[0]['pe_data'])
+
+            ce_matches = self.check_symbol_matches(fyers, filtered_ce_data, all_matches[0]['index'], strikecount)
+            pe_matches = self.check_symbol_matches(fyers, filtered_pe_data, all_matches[0]['index'], strikecount)
+
+            # Combine CE and PE matches
+            _all_matches = ce_matches + pe_matches
+
+            # Now save each match into the database
+            for item in _all_matches:
+                # Extracting the required fields from the combined matches
+                range_value = item.get("range")
+                symbol = item.get("symbol")
+                average_low = item.get("average_low")
+                ltp = item.get("ltp")
+                option_data = item.get("option_data")
+                
+                if option_data:
+                    ask = option_data.get("ask")
+                    bid = option_data.get("bid")
+                    fytoken = option_data.get("fyToken")
+                    ltpch = option_data.get("ltpch")
+                    ltpchp = option_data.get("ltpchp")
+                    oi = option_data.get("oi")
+                    oich = option_data.get("oich")
+                    oichp = option_data.get("oichp")
+                    option_type = option_data.get("option_type")
+                    prev_oi = option_data.get("prev_oi")
+                    strike_price = option_data.get("strike_price")
+                    volume = option_data.get("volume")
+                
+                    # Create the OptionMatch instance
+                    option_match = OptionMatch(
+                        option_range=range_value,
+                        average_low=average_low,
+                        symbol=symbol,
+                        ask=ask,
+                        bid=bid,
+                        fytoken=fytoken,
+                        ltp=ltp,
+                        ltpch=ltpch,
+                        ltpchp=ltpchp,
+                        oi=oi,
+                        oich=oich,
+                        oichp=oichp,
+                        option_type=option_type,
+                        prev_oi=prev_oi,
+                        strike_price=strike_price,
+                        volume=volume
+                    )
+                    
+                    # Save the OptionMatch instance to the database
+                    option_match.save()
+                else:
+                    print(f"No option data found for symbol {symbol}. Skipping.")
+
+            return ok_response(data=_all_matches, message="Successfully retrieved all matches.")
+        
+        except Exception as e:
+            all_matches.append({"index": index, "error": str(e)})
+
+    # ds
+    def filter_data(self, data):
+        print("call filter data")
+        print(data)
+        """
+        Filters the data to include only those entries where average_low > 0.
+        """
+        return {
+            range_key: {
+                'average_low': range_value['average_low'],
+                'symbols': range_value['symbols']
+            }
+            for range_key, range_value in data.items() if range_value['average_low'] > 0
+        }
+    
+    # ds
+    def check_symbol_matches(self, fyers, data, index, strikecount):
+
+        result_data = []
+        
+        # Loop through each range in the data
+        for range_key, range_value in data.items():
+            average_low = range_value['average_low']
+            
+            # Loop through each symbol in the range
+            for symbol, values in range_value['symbols'].items():
+                # Fetch option chain data for the symbol
+                option_data = {
+                    "symbol": symbol,
+                    "strikecount": strikecount,
+                    "timestamp": ""
+                }
+                
+                response = fyers.optionchain(data=option_data)
+                
+                if response['code'] == 200:
+                    options_chain = response['data']['optionsChain']
+                    
+                    # Loop through the options chain data
+                    for option in options_chain:
+                        if option['symbol'] == symbol:
+                            ltp = option['ltp']
+                            
+                            # Check if the average_low is within the buffer range of 5 points of the LTP
+                            if (ltp - 5 <= average_low <= ltp + 5):
+                                # Append the result with the full data for the matching symbol
+                                result_data.append({
+                                    'range': range_key,
+                                    'symbol': symbol,
+                                    'average_low': average_low,
+                                    'ltp': ltp,
+                                    'option_data': option,
+                                    'index': index,
+                                })
+                else:
+                    print(f"Error fetching data for symbol {symbol}: {response['message']}")
+        
+        return result_data        
+   
+        
+    def fetch_option_chain(self, fyers, index, strikecount):
+        """ Fetches option chain data for a given index. """
+        data = {
+            "symbol": index,
+            "strikecount": strikecount,
+            "timestamp": ""
+        }
+        try:
+            response = fyers.optionchain(data=data)
+            if 'data' in response and 'optionsChain' in response['data']:
+                return response['data']['optionsChain']
+            return None
+        except Exception as e:
+            print(f"Error fetching option chain for {index}: {e}")
+            return None
+
+    def fetch_and_group_prices(self, fyers, symbols, timeframe, from_date, to_date, ranges):
+        """ 
+        Fetches historical high and low prices for symbols and groups them into predefined ranges. 
+        Each range contains the list of symbols and their respective highs & lows.
+        """
+        range_groups = {f"{r[0]}-{r[1]}": {"average_low": 0, "average_high": 0, "symbols": {}} for r in ranges}
+
+        for symbol in symbols:
+            try:
+                data = {
+                    "symbol": symbol,
+                    "resolution": timeframe,
+                    "date_format": 1,
+                    "range_from": from_date,
+                    "range_to": to_date,
+                    "cont_flag": "1"
+                }
+
+                response = fyers.history(data=data)
+                # print("response")
+                # print(symbol)
+                # print(response)
+                if "candles" in response:
+                    lows = [candle[3] for candle in response["candles"]]
+                    highs = [candle[2] for candle in response["candles"]]
+                    # print(symbol)
+
+                    for low, high in zip(lows, highs):
+                        # print(low)
+                        for low_range in ranges:
+                            range_key = f"{low_range[0]}-{low_range[1]}"
+                            if low_range[0] <= low <= low_range[1]:
+                                if symbol not in range_groups[range_key]["symbols"]:
+                                    range_groups[range_key]["symbols"][symbol] = {"lows": [], "highs": []}
+                                range_groups[range_key]["symbols"][symbol]["lows"].append(low)
+                            
+                            if low_range[0] <= high <= low_range[1]:
+                                if symbol not in range_groups[range_key]["symbols"]:
+                                    range_groups[range_key]["symbols"][symbol] = {"lows": [], "highs": []}
+                                range_groups[range_key]["symbols"][symbol]["highs"].append(high)
+
+            except Exception as e:
+                print(f"Error fetching history for {symbol}: {e}")
+
+        # Calculate averages for each range
+        for range_key, group in range_groups.items():
+            all_lows = [low for symbol in group["symbols"] for low in group["symbols"][symbol]["lows"]]
+            all_highs = [high for symbol in group["symbols"] for high in group["symbols"][symbol]["highs"]]
+
+            group["average_low"] = round(sum(all_lows) / len(all_lows), 2) if all_lows else 0
+            group["average_high"] = round(sum(all_highs) / len(all_highs), 2) if all_highs else 0
+
+        return range_groups    
+    
+
+# ViewOptionMatch
+class ViewOptionMatch(generics.ListAPIView):
+    
+    serializer_class = OptionMatchSerializer
+    
+    def get_queryset(self):
+        queryset = OptionMatch.objects.all()
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__icontains'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset

@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription, OptionMatch
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
@@ -109,3 +109,21 @@ class SymbolSubscriptionAdmin(admin.ModelAdmin):
     list_display = ('symbol', 'status', 'created_on', 'updated_on')
     
 admin.site.register(SymbolSubscription, SymbolSubscriptionAdmin)
+
+
+# Register OptionMatch model with the admin site
+class OptionMatchAdmin(admin.ModelAdmin):
+    # Specify the fields you want to display in the admin list view
+    list_display = (
+        'option_range', 'symbol', 'average_low', 'ltp', 'ask', 'bid', 
+        'strike_price', 'option_type', 'oi', 'oich', 'oichp', 'prev_oi', 'volume'
+    )
+    
+    # Allow searching based on these fields
+    search_fields = ['symbol', 'option_range', 'option_type']
+    
+    # Add filters for option_type and symbol
+    list_filter = ['option_type']
+
+# Register the model with the admin site
+admin.site.register(OptionMatch, OptionMatchAdmin)

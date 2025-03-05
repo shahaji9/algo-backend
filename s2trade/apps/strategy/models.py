@@ -315,3 +315,33 @@ class SymbolSubscription(models.Model):
 
     def __str__(self):
         return f"{self.symbol} - {self.status}"
+    
+
+
+# OptionMatch
+class OptionMatch(models.Model):
+
+    option_range = models.CharField(max_length=100, blank=True, null=True)
+    average_low = models.FloatField(blank=True, null=True)
+     
+    symbol = models.CharField(max_length=100, blank=True, null=True)
+    ask = models.FloatField(blank=True, null=True)
+    bid = models.FloatField(blank=True, null=True)
+    fytoken = models.CharField(max_length=255, null=True, blank=True)
+    ltp = models.FloatField(blank=True, null=True)
+    ltpch = models.FloatField(blank=True, null=True)
+    ltpchp = models.FloatField(blank=True, null=True)
+    oi = models.CharField(max_length=255, null=True, blank=True)
+    oich = models.CharField(max_length=255, null=True, blank=True)
+    oichp = models.CharField(max_length=255, null=True, blank=True)
+    option_type = models.CharField(max_length=5, null=True, blank=True)
+    prev_oi = models.CharField(max_length=255, null=True, blank=True)
+    strike_price = models.CharField(max_length=30, null=True, blank=True)
+    volume = models.CharField(max_length=255, null=True, blank=True)
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+
+    def __str__(self):
+        return self.symbol
+
