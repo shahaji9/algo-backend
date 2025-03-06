@@ -647,6 +647,7 @@ class OptionsChainView(APIView):
                 'symbol': option.symbol,
                 'volume': option.volume,
                 'index': option.symbol.split(":")[0],
+                'created_on': option.created_on,
             }
 
             # Step 4: Add the option data to the appropriate symbol group
