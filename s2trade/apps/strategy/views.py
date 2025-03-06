@@ -526,6 +526,7 @@ class OptionsChainView(APIView):
                 "pe_data": pe_data
             })
 
+            
             filtered_ce_data = self.filter_data(all_matches[0]['ce_data'])
             filtered_pe_data = self.filter_data(all_matches[0]['pe_data'])
 
@@ -588,10 +589,8 @@ class OptionsChainView(APIView):
         except Exception as e:
             all_matches.append({"index": index, "error": str(e)})
 
-    # ds
     def filter_data(self, data):
-        print("call filter data")
-        print(data)
+        
         """
         Filters the data to include only those entries where average_low > 0.
         """
@@ -602,50 +601,43 @@ class OptionsChainView(APIView):
             }
             for range_key, range_value in data.items() if range_value['average_low'] > 0
         }
-    
+
     # ds
     def check_symbol_matches(self, fyers, data, index, strikecount):
-
+       
         result_data = []
-        
-        # Loop through each range in the data
-        for range_key, range_value in data.items():
-            average_low = range_value['average_low']
-            
-            # Loop through each symbol in the range
-            for symbol, values in range_value['symbols'].items():
-                # Fetch option chain data for the symbol
-                option_data = {
-                    "symbol": symbol,
-                    "strikecount": strikecount,
-                    "timestamp": ""
-                }
+
+        option_data = {"symbol": index, "strikecount": strikecount, "timestamp": ""}
+        response = fyers.optionchain(data=option_data)
+
+        if response['code'] == 200:
+            options_chain = response['data']['optionsChain']
+           
+            # # Loop through each range in the data
+            for range_key, range_value in data.items():
+                average_low = range_value['average_low']
                 
-                response = fyers.optionchain(data=option_data)
-                
-                if response['code'] == 200:
-                    options_chain = response['data']['optionsChain']
-                    
-                    # Loop through the options chain data
-                    for option in options_chain:
-                        if option['symbol'] == symbol:
-                            ltp = option['ltp']
-                            
-                            # Check if the average_low is within the buffer range of 5 points of the LTP
-                            if (ltp - 5 <= average_low <= ltp + 5):
-                                # Append the result with the full data for the matching symbol
-                                result_data.append({
-                                    'range': range_key,
-                                    'symbol': symbol,
-                                    'average_low': average_low,
-                                    'ltp': ltp,
-                                    'option_data': option,
-                                    'index': index,
-                                })
-                else:
-                    print(f"Error fetching data for symbol {symbol}: {response['message']}")
-        
+                # Loop through the options chain data
+                for option in options_chain:
+                    ltp = option['ltp']
+                    symbol = option['symbol']
+                        
+                    # Check if the average_low is within the buffer range of 5 points of the LTP
+                    if (ltp - 5 <= average_low <= ltp + 5):
+                        # Append the result with the full data for the matching symbol
+                        result_data.append({
+                            'range': range_key,
+                            'symbol': symbol,
+                            'average_low': average_low,
+                            'ltp': ltp,
+                            'option_data': option,
+                            'index': index,
+                        })
+            else:
+                print(f"Error fetching data for symbol {range_key}: {response['message']}")
+    
         return result_data        
+
    
         
     def fetch_option_chain(self, fyers, index, strikecount):
