@@ -1,33 +1,34 @@
+# Built-in Libraries
 import os
 import pickle
-import pandas as pd
-from rest_framework import generics
-from rest_framework.views import APIView
-
 from datetime import datetime, timedelta
 
+# Django Imports
+from django.utils import timezone
+from django.utils.timezone import now
+from django.db.models import Sum, Case, When, Value, FloatField, Q
+
+# Third-party Libraries
+import pandas as pd
 from fyers_apiv3 import fyersModel
 
-# Import serializers
+# REST Framework Imports
+from rest_framework import generics
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+# Local App Imports
 from .serializers import (
     StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer, BrokerOrdersLogsSerializer,
     ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer
 )
 
-# Import models
 from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex, OptionMatch
 from s2trade.apps.broker.models import IndicesMaster, Brokers, UserDematAccount
 
-# Import utilities and responses
+# Utility Imports
 from s2trade.apps.utils import ok_response, error_response
-
-# Import Auth and permissions
-from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
-
-
-from django.utils.timezone import now
-from django.db.models import Sum, Case, When, Value, FloatField, Q
 
 # View Strategy
 class ViewStrategy(generics.ListAPIView):
@@ -713,20 +714,72 @@ class OptionsChainView(APIView):
 
 # ViewOptionMatch
 class ViewOptionMatch(generics.ListAPIView):
-    
     serializer_class = OptionMatchSerializer
-    
+
     def get_queryset(self):
-        queryset = OptionMatch.objects.all()
-        
+        # Get today's date
+        today = timezone.now().date()
+
+        # Fetch all OptionMatch objects created today
+        queryset = OptionMatch.objects.filter(created_on__date=today)
+
+        # Fetch symbol from query parameters
         symbol = self.request.query_params.get('symbol', None)
-        
-        if any([symbol]):
-            filter_kwargs = {}
-            
-            if symbol is not None:
-                filter_kwargs['symbol__icontains'] = symbol
-                
-            return queryset.filter(**filter_kwargs)
-        
+
+        # Apply filtering if symbol is provided
+        if symbol:
+            queryset = queryset.filter(symbol__icontains=symbol)
+
+        # Return the queryset after filtering
         return queryset
+
+    def list(self, request, *args, **kwargs):
+        # Step 1: Get the queryset from the database
+        queryset = self.get_queryset()
+
+        # Step 2: Group the data by symbol using the custom grouping logic
+        grouped_data = self.group_by_symbol(queryset)
+
+        # Step 3: Return the grouped data as a Response
+        return ok_response(data=grouped_data, message="Successfully retrive data.")
+
+
+    def group_by_symbol(self, queryset):
+        # Step 1: Create a dictionary to hold grouped data
+        symbol_groups = {}
+
+        # Step 2: Loop through each OptionMatch object and group by symbol
+        for option in queryset:
+            # Initialize group if symbol is not in symbol_groups
+            if option.symbol not in symbol_groups:
+                symbol_groups[option.symbol] = {
+                    'symbol': option.symbol,
+                    'option_data': []
+                }
+
+            # Step 3: Prepare the option data dictionary
+            option_data = {
+                'range': option.option_range,
+                'average_low': option.average_low,
+                'ask': option.ask,
+                'bid': option.bid,
+                'fyToken': option.fytoken,
+                'ltp': option.ltp,
+                'ltpch': option.ltpch,
+                'ltpchp': option.ltpchp,
+                'oi': option.oi,
+                'oich': option.oich,
+                'oichp': option.oichp,
+                'option_type': option.option_type,
+                'prev_oi': option.prev_oi,
+                'strike_price': option.strike_price,
+                'symbol': option.symbol,
+                'volume': option.volume,
+                'index': option.symbol.split(":")[0],  # Extract index from symbol if needed
+            }
+
+            # Step 4: Add the option data to the appropriate symbol group
+            symbol_groups[option.symbol]['option_data'].append(option_data)
+
+        # Step 5: Convert symbol_groups to a list and return
+        return list(symbol_groups.values())

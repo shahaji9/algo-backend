@@ -115,9 +115,7 @@ admin.site.register(SymbolSubscription, SymbolSubscriptionAdmin)
 class OptionMatchAdmin(admin.ModelAdmin):
     # Specify the fields you want to display in the admin list view
     list_display = (
-        'option_range', 'symbol', 'average_low', 'ltp', 'ask', 'bid', 
-        'strike_price', 'option_type', 'oi', 'oich', 'oichp', 'prev_oi', 'volume'
-    )
+        'option_range', 'symbol', 'average_low', 'ltp', 'ask', 'bid', 'strike_price', 'option_type', 'oi', 'oich', 'oichp', 'prev_oi', 'volume', 'created_on', 'updated_on')
     
     # Allow searching based on these fields
     search_fields = ['symbol', 'option_range', 'option_type']
