@@ -21,7 +21,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 # Local App Imports
 from .serializers import (
     StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer, BrokerOrdersLogsSerializer,
-    ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer
+    ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer,MainIndexSerializer
 )
 
 from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex, OptionMatch
@@ -783,3 +783,46 @@ class ViewOptionMatch(generics.ListAPIView):
 
         # Step 5: Convert symbol_groups to a list and return
         return list(symbol_groups.values())
+    
+
+# Get Strategy
+class GetMainIndicess(generics.RetrieveAPIView):
+
+    serializer_class = MainIndexSerializer    
+    
+    def get_queryset(self):
+        return MainIndex.objects.filter()
+    
+    def get(self, request, *args, **kwargs):
+        
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Index not found.", error_details=str(e))
+
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+        return ok_response(data=response_data, message="Successfully get indices.")    
+
+class GetMainIndices(generics.ListAPIView):
+
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
+    
+    serializer_class = MainIndexSerializer
+    
+    def get_queryset(self):
+        queryset = MainIndex.objects.filter(is_active=True)
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset    

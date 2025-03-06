@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, OptionMatch
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, OptionMatch,MainIndex
 
 # StrategySerializer
 class StrategySerializer(serializers.ModelSerializer):
@@ -122,3 +122,11 @@ class OptionMatchSerializer(serializers.ModelSerializer):
         fields = ('id', 'option_range', 'average_low', 'symbol', 'ask', 'bid', 'fytoken', 'ltp', 'ltpch', 'oi',
                   'oich', 'oichp', 'option_type', 'prev_oi', 'strike_price', 'volume', 'created_on', 'updated_on')
         model = OptionMatch
+
+
+# OptionMatchSerializer
+class MainIndexSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        fields = ('id', 'symbol','is_active','created_on', 'updated_on')
+        model = MainIndex
