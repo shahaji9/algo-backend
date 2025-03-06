@@ -16,7 +16,6 @@ from .views import(
    ViewPickleStrategy,
    GetTodaysProfitLoss,
    OptionsChainView,
-   ViewOptionMatch,
    GetMainIndices
 )
 
@@ -45,7 +44,6 @@ urlpatterns = [
     path('view-profit/', GetTodaysProfitLoss.as_view(), name='view-strategy'),
     path('get-option-chain/', OptionsChainView.as_view(), name='get-option-chain'),
 
-    path('view-option-match/', ViewOptionMatch.as_view(), name='view-option-match'),
     path('view-main-indices/', GetMainIndices.as_view(), name='view-option-match'),
 
 

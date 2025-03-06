@@ -476,6 +476,9 @@ class GetTodaysProfitLoss(generics.RetrieveAPIView):
 
 # OptionsChainView
 class OptionsChainView(APIView):
+
+    serializer_class = OptionMatchSerializer
+
     """ View for fetching and grouping option chain data based on historical highs and lows. """
 
     def get(self, request, *args, **kwargs):
@@ -585,10 +588,72 @@ class OptionsChainView(APIView):
                 else:
                     print(f"No option data found for symbol {symbol}. Skipping.")
 
-            return ok_response(data=_all_matches, message="Successfully retrieved all matches.")
+            queryset = self.get_queryset(request)
+            grouped_data = self.group_by_symbol(queryset)
+
+            return ok_response(data=grouped_data, message="Successfully retrieved all matches.")
         
         except Exception as e:
             all_matches.append({"index": index, "error": str(e)})
+
+    def get_queryset(self, request):
+        # Get today's date
+        today = timezone.now().date()
+
+        # Fetch all OptionMatch objects created today
+        queryset = OptionMatch.objects.filter(created_on__date=today)
+
+        # Fetch symbol from query parameters
+        symbol = request.GET.get('symbol', None)
+
+        # Apply filtering if symbol is provided
+        if symbol:
+            queryset = queryset.filter(symbol__icontains=symbol)
+
+        # Return the queryset after filtering
+        return queryset    
+
+    def group_by_symbol(self, queryset):
+        # Step 1: Create a dictionary to hold grouped data
+        symbol_groups = {}
+
+        # Step 2: Loop through each OptionMatch object and group by symbol
+        for option in queryset:
+            # Initialize group if symbol is not in symbol_groups
+            if option.symbol not in symbol_groups:
+                symbol_groups[option.symbol] = {
+                    'id': option.id,
+                    'symbol': option.symbol,
+                    'created_on': option.created_on,
+                    'option_data': []
+                }
+
+            # Step 3: Prepare the option data dictionary
+            option_data = {
+                'range': option.option_range,
+                'average_low': option.average_low,
+                'ask': option.ask,
+                'bid': option.bid,
+                'fyToken': option.fytoken,
+                'ltp': option.ltp,
+                'ltpch': option.ltpch,
+                'ltpchp': option.ltpchp,
+                'oi': option.oi,
+                'oich': option.oich,
+                'oichp': option.oichp,
+                'option_type': option.option_type,
+                'prev_oi': option.prev_oi,
+                'strike_price': option.strike_price,
+                'symbol': option.symbol,
+                'volume': option.volume,
+                'index': option.symbol.split(":")[0],
+            }
+
+            # Step 4: Add the option data to the appropriate symbol group
+            symbol_groups[option.symbol]['option_data'].append(option_data)
+
+        # Step 5: Convert symbol_groups to a list and return
+        return list(symbol_groups.values())    
 
     def filter_data(self, data):
         
@@ -711,78 +776,6 @@ class OptionsChainView(APIView):
 
         return range_groups    
     
-
-# ViewOptionMatch
-class ViewOptionMatch(generics.ListAPIView):
-    serializer_class = OptionMatchSerializer
-
-    def get_queryset(self):
-        # Get today's date
-        today = timezone.now().date()
-
-        # Fetch all OptionMatch objects created today
-        queryset = OptionMatch.objects.filter(created_on__date=today)
-
-        # Fetch symbol from query parameters
-        symbol = self.request.query_params.get('symbol', None)
-
-        # Apply filtering if symbol is provided
-        if symbol:
-            queryset = queryset.filter(symbol__icontains=symbol)
-
-        # Return the queryset after filtering
-        return queryset
-
-    def list(self, request, *args, **kwargs):
-        # Step 1: Get the queryset from the database
-        queryset = self.get_queryset()
-
-        # Step 2: Group the data by symbol using the custom grouping logic
-        grouped_data = self.group_by_symbol(queryset)
-
-        # Step 3: Return the grouped data as a Response
-        return ok_response(data=grouped_data, message="Successfully retrive data.")
-
-
-    def group_by_symbol(self, queryset):
-        # Step 1: Create a dictionary to hold grouped data
-        symbol_groups = {}
-
-        # Step 2: Loop through each OptionMatch object and group by symbol
-        for option in queryset:
-            # Initialize group if symbol is not in symbol_groups
-            if option.symbol not in symbol_groups:
-                symbol_groups[option.symbol] = {
-                    'symbol': option.symbol,
-                    'option_data': []
-                }
-
-            # Step 3: Prepare the option data dictionary
-            option_data = {
-                'range': option.option_range,
-                'average_low': option.average_low,
-                'ask': option.ask,
-                'bid': option.bid,
-                'fyToken': option.fytoken,
-                'ltp': option.ltp,
-                'ltpch': option.ltpch,
-                'ltpchp': option.ltpchp,
-                'oi': option.oi,
-                'oich': option.oich,
-                'oichp': option.oichp,
-                'option_type': option.option_type,
-                'prev_oi': option.prev_oi,
-                'strike_price': option.strike_price,
-                'symbol': option.symbol,
-                'volume': option.volume,
-                'index': option.symbol.split(":")[0],  # Extract index from symbol if needed
-            }
-
-            # Step 4: Add the option data to the appropriate symbol group
-            symbol_groups[option.symbol]['option_data'].append(option_data)
-
-        # Step 5: Convert symbol_groups to a list and return
-        return list(symbol_groups.values())
     
 
 # Get Strategy
