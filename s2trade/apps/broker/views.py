@@ -448,26 +448,14 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
         return UserDematAccount.objects.filter(is_active=True)
     
     def put(self, request, *args, **kwargs):
+
         try:
             instance = self.get_object()
         except Exception as e:
-            return error_response(status_code=404, message="Demat Account not found.", error_details=str(e))
+           return error_response(status_code=404, message="Demat Account not found.", error_details=str(e))
 
-        # Call the parent class's update method, but override 'token_added_date' first
-        # We will override the validated_data in the serializer
-        serializer = self.get_serializer(instance, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            # Remove 'token_added_date' from validated_data
-            serializer.validated_data.pop('token_added_date', None)
-
-            # Perform the update operation using the modified validated_data
-            self.perform_update(serializer)
-
-            return ok_response(data=serializer.data, message="Successfully updated user demat account.")
-        else:
-            return error_response(status_code=400, message="Cannot updated user demat account.", error_details="")
-
+        response = super().update(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully create user demat account.") 
        
     def perform_update(self, serializer):
         # Access token_added_date from the request data or set to now if not provided
