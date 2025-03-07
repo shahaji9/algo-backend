@@ -513,6 +513,7 @@ class OptionsChainView(APIView):
         
         # for index in indices:
         try:
+            
             # Fetch option chain data
             response = self.fetch_option_chain(fyers, index, strikecount)
             
@@ -595,6 +596,8 @@ class OptionsChainView(APIView):
         
         except Exception as e:
             all_matches.append({"index": index, "error": str(e)})
+            return error_response(status_code=500, message="An error occurred.", error_details=str(e))    
+
 
     def get_queryset(self, request):
         # Get today's date
