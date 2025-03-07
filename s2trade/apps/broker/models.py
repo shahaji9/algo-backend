@@ -29,6 +29,9 @@ class UserDematAccount(Comman):
     is_logged_in = models.BooleanField(default=False)  
     trading_disabled = models.BooleanField(default=False) 
     is_url_activated = models.BooleanField(default=False)
+    token_added_date = models.DateTimeField(null=True, blank=True)  
+    token_expiry_date = models.DateTimeField(null=True, blank=True)  
+
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
