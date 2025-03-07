@@ -448,7 +448,8 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
         return UserDematAccount.objects.filter(is_active=True)
        
     def perform_update(self, serializer):
-        token_added_date = self.context['request'].data.get('token_added_date', timezone.now())
+        # Access token_added_date from the request data or set to now if not provided
+        token_added_date = self.request.data.get('token_added_date')
 
         # Save the updated_by field with the current logged-in user's ID
         instance = serializer.save(updated_by_id=self.request.user.id)
@@ -464,7 +465,7 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
                 instance.token_added_date = token_added_date
 
                 # Save the updated instance with the new expiry and added dates
-                instance.save()                
+                instance.save()               
 
 
 # DeleteUserDematAccount
