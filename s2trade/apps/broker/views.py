@@ -454,6 +454,8 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
         except Exception as e:
            return error_response(status_code=404, message="Demat Account not found.", error_details=str(e))
 
+        token_added_date = request.data.pop('token_added_date', None)
+
         response = super().update(request, *args, **kwargs)
         return ok_response(data=response.data, message="Successfully create user demat account.") 
        
