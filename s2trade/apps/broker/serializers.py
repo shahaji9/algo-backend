@@ -19,6 +19,15 @@ class UserDematAccountSerializer(serializers.ModelSerializer):
         model = UserDematAccount
         fields = ['id', 'broker', 'full_name', 'broker_name', 'client_id', 'access_token', 'broker_credentials','token_valid', 'is_logged_in', 'trading_disabled', 'is_url_activated', 'token_added_date', 'token_expiry_date']
         read_only_fields = ['id', 'broker_name']
+
+    def __init__(self, *args, **kwargs):
+        # Remove token_expiry_date from POST requests
+        super().__init__(*args, **kwargs)
+        
+        # Check if the request method is POST (create), and if so, remove token_expiry_date
+        if self.context.get('request') and self.context['request'].method == 'POST':
+            self.fields.pop('token_expiry_date')
+
     def get_token_valid(self, obj):
         
         APP_TYPE = obj.broker_credentials.get("app_type")

@@ -410,7 +410,6 @@ class CreateUserDematAccount(generics.CreateAPIView):
         # Logic for setting token_expiry_date for DHAN broker
         if instance.broker.broker_name == Brokers.BrokerNames.DHAN and not instance.token_expiry_date:
             instance.token_expiry_date = timezone.now() + timedelta(days=25)
-            instance.token_added_date = timezone.now() 
             instance.save() 
         
 # GetUserDematAccount 
