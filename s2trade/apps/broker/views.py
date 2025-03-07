@@ -447,19 +447,24 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
     def get_queryset(self):
         return UserDematAccount.objects.filter(is_active=True)
        
-    def put(self, request, *args, **kwargs):
-
-        try:
-            instance = self.get_object()
-        except Exception as e:
-           return error_response(status_code=404, message="Demat account not found.", error_details=str(e))
-
-        response = super().update(request, *args, **kwargs)
-        return ok_response(data=response.data, message="Successfully update demat account.")
-       
-    # save current login user id root
     def perform_update(self, serializer):
-        serializer.save(updated_by_id=self.request.user.id)                   
+        token_added_date = self.context['request'].data.get('token_added_date', timezone.now())
+
+        # Save the updated_by field with the current logged-in user's ID
+        instance = serializer.save(updated_by_id=self.request.user.id)
+
+        # Logic to check and update token_expiry_date and token_added_date
+        if instance.broker.broker_name == Brokers.BrokerNames.DHAN:
+            # Check if token_expiry_date exists and if it has expired
+            if instance.token_expiry_date and instance.token_expiry_date < timezone.now():
+                # Token has expired, set a new expiry date to 25 days from now
+                instance.token_expiry_date = timezone.now() + timedelta(days=25)
+                
+                # Update the token_added_date to the current date and time
+                instance.token_added_date = token_added_date
+
+                # Save the updated instance with the new expiry and added dates
+                instance.save()                
 
 
 # DeleteUserDematAccount

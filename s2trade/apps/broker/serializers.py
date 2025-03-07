@@ -25,7 +25,7 @@ class UserDematAccountSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         
         # Check if the request method is POST (create), and if so, remove token_expiry_date
-        if self.context.get('request') and self.context['request'].method == 'POST':
+        if self.context.get('request') and self.context['request'].method in ['POST', 'PUT']:
             self.fields.pop('token_expiry_date')
 
     def get_token_valid(self, obj):
