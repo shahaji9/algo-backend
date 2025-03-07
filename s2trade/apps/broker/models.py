@@ -21,6 +21,7 @@ class Brokers(Comman):
 class UserDematAccount(Comman):
 
     broker = models.ForeignKey(Brokers, related_name='brokers', on_delete=models.PROTECT)
+    full_name = models.CharField(max_length=150, null=True, blank=True)
     client_id = models.CharField(max_length=250, null=False, blank=False, unique=True)
     access_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
@@ -28,6 +29,9 @@ class UserDematAccount(Comman):
     is_logged_in = models.BooleanField(default=False)  
     trading_disabled = models.BooleanField(default=False) 
     is_url_activated = models.BooleanField(default=False)
+    token_added_date = models.DateTimeField(null=True, blank=True)  
+    token_expiry_date = models.DateTimeField(null=True, blank=True)  
+
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

@@ -1,12 +1,14 @@
 # Standard Library Imports
 import json
 import time
+from urllib.parse import urlparse, parse_qs
+from datetime import timedelta
+from django.utils import timezone
+
+# Third-party Imports
 import pyotp
 import requests
 import webbrowser
-from urllib.parse import urlparse, parse_qs
-
-# Third-party Imports
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -28,6 +30,7 @@ from s2trade.settings import redis_client
 from SmartApi import SmartConnect
 from fyers_apiv3 import fyersModel
 from dhanhq import dhanhq
+
 
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
@@ -401,7 +404,14 @@ class CreateUserDematAccount(generics.CreateAPIView):
         return ok_response(data=response.data, message="Successfully create user demat account.")
     
     def perform_create(self, serializer):
-        serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)    
+        # Save the created_by and updated_by fields from the current logged-in user
+        instance = serializer.save(created_by_id=self.request.user.id, updated_by_id=self.request.user.id)
+        
+        # Logic for setting token_expiry_date for DHAN broker
+        if instance.broker.broker_name == Brokers.BrokerNames.DHAN and not instance.token_expiry_date:
+            instance.token_expiry_date = timezone.now() + timedelta(days=25)
+            instance.token_added_date = timezone.now() 
+            instance.save() 
         
 # GetUserDematAccount 
 class GetUserDematAccount(generics.RetrieveAPIView):
