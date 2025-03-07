@@ -446,6 +446,16 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
     
     def get_queryset(self):
         return UserDematAccount.objects.filter(is_active=True)
+    
+    def put(self, request, *args, **kwargs):
+
+        try:
+            instance = self.get_object()
+        except Exception as e:
+           return error_response(status_code=404, message="Demat Account not found.", error_details=str(e))
+
+        response = super().update(request, *args, **kwargs)
+        return ok_response(data=response.data, message="Successfully create user demat account.") 
        
     def perform_update(self, serializer):
         # Access token_added_date from the request data or set to now if not provided
