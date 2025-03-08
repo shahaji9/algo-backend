@@ -89,8 +89,7 @@ class FetchFundExecution:
 
                 self.fetch_funds_for_user(users)
 
-                # time.sleep(300) 
-                time.sleep(10) 
+                time.sleep(300)               
 
             except Exception as e:
                 print(e)
