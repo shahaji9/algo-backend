@@ -1106,3 +1106,75 @@ class DhanOrdersAPIView(APIView):
             
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
+
+        
+class FetchFund(APIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+    
+    def get(self, request):
+
+        try:
+
+            users = UserDematAccount.objects.filter(is_active=True).all()  
+
+            funds = [] 
+            
+            for user in users:
+
+                if user.broker.broker_name==Brokers.BrokerNames.ANGELONE:
+
+                    client_id = user.client_id
+                    api_key = user.broker_credentials.get("api_key")  # Assuming broker_credentials is a dictionary field
+                    totp_key = user.broker_credentials.get("totp_key")
+                    password = user.broker_credentials.get("password")
+
+                    totp = pyotp.TOTP(totp_key).now()
+                            
+                    smartApi = SmartConnect(api_key)
+                    smartApi.generateSession(client_id, password, totp)
+
+                    response = smartApi.rmsLimit()
+
+                    net_balance = response['data']['net']
+                    user.fund = net_balance
+                    user.save()
+                    
+                    funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': net_balance})
+                    
+                if user.broker.broker_name==Brokers.BrokerNames.DHAN:
+                    client_id = user.client_id
+                    access_token = user.access_token
+                        
+                    dhan = dhanhq(client_id, access_token)
+
+                    response = dhan.get_fund_limits()
+
+                    available_balance = response['data']['availabelBalance']
+                    user.fund = available_balance
+                    user.save()
+
+                    funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': available_balance}) 
+
+                if user.broker.broker_name==Brokers.BrokerNames.FYERS:
+                    client_id = user.client_id + "-100"
+                    access_token = user.access_token
+
+                    fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+                    response = fyers.funds()
+
+                    total_balance_equity = response['fund_limit'][0].get('equityAmount')
+                    
+                    user.fund = total_balance_equity
+                    user.save()
+
+                    funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': total_balance_equity}) 
+             
+             
+            return ok_response(data=funds, message='Fund fetch successfully.')
+        
+        except Exception as e:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Fund cannot fetch")
+        

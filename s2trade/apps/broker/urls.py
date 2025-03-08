@@ -31,7 +31,9 @@ from .views import (
     BrokerLoginAPIView,
     DhanOrdersAPIView,
     BrokerOrdersAPIView,
-    LogoutBroker
+    LogoutBroker,
+
+    FetchFund,
 )
 
 urlpatterns = [
@@ -71,4 +73,7 @@ urlpatterns = [
     path('broker-login/', BrokerLoginAPIView.as_view(), name='broker-login'),
     path('dhan-orders/', DhanOrdersAPIView.as_view(), name='dhan-orders'),
     path('broker-orders/', BrokerOrdersAPIView.as_view(), name='dhan-orders'),
+
+    # Get funds
+    path('fetch-fund/', FetchFund.as_view(), name='fetch-fund'),
 ]

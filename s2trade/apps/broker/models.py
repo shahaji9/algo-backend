@@ -23,6 +23,7 @@ class UserDematAccount(Comman):
     broker = models.ForeignKey(Brokers, related_name='brokers', on_delete=models.PROTECT)
     full_name = models.CharField(max_length=150, null=False, blank=False)
     client_id = models.CharField(max_length=250, null=False, blank=False, unique=True)
+    fund = models.FloatField(null=False, blank=False, default=0.0)
     access_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
     token_valid = models.BooleanField(default=False)  
