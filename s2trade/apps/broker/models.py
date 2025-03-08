@@ -53,6 +53,8 @@ class UserDematAccount(Comman):
 
         data = {
             'client_id': self.client_id,
+            'fund': self.fund,
+            'used_percentage': self.used_percentage,
             'access_token': self.access_token,
             'broker_credentials': self.broker_credentials,  
             'token_valid': int(self.token_valid), 
