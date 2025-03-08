@@ -20,10 +20,24 @@ class Brokers(Comman):
 # class UserDematAccount
 class UserDematAccount(Comman):
 
+    PERCENTAGE_CHOICES = [
+        (10, '10%'),
+        (20, '20%'),
+        (30, '30%'),
+        (40, '40%'),
+        (50, '50%'),
+        (60, '60%'),
+        (70, '70%'),
+        (80, '80%'),
+        (90, '90%'),
+        (100, '100%'),
+    ]
+
     broker = models.ForeignKey(Brokers, related_name='brokers', on_delete=models.PROTECT)
     full_name = models.CharField(max_length=150, null=False, blank=False)
     client_id = models.CharField(max_length=250, null=False, blank=False, unique=True)
     fund = models.FloatField(null=False, blank=False, default=0.0)
+    used_percentage = models.IntegerField(null=True, blank=True, choices=PERCENTAGE_CHOICES)
     access_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
     token_valid = models.BooleanField(default=False)  
