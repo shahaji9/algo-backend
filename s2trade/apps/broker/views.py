@@ -171,37 +171,32 @@ class FyersLoginAPIView(APIView):
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
 
 # logout-fyer
-class LogoutFyer(APIView):
-
-    # authentication_classes = [JWTAuthentication]
-    # permission_classes = (IsAuthenticated,)
-
+class LogoutBroker(APIView):
     serializer_class = UserDematAccountSerializer
-
     lookup_field = "client_id"
 
     def get_queryset(self):
-        # Assuming `Brokers` model has a `client_id` field
         return UserDematAccount.objects.filter(is_active=True)
 
     def put(self, request, *args, **kwargs):
-        client_id = self.kwargs.get("client_id")  # Getting client_id from URL kwargs
+        client_ids = request.data.get("client_id", [])  # Expecting an array from the request body
         
-        # Find the broker using client_id
-        try:
-            instance = UserDematAccount.objects.get(client_id=client_id, is_active=True)
-        except UserDematAccount.DoesNotExist:
-            return error_response(status_code=404, message="Broker not found.", error_details="Broker with the given client_id not found or already inactive.")
+        if not isinstance(client_ids, list) or not client_ids:
+            return error_response(status_code=400, message="Invalid input.", error_details="client_id should be a non-empty list.")
         
-        # Set is_active to False to deactivate the broker
-        instance.is_logged_in = False
-        instance.access_token = None
-        instance.save()
+        # Filter brokers with given client_ids
+        instances = UserDematAccount.objects.filter(client_id__in=client_ids, is_active=True)
         
-        # Serialize the deactivated broker instance
-        serializer = UserDematAccountSerializer(instance)
+        if not instances.exists():
+            return error_response(status_code=404, message="No brokers found.", error_details="None of the provided client_ids are active.")
         
-        return ok_response(data=serializer.data, message="Successfully logged out broker.")
+        # Update all instances
+        instances.update(is_logged_in=False, access_token=None)
+
+        # Serialize the updated instances
+        serializer = UserDematAccountSerializer(instances, many=True)
+        
+        return ok_response(data=serializer.data, message="Successfully logged out brokers.")
 
 # ToggleTradingStatus
 class ToggleTradingStatus(APIView):
@@ -805,132 +800,137 @@ class BrokerLoginAPIView(APIView):
             return [ERROR, str(e)]
 
     def post(self, request):
-        client_id = request.data.get("client_id")
-        if not client_id:
-            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="client_id is required")
+        # client_id = request.data.get("client_id")
+        client_ids = request.data.get("client_id", [])  # Expecting an array from the request body
+        
+        if not isinstance(client_ids, list) or not client_ids:
+            return error_response(status_code=400, message="Invalid input.", error_details="client_id should be a non-empty list.")
+
         
         try:
-            user = UserDematAccount.objects.get(client_id=client_id)
-            broker = user.broker.broker_name
-            broker_credentials = user.broker_credentials
-            
-            if broker == Brokers.BrokerNames.DHAN:
-                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No Required Login For Dhan", error_details=broker)
-
-            if broker == Brokers.BrokerNames.ANGELONE:
-                print(Brokers.BrokerNames.ANGELONE)
-                api_key = broker_credentials.get("api_key")
-                password = broker_credentials.get("password")
-                totp_key = broker_credentials.get("totp_key")
+            for client_id in client_ids:
+                print(client_id)
+                user = UserDematAccount.objects.get(client_id=client_id)
+                broker = user.broker.broker_name
+                broker_credentials = user.broker_credentials
                 
-                smartApi = SmartConnect(api_key)
-                totp = self.get_totp(totp_key)
-                if not totp:
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="TOTP generate error")
+                if broker == Brokers.BrokerNames.DHAN:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No Required Login For Dhan", error_details=broker)
+
+                if broker == Brokers.BrokerNames.ANGELONE:
+                    print(Brokers.BrokerNames.ANGELONE)
+                    api_key = broker_credentials.get("api_key")
+                    password = broker_credentials.get("password")
+                    totp_key = broker_credentials.get("totp_key")
+                    
+                    smartApi = SmartConnect(api_key)
+                    totp = self.get_totp(totp_key)
+                    if not totp:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="TOTP generate error")
+                    
+                    data = smartApi.generateSession(client_id, password, totp)
+                    if not data.get('status'):
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Session generate error", error_details=data)
+                    
+                    user.access_token = data['data']['refreshToken']
+                    user.is_logged_in = True
+                    user.save()
+
+                elif broker == Brokers.BrokerNames.FYERS:
+                    print("akshayyyyyyy")
+                    bk = UserDematAccount.objects.get(client_id=client_id)
+
+                    APP_ID = client_id
+                    APP_TYPE = bk.broker_credentials.get("app_type")
+                    client_id = f'{APP_ID}-{APP_TYPE}'
+                    FY_ID = bk.broker_credentials.get("fy_id")
+                    APP_ID_TYPE = bk.broker_credentials.get("app_id_type")
+                    TOTP_KEY = bk.broker_credentials.get("totp_key")
+                    PIN = bk.broker_credentials.get("pin")
+                    SECRET_KEY = bk.broker_credentials.get("secret_id")
+                    REDIRECT_URI = bk.broker_credentials.get("redirect_uri")
+
+                    session = fyersModel.SessionModel(client_id=client_id, secret_key=SECRET_KEY, redirect_uri=REDIRECT_URI,
+                                                    response_type='code', grant_type='authorization_code')
+                    
+                    url_to_activate = session.generate_authcode()
+                    if not bk.is_url_activated:
+                        webbrowser.open(url_to_activate)
+                        bk.is_url_activated = True
+                        bk.save()
+                        time.sleep(10)
+
+                    print(f'URL to activate APP: {url_to_activate}')
+                    
+                    # Step 1: Retrieve request_key from send_login_otp API
+                    send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
+                    if send_otp_result[0] != SUCCESS:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"send_login_otp failure", error_details=send_otp_result[1])
+
+                    # Step 2: Verify TOTP and get request_key from verify_otp API
+                    for _ in range(1, 3):
+                        request_key = send_otp_result[1]
+                        verify_totp_result = self.verify_totp(request_key=request_key, totp=pyotp.TOTP(TOTP_KEY).now())
+                        if verify_totp_result[0] != SUCCESS:
+                            time.sleep(1)
+                        else:
+                            break
+
+                    request_key_2 = verify_totp_result[1]
+
+                    # Step 3: Verify PIN and get the access token
+                    ses = requests.Session()
+                    payload_pin = {"request_key": request_key_2, "identity_type": "pin", "identifier": PIN, "recaptcha_token": ""}
+                    res_pin = ses.post(URL_VERIFY_PIN, json=payload_pin).json()
+
+                    if 'data' not in res_pin:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="PIN verification failed", error_details=res_pin)
+
+                    ses.headers.update({
+                        'authorization': f"Bearer {res_pin['data']['access_token']}"
+                    })
+                    
                 
-                data = smartApi.generateSession(client_id, password, totp)
-                if not data.get('status'):
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Session generate error", error_details=data)
+                    authParam = {
+                        "fyers_id":FY_ID,
+                        "app_id":APP_ID,
+                        "redirect_uri":REDIRECT_URI,
+                        "appType":APP_TYPE,
+                        "code_challenge":"",
+                        "state":"None",
+                        "scope":"",
+                        "nonce":"",
+                        "response_type":"code",
+                        "create_cookie":True
+                    }
+
+                    authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
                 
-                user.access_token = data['data']['refreshToken']
-                user.is_logged_in = True
-                user.save()
+                    if 'Url' not in authres:
+                        return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
+                    
+                    url = authres['Url']
+                    parsed = urlparse(url)
+                    auth_code = parse_qs(parsed.query)['auth_code'][0]
+                    session.set_token(auth_code)
+                    
+                    # Generate token and store the access token
+                    response = session.generate_token()
+                    access_token = response.get("access_token", None)
 
-            elif broker == Brokers.BrokerNames.FYERS:
-                print("akshayyyyyyy")
-                bk = UserDematAccount.objects.get(client_id=client_id)
+                    print("*"*100)
+                    print("access_token")
+                    
+                    if access_token:
+                        bk.access_token = access_token
+                        bk.is_logged_in = True
+                        bk.save()  
 
-                APP_ID = client_id
-                APP_TYPE = bk.broker_credentials.get("app_type")
-                client_id = f'{APP_ID}-{APP_TYPE}'
-                FY_ID = bk.broker_credentials.get("fy_id")
-                APP_ID_TYPE = bk.broker_credentials.get("app_id_type")
-                TOTP_KEY = bk.broker_credentials.get("totp_key")
-                PIN = bk.broker_credentials.get("pin")
-                SECRET_KEY = bk.broker_credentials.get("secret_id")
-                REDIRECT_URI = bk.broker_credentials.get("redirect_uri")
+                        serializer = UserDematAccountSerializer(bk)
+                        # return ok_response(data=serializer.data, message='Access token stored successfully.')
 
-                session = fyersModel.SessionModel(client_id=client_id, secret_key=SECRET_KEY, redirect_uri=REDIRECT_URI,
-                                                response_type='code', grant_type='authorization_code')
-                
-                url_to_activate = session.generate_authcode()
-                if not bk.is_url_activated:
-                    webbrowser.open(url_to_activate)
-                    bk.is_url_activated = True
-                    bk.save()
-                    time.sleep(10)
-
-                print(f'URL to activate APP: {url_to_activate}')
-                
-                # Step 1: Retrieve request_key from send_login_otp API
-                send_otp_result = self.send_login_otp(fy_id=FY_ID, app_id=APP_ID_TYPE)
-                if send_otp_result[0] != SUCCESS:
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message=f"send_login_otp failure", error_details=send_otp_result[1])
-
-                # Step 2: Verify TOTP and get request_key from verify_otp API
-                for _ in range(1, 3):
-                    request_key = send_otp_result[1]
-                    verify_totp_result = self.verify_totp(request_key=request_key, totp=pyotp.TOTP(TOTP_KEY).now())
-                    if verify_totp_result[0] != SUCCESS:
-                        time.sleep(1)
-                    else:
-                        break
-
-                request_key_2 = verify_totp_result[1]
-
-                # Step 3: Verify PIN and get the access token
-                ses = requests.Session()
-                payload_pin = {"request_key": request_key_2, "identity_type": "pin", "identifier": PIN, "recaptcha_token": ""}
-                res_pin = ses.post(URL_VERIFY_PIN, json=payload_pin).json()
-
-                if 'data' not in res_pin:
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="PIN verification failed", error_details=res_pin)
-
-                ses.headers.update({
-                    'authorization': f"Bearer {res_pin['data']['access_token']}"
-                })
-                
-            
-                authParam = {
-                    "fyers_id":FY_ID,
-                    "app_id":APP_ID,
-                    "redirect_uri":REDIRECT_URI,
-                    "appType":APP_TYPE,
-                    "code_challenge":"",
-                    "state":"None",
-                    "scope":"",
-                    "nonce":"",
-                    "response_type":"code",
-                    "create_cookie":True
-                }
-
-                authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
-            
-                if 'Url' not in authres:
-                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
-                
-                url = authres['Url']
-                parsed = urlparse(url)
-                auth_code = parse_qs(parsed.query)['auth_code'][0]
-                session.set_token(auth_code)
-                
-                # Generate token and store the access token
-                response = session.generate_token()
-                access_token = response.get("access_token", None)
-
-                print("*"*100)
-                print("access_token")
-                
-                if access_token:
-                    bk.access_token = access_token
-                    bk.is_logged_in = True
-                    bk.save()  
-
-                    serializer = UserDematAccountSerializer(bk)
-                    return ok_response(data=serializer.data, message='Access token stored successfully.')
-
-                
-            serializer = UserDematAccountSerializer(user)
+                    
+                serializer = UserDematAccountSerializer(user)
             return ok_response(data=serializer.data, message='Access token stored successfully.')
         
         except UserDematAccount.DoesNotExist:
@@ -1106,5 +1106,3 @@ class DhanOrdersAPIView(APIView):
             
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
-
-        
