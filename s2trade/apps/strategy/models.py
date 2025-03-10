@@ -321,6 +321,7 @@ class SymbolSubscription(models.Model):
 # OptionMatch
 class OptionMatch(models.Model):
 
+    index = models.CharField(max_length=30, null=False, blank=False)
     option_range = models.CharField(max_length=100, blank=True, null=True)
     average_low = models.FloatField(blank=True, null=True)
      

@@ -493,7 +493,7 @@ class OptionsChainView(APIView):
         from_date = request.GET.get("fromdate", from_date_default)
         index = request.GET.get("index", "NSE:NIFTY50-INDEX")
         strikecount = int(request.GET.get("strikecount", 5))
-        print(index)
+        
        
         # Get active user demat account
         user_demat = UserDematAccount.objects.filter(
@@ -566,6 +566,7 @@ class OptionsChainView(APIView):
                 
                     # Create the OptionMatch instance
                     option_match = OptionMatch(
+                        index = index,
                         option_range=range_value,
                         average_low=average_low,
                         symbol=symbol,
@@ -589,7 +590,7 @@ class OptionsChainView(APIView):
                 else:
                     print(f"No option data found for symbol {symbol}. Skipping.")
 
-            queryset = self.get_queryset(request)
+            queryset = self.get_queryset(request, index)
             grouped_data = self.group_by_symbol(queryset)
 
             return ok_response(data=grouped_data, message="Successfully retrieved all matches.")
@@ -599,12 +600,12 @@ class OptionsChainView(APIView):
             return error_response(status_code=500, message="An error occurred.", error_details=str(e))    
 
 
-    def get_queryset(self, request):
+    def get_queryset(self, request, index):
         # Get today's date
         today = timezone.now().date()
 
         # Fetch all OptionMatch objects created today
-        queryset = OptionMatch.objects.filter(created_on__date=today)
+        queryset = OptionMatch.objects.filter(index=index, created_on__date=today)
 
         # Fetch symbol from query parameters
         symbol = request.GET.get('symbol', None)
@@ -626,8 +627,8 @@ class OptionsChainView(APIView):
             if option.symbol not in symbol_groups:
                 symbol_groups[option.symbol] = {
                     'id': option.id,
+                    'index': option.index,
                     'symbol': option.symbol,
-                    'created_on': option.created_on,
                     'option_data': []
                 }
 

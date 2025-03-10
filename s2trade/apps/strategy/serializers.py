@@ -118,9 +118,12 @@ class PickleDataSerializer(serializers.Serializer):
 # OptionMatchSerializer
 class OptionMatchSerializer(serializers.ModelSerializer):
 
+    created_on = serializers.DateTimeField(format='%d-%m-%Y %H:%M:%S')
+
     class Meta:
-        fields = ('id', 'option_range', 'average_low', 'symbol', 'ask', 'bid', 'fytoken', 'ltp', 'ltpch', 'oi',
+        fields = ('id', 'index', 'option_range', 'average_low', 'symbol', 'ask', 'bid', 'fytoken', 'ltp', 'ltpch', 'oi',
                   'oich', 'oichp', 'option_type', 'prev_oi', 'strike_price', 'volume', 'created_on', 'updated_on')
+        
         model = OptionMatch
 
 
