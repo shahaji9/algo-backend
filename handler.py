@@ -95,7 +95,7 @@ class BrokerOrderProcessor:
                     print("FYERS execute")
 
                     strategy = user.get("strategies")
-
+                   
                     matching_strategy = [s for s in strategy if s["symbol"] == symbol]
                     user_quantity = matching_strategy[0].get("quantity")
 
