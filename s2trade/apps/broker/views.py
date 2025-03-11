@@ -368,8 +368,9 @@ class ViewUserDematAccount(generics.ListAPIView):
         queryset = UserDematAccount.objects.filter(is_active=True)
         client_id = self.request.query_params.get('client_id', None)
         broker_name = self.request.query_params.get('broker_name', None)
+        full_name = self.request.query_params.get('full_name', None)
         
-        if any([client_id,broker_name]):
+        if any([client_id,broker_name,full_name]):
             filter_kwargs = {}
             
             if client_id is not None:
@@ -377,7 +378,10 @@ class ViewUserDematAccount(generics.ListAPIView):
                 
             if broker_name is not None:
                 filter_kwargs['broker__broker_name__istartswith'] = broker_name
-                
+
+            if full_name is not None:
+                filter_kwargs['full_name__istartswith'] = full_name
+                    
             return queryset.filter(**filter_kwargs)
         
         return queryset
