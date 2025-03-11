@@ -1238,12 +1238,17 @@ class FollowTrader(generics.CreateAPIView):
         followed_id = request.data.get('followed_id')
 
         # Get the followed user object (assuming it's a list of ids)
+        follower_user = UserDematAccount.objects.filter(id=follower_id).first()
         followed_user = UserDematAccount.objects.filter(id=followed_id).first()
-
+        
         # Get the Follow instance where the follower matches
         follow_instance = Follow.objects.filter(follower=follower_id).first()
 
-        if followed_user in follow_instance.followed.all():
+        if follow_instance==None:
+            obj = Follow(follower=follower_user, created_by=self.request.user, updated_by=self.request.user)
+            obj.save()
+
+        if not followed_user==None and followed_user in follow_instance.followed.all():
             follow_instance.followed.remove(followed_user)
             return ok_response(data=followed_user.full_name, message="Unfollowe users successfully.")
         else:
