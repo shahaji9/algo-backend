@@ -3,6 +3,7 @@ from .views import (
     FyersLoginAPIView,
     # LogoutFyer,
     ToggleTradingStatus,
+    ToggleIsMasterStatus,
 
     FyerProfileAPIView,
     FyerOrdersAPIView,
@@ -41,6 +42,8 @@ urlpatterns = [
     # path('logout-fyer/<str:client_id>/', LogoutFyer.as_view(), name='logout-fyer'),
     path('logout-broker/', LogoutBroker.as_view(), name='logout-fyer'),
     path('toggle-trading/<str:client_id>/', ToggleTradingStatus.as_view(), name='toggle-trading'),
+    path('toggle-is-master/<str:client_id>/', ToggleIsMasterStatus.as_view(), name='toggle-is-master'),
+
 
     path('fyers-profile/', FyerProfileAPIView.as_view(), name='fyers-profile'),
     path('fyers-orders/', FyerOrdersAPIView.as_view(), name='fyers-profile'),

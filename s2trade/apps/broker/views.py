@@ -1182,3 +1182,40 @@ class FetchFund(APIView):
         except Exception as e:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Fund cannot fetch", error_details=str(e))
         
+
+class ToggleIsMasterStatus(APIView):
+    lookup_field = "client_id"
+
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
+    
+    def get_queryset(self):
+        # Assuming `Brokers` model has a `client_id` field
+        return UserDematAccount.objects.filter(is_active=True)
+
+    def put(self, request, *args, **kwargs):
+        client_id = self.kwargs.get("client_id")  # Get client_id from the URL
+        
+        # Fetch the broker instance by client_id
+        try:
+            instance = UserDematAccount.objects.get(client_id=client_id, is_active=True)
+        except UserDematAccount.DoesNotExist:
+            return error_response(status_code=404, message="Demat account not found.", error_details="Demat account with the given client_id not found or inactive.")
+        
+        # Toggle the trading_disabled field
+        if instance.is_master:
+            instance.is_master = False  # If it's True, set it to False
+        else:
+            instance.is_master = True  # If it's False, set it to True
+        
+        instance.save()  # Save the changes
+        
+          # Manually create a response data dict
+        response_data = {
+            "client_id": instance.client_id,
+            "is_active": instance.is_active,
+            "is_master": instance.is_master,
+            # Include any other fields you need to return
+        }
+        
+        return ok_response(data=response_data, message="Successfully toggled is_master status.")
