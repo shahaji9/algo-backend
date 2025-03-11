@@ -4,6 +4,7 @@ import math
 from django.db import models
 from s2trade.apps.broker.models import IndicesMaster
 from s2trade.settings import redis_client, redis_client_2
+from s2trade.apps.broker.models import UserDematAccount
 
 # Strategy
 class Strategy(models.Model):
@@ -109,6 +110,60 @@ class Strategy(models.Model):
         # Save the model instance to the database
         super().save(*args, **kwargs)
 
+        for user_account in UserDematAccount.objects.filter(strategy_active=True, is_active=True).all():
+            # Check if strategy is active for the user
+            if self.is_active:
+                # Calculate the capital to use based on user's fund and used percentage
+                capital_to_use = (user_account.fund * (user_account.used_percentage or 100)) / 100
+
+                # Calculate the quantity for the user
+                quantity = (capital_to_use // (self.entry * self.indice.lot_size)) * self.indice.lot_size
+
+                # If the exchange is "MCX", adjust the quantity
+                if self.indice.exchange == "MCX":
+                    user_quantity = quantity // self.indice.lot_size
+                    user_current_quantity = user_quantity
+
+                else:
+                    # If it's not MCX, directly assign the calculated quantity
+                    user_quantity = quantity
+                    user_current_quantity = quantity
+                
+
+                # Prepare the strategy data for the user
+                new_strategy = {
+                    'symbol': self.symbol,
+                    'entry': self.entry,
+                    'quantity': user_quantity,
+                    'current_quantity': user_current_quantity,
+                    'capital_used': capital_to_use,
+                }
+
+                # Check if the strategies is a list and initialize it if it's None
+                if not isinstance(user_account.strategies, list):
+                    user_account.strategies = []
+
+                # Check if the strategy already exists for this user by symbol
+                strategy_exists = False
+                for strategy in user_account.strategies:
+                    if strategy['symbol'] == self.symbol and strategy['entry'] == self.entry:
+
+                        # If the strategy exists, update it
+                        strategy['entry'] = self.entry
+                        strategy['quantity'] = user_quantity
+                        strategy['current_quantity'] = user_current_quantity
+                        strategy['capital_used'] = capital_to_use
+                        strategy_exists = True
+                        break
+
+                # If the strategy doesn't exist, add it
+                if not strategy_exists:
+                    user_account.strategies.append(new_strategy)
+
+                # Save the updated user account after adding or updating the strategy
+                user_account.save()
+                
+
         # If the strategy is active, store the strategy data in Redis
         if self.is_active:
             # Create a dictionary for relevant fields
@@ -160,6 +215,20 @@ class Strategy(models.Model):
         }
 
     def delete(self, *args, **kwargs):
+
+        for user_account in UserDematAccount.objects.filter(is_active=True).all():
+            # Check if the strategies field is a list
+            if isinstance(user_account.strategies, list):
+                # Filter out the strategy with the matching symbol using list comprehension
+                updated_strategies = [
+                    strategy for strategy in user_account.strategies if strategy.get('symbol') != self.symbol
+                ]
+
+                # If the strategies have changed, update and save the user account
+                if updated_strategies != user_account.strategies:
+                    user_account.strategies = updated_strategies
+                    user_account.save()
+
         # Construct the path for the pickle file
         pickle_file_path = os.path.join('picklefile', f'{self.symbol}.pkl')
 

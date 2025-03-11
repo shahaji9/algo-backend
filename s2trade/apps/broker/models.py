@@ -40,6 +40,8 @@ class UserDematAccount(Comman):
     used_percentage = models.IntegerField(null=True, blank=True, choices=PERCENTAGE_CHOICES)
     access_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
+    strategies = models.JSONField(default=list, null=True, blank=True)
+
     token_valid = models.BooleanField(default=False)  
     is_logged_in = models.BooleanField(default=False)  
     trading_disabled = models.BooleanField(default=False) 
@@ -57,6 +59,7 @@ class UserDematAccount(Comman):
             'used_percentage': self.used_percentage,
             'access_token': self.access_token,
             'broker_credentials': self.broker_credentials,  
+            'strategies': self.strategies,  
             'token_valid': int(self.token_valid), 
             'is_logged_in': int(self.is_logged_in), 
             'trading_disabled': int(self.trading_disabled), 

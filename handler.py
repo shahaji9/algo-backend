@@ -62,8 +62,16 @@ class BrokerOrderProcessor:
                     angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
                     angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
+                    
+                    exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
+
+
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
                    
-                    executor.submit(self.angelone.angelone_place_buy_order(user,angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
+                    executor.submit(self.angelone.angelone_place_buy_order(user, angelone_symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
                     
                 if user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -74,15 +82,25 @@ class BrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                    executor.submit(self.dhan.dhan_place_buy_order(user,dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
+
+                    executor.submit(self.dhan.dhan_place_buy_order(user,dhan_symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
 
                 if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
                     print("*"*100)
                     print("FYERS execute")
 
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
+
                     live_ltp = price
-                    executor.submit(self.fyers.fyers_place_buy_orders(user,symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp))
+                    executor.submit(self.fyers.fyers_place_buy_orders(user,symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp))
 
                 else:
                     pass
@@ -100,7 +118,13 @@ class BrokerOrderProcessor:
                     angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
 
-                    executor.submit(self.angelone.angelone_place_sell_order(user,angelone_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token))
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
+
+
+                    executor.submit(self.angelone.angelone_place_sell_order(user,angelone_symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token))
 
                 elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -108,10 +132,21 @@ class BrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
-                    executor.submit(self.dhan.dhan_place_sell_order(user,dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token))
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
+
+                    executor.submit(self.dhan.dhan_place_sell_order(user,dhan_symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token))
 
                 elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
-                    executor.submit(self.fyers.fyers_place_sell_orders(user,symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal))
+                    
+                    strategy = user.get("strategies")
+
+                    matching_strategy = [s for s in strategy if s["symbol"] == symbol]
+                    user_quantity = matching_strategy[0].get("quantity")
+                
+                    executor.submit(self.fyers.fyers_place_sell_orders(user,symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal))
 
                 else:
                     pass
