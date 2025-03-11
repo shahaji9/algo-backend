@@ -2,6 +2,7 @@ import json
 from django.db import models
 from s2trade.apps.accounts.models import Comman
 from s2trade.settings import redis_client
+from django.core.exceptions import ValidationError
 
 # class Brokers
 class Brokers(Comman):
@@ -100,3 +101,24 @@ class IndicesMaster(Comman):
 
     def __str__(self):
         return self.symbol
+
+
+# Follow model
+class Follow(Comman):
+  
+    follower = models.ForeignKey(UserDematAccount, related_name='following', on_delete=models.PROTECT)
+  
+    followed = models.ManyToManyField(UserDematAccount, null=True, blank=True, related_name='followers')
+
+    def clean(self):
+        # Check if the follower has is_master set to True
+        if not self.follower.is_master:
+            raise ValidationError("Only users with 'Is Master' can follow others.")
+
+    def save(self, *args, **kwargs):
+        # Call the clean method to ensure the validation is enforced
+        self.clean()
+        super(Follow, self).save(*args, **kwargs)    
+
+    def __str__(self):
+        return f"{self.follower.full_name}"

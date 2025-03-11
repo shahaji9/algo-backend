@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Brokers, UserDematAccount, IndicesMaster
+from .models import Brokers, UserDematAccount, IndicesMaster, Follow
 import requests
 from fyers_apiv3 import fyersModel
 
@@ -55,3 +55,24 @@ class IndicesMasterSerializer(serializers.ModelSerializer):
     class Meta:
         fields = ('id','exchange', 'symbol', 'lot', 'lot_size', 'freeze_qty','buffer_value')
         model = IndicesMaster
+
+
+# FollowUserDematAccountSerializer to serialize UserDematAccount model
+class FollowUserDematAccountSerializer(serializers.ModelSerializer):
+
+    broker_name = serializers.CharField(source='broker.broker_name', read_only=True)
+
+    class Meta:
+        model = UserDematAccount
+        fields = ['id', 'full_name', 'broker_name']
+
+
+class FollowSerializer(serializers.ModelSerializer):
+    
+    follower = FollowUserDematAccountSerializer(read_only=True)
+
+    followed = FollowUserDematAccountSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Follow
+        fields = ['id', 'follower', 'followed']

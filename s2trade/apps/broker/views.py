@@ -16,11 +16,11 @@ from rest_framework.views import APIView
 
 # Custom Application Imports
 # Models
-from .models import Brokers, UserDematAccount, IndicesMaster
+from .models import Brokers, UserDematAccount, IndicesMaster, Follow
 from s2trade.apps.strategy.models import Strategy
 
 # Serializers
-from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer
+from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer, FollowSerializer
 
 # Utils
 from s2trade.apps.utils import ok_response, error_response
@@ -592,7 +592,7 @@ class UpdateIndicesMaster(generics.RetrieveUpdateAPIView):
         response = super().update(request, *args, **kwargs)
         return ok_response(data=response.data, message="Successfully update indice.")
        
-    # save current login user id root
+    # save current login user id rootfollowed_user
     def perform_update(self, serializer):
         serializer.save(updated_by_id=self.request.user.id)                   
 
@@ -1219,3 +1219,58 @@ class ToggleIsMasterStatus(APIView):
         }
         
         return ok_response(data=response_data, message="Successfully toggled is master status.")
+    
+
+# FollowTrader
+class FollowTrader(generics.CreateAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+
+    serializer_class = FollowSerializer
+
+    def get_queryset(self):
+        return Follow.objects.filter(is_active=True).all()
+
+    def create(self, request, *args, **kwargs):
+       
+        follower_id = request.data.get('follower_id')
+        followed_id = request.data.get('followed_id')
+
+        # Get the followed user object (assuming it's a list of ids)
+        followed_user = UserDematAccount.objects.filter(id=followed_id).first()
+
+        # Get the Follow instance where the follower matches
+        follow_instance = Follow.objects.filter(follower=follower_id).first()
+
+        if followed_user in follow_instance.followed.all():
+            follow_instance.followed.remove(followed_user)
+            return ok_response(data=followed_user.full_name, message="Unfollowe users successfully.")
+        else:
+            follow_instance.followed.add(followed_user) 
+            return ok_response(data=followed_user.full_name, message="Followe users successfully.")
+        
+
+
+class ViewFollowers(generics.ListAPIView):
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = (IsAuthenticated,)
+
+
+    serializer_class = FollowSerializer
+
+    def get_queryset(self):
+        queryset = Follow.objects.filter(is_active=True)
+        
+        broker_name = self.request.query_params.get('broker_name', None)
+        
+        if any([broker_name]):
+            filter_kwargs = {}
+            
+            if broker_name is not None:
+                filter_kwargs['broker_name__istartswith'] = broker_name
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset

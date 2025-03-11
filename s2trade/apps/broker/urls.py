@@ -35,6 +35,8 @@ from .views import (
     LogoutBroker,
 
     FetchFund,
+    FollowTrader,
+    ViewFollowers,
 )
 
 urlpatterns = [
@@ -79,4 +81,7 @@ urlpatterns = [
 
     # Get funds
     path('fetch-fund/', FetchFund.as_view(), name='fetch-fund'),
+
+    path('follow-trader/', FollowTrader.as_view(), name='follow-trader'),
+    path('view-followers/', ViewFollowers.as_view(), name='view-followers'),
 ]
