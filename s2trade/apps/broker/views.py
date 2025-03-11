@@ -1218,4 +1218,4 @@ class ToggleIsMasterStatus(APIView):
             # Include any other fields you need to return
         }
         
-        return ok_response(data=response_data, message="Successfully toggled is_master status.")
+        return ok_response(data=response_data, message="Successfully toggled is master status.")
