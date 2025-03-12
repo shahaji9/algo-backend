@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Brokers, UserDematAccount, IndicesMaster, Follow
+from .models import Brokers, UserDematAccount, IndicesMaster, Follow, UserDematAccountLog
 import requests
 from fyers_apiv3 import fyersModel
 
@@ -76,3 +76,14 @@ class FollowSerializer(serializers.ModelSerializer):
     class Meta:
         model = Follow
         fields = ['id', 'follower', 'followed']
+
+# BrokerOrdersLogsSerializer
+class UserDematAccountLogSerializer(serializers.ModelSerializer):
+    broker_name = serializers.CharField(source='broker.broker_name', read_only=True)
+    created_by = serializers.CharField(source='user.first_name', read_only=True)
+    
+    class Meta:
+        fields = ( "id","status","full_name", "broker_name", "client_id", "fund", "used_percentage","broker_credentials",  
+        "token_valid", "is_logged_in", "trading_disabled", "is_master", 
+        "token_expiry_date","created_by", "created_at")
+        model = UserDematAccountLog  
