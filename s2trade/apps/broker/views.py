@@ -1237,10 +1237,24 @@ class FollowTrader(generics.CreateAPIView):
         follower_id = request.data.get('follower_id')
         followed_id = request.data.get('followed_id')
 
+        if follower_id == followed_id:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Cannot follow yourself.", error_details=follower_id)
+        
         # Get the followed user object (assuming it's a list of ids)
         follower_user = UserDematAccount.objects.filter(id=follower_id).first()
-        followed_user = UserDematAccount.objects.filter(id=followed_id).first()
+
+        if not follower_user:
+            return error_response(status_code=404, message="Follower user does not exist.", error_details=follower_id)
         
+        followed_user = UserDematAccount.objects.filter(id=followed_id).first()
+
+        if not followed_user:
+            return error_response(status_code=404, message="Followed user does not exist.", error_details=followed_id)
+
+        if not follower_user.is_master:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="The follower user is not the master.", error_details=follower_id)
+            
+                
         # Get the Follow instance where the follower matches
         follow_instance = Follow.objects.filter(follower=follower_id).first()
 
@@ -1262,19 +1276,19 @@ class ViewFollowers(generics.ListAPIView):
     authentication_classes = [JWTAuthentication]
     permission_classes = (IsAuthenticated,)
 
-
     serializer_class = FollowSerializer
 
     def get_queryset(self):
-        queryset = Follow.objects.filter(is_active=True)
         
-        broker_name = self.request.query_params.get('broker_name', None)
+        queryset = Follow.objects.filter(is_active=True).all()
         
-        if any([broker_name]):
+        full_name = self.request.query_params.get('full_name', None)
+        
+        if any([full_name]):
             filter_kwargs = {}
             
-            if broker_name is not None:
-                filter_kwargs['broker_name__istartswith'] = broker_name
+            if full_name is not None:
+                filter_kwargs['follower__full_name__istartswith'] = full_name
                 
             return queryset.filter(**filter_kwargs)
         
