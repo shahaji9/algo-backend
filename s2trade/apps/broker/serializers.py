@@ -83,7 +83,7 @@ class UserDematAccountLogSerializer(serializers.ModelSerializer):
     created_by = serializers.CharField(source='user.first_name', read_only=True)
     
     class Meta:
-        fields = ( "full_name", "broker_name", "client_id", "fund", "used_percentage","broker_credentials",  
+        fields = ( "id","status","full_name", "broker_name", "client_id", "fund", "used_percentage","broker_credentials",  
         "token_valid", "is_logged_in", "trading_disabled", "is_master", 
         "token_expiry_date","created_by", "created_at")
         model = UserDematAccountLog  

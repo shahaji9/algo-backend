@@ -414,7 +414,8 @@ class CreateUserDematAccount(generics.CreateAPIView):
             instance.save() 
         log_demat_account_creation.delay(
             user_id=self.request.user.id,
-            account_id=instance.id
+            account_id=instance.id,
+            status = "Created"
         )      
         
 # GetUserDematAccount 
@@ -484,7 +485,9 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
 
         log_demat_account_creation.delay(
             user_id=self.request.user.id,
-            account_id=instance.id
+            account_id=instance.id,
+            status = "Updated"
+
         )                        
 
 
@@ -507,6 +510,12 @@ class DeleteUserDematAccount(generics.RetrieveDestroyAPIView):
 
         instance.is_active=False
         instance.save()
+        log_demat_account_creation.delay(
+            user_id=self.request.user.id,
+            account_id=instance.id,
+            status = "Deleted"
+
+        )  
         serializer = self.get_serializer(instance)
         
         return ok_response(data=serializer.data, message="Successfully delete demat account.")   
@@ -1312,7 +1321,7 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
     serializer_class = UserDematAccountLogSerializer
     
     def get_queryset(self):
-        queryset = UserDematAccountLog.objects.filter().all()
+        queryset = UserDematAccountLog.objects.filter().all().order_by('-id')
         
         symbol = self.request.query_params.get('symbol', None)
         

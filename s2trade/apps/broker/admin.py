@@ -46,12 +46,12 @@ admin.site.register(Follow, FollowAdmin)
 @admin.register(UserDematAccountLog)
 class UserDematAccountLogAdmin(admin.ModelAdmin):
     list_display = (
-        "full_name", "get_broker", "client_id", "fund", "used_percentage",  
+        "status","full_name", "get_broker", "client_id", "fund", "used_percentage",  
         "token_valid", "is_logged_in", "trading_disabled",  
         "token_expiry_date","get_user", "created_at"
     )  
 
-    list_filter = ("full_name","broker", "token_valid", "is_logged_in", "trading_disabled")  
+    list_filter = ("status","full_name","broker", "token_valid", "is_logged_in", "trading_disabled")  
     search_fields = ("full_name","client_id", "user__first_name", "broker__broker_name")  
     ordering = ("-created_at",)  
     readonly_fields = ("created_at",)  

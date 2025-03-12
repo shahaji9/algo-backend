@@ -66,7 +66,7 @@ def broker_orders_logs(order_id, broker, client_id, message, order_type, symbol,
     order.save()
 
 @shared_task
-def log_demat_account_creation(user_id, account_id):
+def log_demat_account_creation(user_id, account_id,status):
     """
     Logs the creation of a User Demat Account asynchronously.
     """
@@ -75,6 +75,7 @@ def log_demat_account_creation(user_id, account_id):
         account = UserDematAccount.objects.get(id=account_id)
         print(account)
         userdemataccountlog = UserDematAccountLog.objects.create(
+            status=status,
             user_id=user_id,
             full_name =account.full_name,
             broker=account.broker,

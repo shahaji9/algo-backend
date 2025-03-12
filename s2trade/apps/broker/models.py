@@ -123,6 +123,7 @@ class Follow(Comman):
         return f"{self.follower.full_name}"
 
 class UserDematAccountLog(models.Model):
+    status = models.CharField(max_length=150, null=False, blank=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)  # User who created the account
     full_name = models.CharField(max_length=150, null=False, blank=False)
     broker = models.ForeignKey("Brokers", on_delete=models.PROTECT, related_name="demat_logs")  # Broker details
