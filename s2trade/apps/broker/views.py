@@ -16,11 +16,11 @@ from rest_framework.views import APIView
 
 # Custom Application Imports
 # Models
-from .models import Brokers, UserDematAccount, IndicesMaster, Follow
+from .models import Brokers, UserDematAccount, IndicesMaster, Follow,UserDematAccountLog
 from s2trade.apps.strategy.models import Strategy
 
 # Serializers
-from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer, FollowSerializer
+from .serializers import BrokersSerializer, UserDematAccountSerializer, IndicesMasterSerializer, FollowSerializer, UserDematAccountLogSerializer
 
 # Utils
 from s2trade.apps.utils import ok_response, error_response
@@ -31,7 +31,7 @@ from SmartApi import SmartConnect
 from fyers_apiv3 import fyersModel
 from dhanhq import dhanhq
 
-
+from s2trade.apps.strategy.tasks import log_demat_account_creation
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
 BASE_URL_2 = "https://api.fyers.in/api/v2"
@@ -400,6 +400,8 @@ class CreateUserDematAccount(generics.CreateAPIView):
     
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
+          # Call Celery Task for Logging
+       
         return ok_response(data=response.data, message="Successfully create user demat account.")
     
     def perform_create(self, serializer):
@@ -410,6 +412,10 @@ class CreateUserDematAccount(generics.CreateAPIView):
         if instance.broker.broker_name == Brokers.BrokerNames.DHAN and not instance.token_expiry_date:
             instance.token_expiry_date = timezone.now() + timedelta(days=25)
             instance.save() 
+        log_demat_account_creation.delay(
+            user_id=self.request.user.id,
+            account_id=instance.id
+        )      
         
 # GetUserDematAccount 
 class GetUserDematAccount(generics.RetrieveAPIView):
@@ -474,7 +480,12 @@ class UpdateUserDematAccount(generics.RetrieveUpdateAPIView):
                 instance.token_added_date = token_added_date
 
                 # Save the updated instance with the new expiry and added dates
-                instance.save()               
+                instance.save()
+
+        log_demat_account_creation.delay(
+            user_id=self.request.user.id,
+            account_id=instance.id
+        )                        
 
 
 # DeleteUserDematAccount
@@ -1279,3 +1290,24 @@ class ViewFollowers(generics.ListAPIView):
             return queryset.filter(**filter_kwargs)
         
         return queryset
+
+
+# View MultiOrdersLogs
+class ViewUserDematAccountLogs(generics.ListAPIView):
+    
+    serializer_class = UserDematAccountLogSerializer
+    
+    def get_queryset(self):
+        queryset = UserDematAccountLog.objects.filter().all()
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset 

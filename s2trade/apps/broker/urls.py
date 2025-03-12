@@ -37,6 +37,8 @@ from .views import (
     FetchFund,
     FollowTrader,
     ViewFollowers,
+
+    ViewUserDematAccountLogs,
 )
 
 urlpatterns = [
@@ -84,4 +86,6 @@ urlpatterns = [
 
     path('follow-trader/', FollowTrader.as_view(), name='follow-trader'),
     path('view-followers/', ViewFollowers.as_view(), name='view-followers'),
+    path('view-user-demat-account-logs/', ViewUserDematAccountLogs.as_view(), name='view-user-demat-account-logs'),
+
 ]

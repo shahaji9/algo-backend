@@ -1,5 +1,6 @@
 from celery import shared_task
 from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs,ClientOrders
+from s2trade.apps.broker.models import UserDematAccount,UserDematAccountLog
 
 
 @shared_task
@@ -63,3 +64,34 @@ def broker_orders_logs(order_id, broker, client_id, message, order_type, symbol,
     )
 
     order.save()
+
+@shared_task
+def log_demat_account_creation(user_id, account_id):
+    """
+    Logs the creation of a User Demat Account asynchronously.
+    """
+    try:
+        print("Log for demat account")
+        account = UserDematAccount.objects.get(id=account_id)
+        print(account)
+        userdemataccountlog = UserDematAccountLog.objects.create(
+            user_id=user_id,
+            full_name =account.full_name,
+            broker=account.broker,
+            client_id=account.client_id,
+            fund=account.fund,
+            used_percentage=account.used_percentage,
+            access_token=account.access_token,
+            broker_credentials=account.broker_credentials,
+            strategies=account.strategies,
+            token_valid=account.token_valid,
+            is_logged_in=account.is_logged_in,
+            is_master=account.is_master,
+            trading_disabled=account.trading_disabled,
+            is_url_activated=account.is_url_activated,
+            token_added_date=account.token_added_date,
+            token_expiry_date=account.token_expiry_date,
+        )
+        userdemataccountlog.save()
+    except UserDematAccount.DoesNotExist:
+        print(f"UserDematAccount with ID {account_id} not found.")    

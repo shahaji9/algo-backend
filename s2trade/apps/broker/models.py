@@ -1,6 +1,6 @@
 import json
 from django.db import models
-from s2trade.apps.accounts.models import Comman
+from s2trade.apps.accounts.models import Comman,User
 from s2trade.settings import redis_client
 from django.core.exceptions import ValidationError
 
@@ -121,3 +121,25 @@ class Follow(Comman):
 
     def __str__(self):
         return f"{self.follower.full_name}"
+
+class UserDematAccountLog(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)  # User who created the account
+    full_name = models.CharField(max_length=150, null=False, blank=False)
+    broker = models.ForeignKey("Brokers", on_delete=models.PROTECT, related_name="demat_logs")  # Broker details
+    client_id = models.CharField(max_length=250)  # Unique client ID
+    fund = models.FloatField(default=0.0)  # Initial fund
+    used_percentage = models.IntegerField(null=True, blank=True)  # Percentage of funds used
+    access_token = models.TextField(null=True, blank=True)  # Access token
+    broker_credentials = models.JSONField(default=dict, null=False, blank=False)  # Broker credentials
+    strategies = models.JSONField(default=list, null=True, blank=True)  # Strategies linked to the account
+    token_valid = models.BooleanField(default=False)  # Whether the token is valid
+    is_logged_in = models.BooleanField(default=False)  # Login status
+    is_master = models.BooleanField(default=False)  # Master account status
+    trading_disabled = models.BooleanField(default=False)  # If trading is disabled
+    is_url_activated = models.BooleanField(default=False)  # URL activation status
+    token_added_date = models.DateTimeField(null=True, blank=True)  # When token was added
+    token_expiry_date = models.DateTimeField(null=True, blank=True)  # When token expires
+    created_at = models.DateTimeField(auto_now_add=True)  # Log creation timestamp
+
+    def __str__(self):
+        return f"Log - {self.client_id} "        

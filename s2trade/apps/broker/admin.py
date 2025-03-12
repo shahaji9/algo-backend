@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import Brokers, UserDematAccount, IndicesMaster, Follow
+from s2trade.apps.broker.models import UserDematAccountLog
 
 class BrokersAdmin(admin.ModelAdmin):
     list_display = ('id', 'broker_name', 'created_on', 'updated_on', 'is_active') 
@@ -40,3 +41,25 @@ class FollowAdmin(admin.ModelAdmin):
     get_followed.short_description = 'Followed Users'  # Optional: Add a custom column header
 
 admin.site.register(Follow, FollowAdmin)
+
+
+@admin.register(UserDematAccountLog)
+class UserDematAccountLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "full_name", "get_broker", "client_id", "fund", "used_percentage",  
+        "token_valid", "is_logged_in", "trading_disabled",  
+        "token_expiry_date","get_user", "created_at"
+    )  
+
+    list_filter = ("full_name","broker", "token_valid", "is_logged_in", "trading_disabled")  
+    search_fields = ("full_name","client_id", "user__first_name", "broker__broker_name")  
+    ordering = ("-created_at",)  
+    readonly_fields = ("created_at",)  
+
+    def get_user(self, obj):
+        return obj.user.first_name if obj.user else "N/A"
+    get_user.short_description = "Created By"
+
+    def get_broker(self, obj):
+        return obj.broker.broker_name if obj.broker else "N/A"
+    get_broker.short_description = "Broker"
