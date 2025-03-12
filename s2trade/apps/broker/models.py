@@ -121,6 +121,7 @@ class Follow(Comman):
         for ff in self.followed.all():
 
             followed_user_data[ff.client_id] = {
+                'broker_name': ff.broker.broker_name,
                 'access_token': ff.access_token,
                 'broker_credentials': ff.broker_credentials
             }
