@@ -91,7 +91,7 @@ class MultiOrdersLogsSerializer(serializers.ModelSerializer):
 class BrokerOrdersLogsSerializer(serializers.ModelSerializer):
 
     class Meta:
-        fields = ('id', 'order_id','client_id', 'message','order_type','symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data')
+        fields = ('id', 'order_id','client_id', 'message','order_type','symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data','order_time')
         model = BrokerOrderLogs        
         
 # OrdersSerializer
