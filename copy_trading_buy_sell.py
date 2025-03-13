@@ -361,7 +361,7 @@ class AngeloneCopyTradingOrderManager:
             pass
 
 
-    def angelone_Copy_trading_place_sell_order(self,user, angelone_symbol, quantity,  order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token):
+    def angelone_copy_trading_place_sell_order(self,user, angelone_symbol, quantity,  order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token):
         
         try:
 
