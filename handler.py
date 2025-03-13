@@ -65,8 +65,7 @@ class BrokerOrderProcessor:
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
                     
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
-
-
+                    
                     strategy = user.get("strategies")
 
                     matching_strategy = [s for s in strategy if s["symbol"] == symbol]

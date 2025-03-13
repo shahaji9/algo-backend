@@ -98,7 +98,6 @@ class IndicesMaster(Comman):
     freeze_qty = models.IntegerField(null=False, blank=False, default=0)
     buffer_value = models.FloatField(blank=True, null=True, default=0.00)
 
-
     def __str__(self):
         return self.symbol
 
@@ -109,15 +108,32 @@ class Follow(Comman):
     follower = models.ForeignKey(UserDematAccount, related_name='following', on_delete=models.PROTECT)
     followed = models.ManyToManyField(UserDematAccount, null=True, blank=True, related_name='followers')
 
-    # def clean(self):
-    #     # Check if the follower has is_master set to True
-    #     if not self.follower.is_master:
-    #         raise ValidationError("Only users with 'Is Master' can follow others.")
-
     def save(self, *args, **kwargs):
-        # Call the clean method to ensure the validation is enforced
-        self.clean()
-        super(Follow, self).save(*args, **kwargs)    
+        # Save the Follow object first
+        super(Follow, self).save(*args, **kwargs)
+
+        redis_key = f"copy_trading_{self.follower.client_id}_token_{self.follower.access_token}"
+
+        # Prepare a dictionary to hold all followed users' data
+        followed_user_data = {}
+
+        # Loop through followed users and gather their data
+        for ff in self.followed.all():
+
+            followed_user_data[ff.client_id] = {
+                'broker_name': ff.broker.broker_name,
+                'access_token': ff.access_token,
+                'broker_credentials': ff.broker_credentials
+            }
+
+        redis_client.set(redis_key, json.dumps(followed_user_data))
+
+    def delete(self, *args, **kwargs):
+        redis_key = f"copy_trading_{self.follower.client_id}"
+        redis_client.delete(redis_key)
+
+        super().delete(*args, **kwargs)    
+
 
     def __str__(self):
         return f"{self.follower.full_name}"

@@ -1,0 +1,167 @@
+import os
+import json
+import logging
+import django
+import websockets
+import asyncio
+from asgiref.sync import sync_to_async  # Import for running ORM queries in an async function
+
+# Set Django settings
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
+django.setup()
+
+from s2trade.settings import redis_client
+
+# Logging Setup
+logging.basicConfig(level=logging.INFO)
+
+class DhanWebSocketClient:
+    """Handles Dhan WebSocket connections and order updates for multiple users."""
+
+    def __init__(self, client_id, access_token):
+        """Initialize WebSocket client."""
+        self.client_id = client_id
+        self.access_token = access_token
+        self.order_feed_wss = "wss://api-order-update.dhan.co"
+        self.websocket = None  
+
+    async def connect(self):
+        """Connect to Dhan WebSocket and maintain a connection."""
+        while True:
+            try:
+                logging.info(f"🔗 Connecting to WebSocket for {self.client_id}...")
+
+                async with websockets.connect(self.order_feed_wss) as self.websocket:
+                    logging.info(f"✅ Connected to WebSocket for {self.client_id}!")
+
+                    # Authenticate
+                    await self.authenticate()
+
+                    # Subscribe to order updates
+                    await self.subscribe()
+
+                    # Listen for messages
+                    await self.listen_messages()
+
+            except websockets.exceptions.ConnectionClosed as e:
+                logging.error(f"🔴 Connection closed for {self.client_id}: {e}. Reconnecting in 5s...")
+                await asyncio.sleep(5)
+            except Exception as e:
+                logging.error(f"❌ WebSocket Error for {self.client_id}: {e}. Retrying in 5s...")
+                await asyncio.sleep(5)
+
+    async def authenticate(self):
+        """Send authentication request to WebSocket."""
+        auth_message = {
+            "LoginReq": {
+                "MsgCode": 42,
+                "ClientId": self.client_id,
+                "Token": self.access_token
+            },
+            "UserType": "SELF"
+        }
+        await self.websocket.send(json.dumps(auth_message))
+        logging.info(f"📩 Authentication request sent for {self.client_id}.")
+
+    async def subscribe(self):
+        """Subscribe to order updates."""
+        subscribe_message = {
+            "action": "subscribe",
+            "type": "orderUpdate"
+        }
+        await self.websocket.send(json.dumps(subscribe_message))
+        logging.info(f"📩 Subscribed to order updates for {self.client_id}.")
+
+    async def listen_messages(self):
+        """Continuously listen for incoming WebSocket messages."""
+        async for message in self.websocket:
+            logging.info(f"🔹 Received WebSocket Message for {self.client_id}: {message}")
+            try:
+                data = json.loads(message)
+                await self.on_message(data)
+            except json.JSONDecodeError:
+                logging.error(f"⚠️ Invalid JSON received for {self.client_id}!")
+
+    async def on_message(self, data):
+        """Handle incoming order update messages."""
+        order_data = data.get("Data", {})
+
+        if not order_data:
+            logging.warning(f"⚠️ No 'Data' field in message for {self.client_id}. Ignoring.")
+            return
+
+        extracted_data = {
+            "exchange": order_data.get("exchange"),
+            "symbol": order_data.get("symbol", "Unknown"),
+            "instrument": order_data.get("instrument"),
+            "strike_price": order_data.get("strikePrice"),
+            "expiry_date": order_data.get("expiryDate"),
+            "option_type": order_data.get("optType"),
+            "order_no": order_data.get("orderNo"),
+            "txn_type": order_data.get("txnType"),
+            "order_type": order_data.get("orderType"),
+            "status": order_data.get("status"),
+            "quantity": order_data.get("quantity"),
+            "lot_size": order_data.get("lotSize"),
+            "order_date": order_data.get("orderDateTime"),
+            "ltp": order_data.get("refLtp"),
+            "display_name": order_data.get("displayName"),
+            "reason": order_data.get("reasonDescription"),
+            "clientId": order_data.get("clientId"),
+        }
+       
+        logging.info(f"📊 Order Update for {self.client_id}: {json.dumps(extracted_data, indent=2)}")
+
+        # Process order update
+        await self.handle_order_update(extracted_data)
+
+    async def handle_order_update(self, order_data):
+        """Process and store order updates in the database."""
+        try:
+            logging.info(f"✅ Order {order_data['order_no']} saved to DB for {self.client_id}.")
+
+            follower_id = order_data.get("clientId")
+            if follower_id:
+                master_id = redis_client.keys(f"copy_trading_{follower_id}*")
+
+                if len(master_id) == 1:
+                    following_data = json.loads(redis_client.get(master_id[0]).decode('utf-8'))
+
+                    logging.info(f"✅ Follwings {following_data}")
+
+        except Exception as e:
+            logging.error(f"❌ Database Insert Error for {self.client_id}: {e}")
+
+
+async def run_dhan_websockets():
+    """Initialize and run WebSocket clients for multiple users."""
+
+    users = []
+
+    for redis_key in redis_client.keys("copy_trading_*"):
+        redis_key_str = redis_key.decode('utf-8')
+        key_parts = redis_key_str.split('_token_')
+
+        client_id = key_parts[0].replace("copy_trading_", "") 
+        access_token = key_parts[1]
+
+        users.append({
+            'client_id': client_id,
+            'access_token': access_token
+        })
+
+    if not users:
+        logging.error("❌ No active Dhan users found!")
+        return
+    
+    tasks = []
+    for user in users:
+        client = DhanWebSocketClient(user.get("client_id"), user.get("access_token"))
+        tasks.append(client.connect())
+
+    # Run all WebSocket clients concurrently
+    await asyncio.gather(*tasks)
+
+
+if __name__ == "__main__":
+    asyncio.run(run_dhan_websockets())
