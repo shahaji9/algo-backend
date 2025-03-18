@@ -65,7 +65,7 @@ admin.site.register(SymbolData, SymbolDataAdmin)
 
 # BrokerOrderLogsAdmin
 class BrokerOrderLogsAdmin(admin.ModelAdmin):
-    list_display = ('order_id', 'broker', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data')
+    list_display = ('order_id', 'broker', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data','order_time')
     list_filter = ('client_id', 'order_type', 'symbol')
     search_fields = ('client_id', 'order_id', 'symbol')
     ordering = ('-id',)

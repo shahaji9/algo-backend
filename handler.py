@@ -53,7 +53,8 @@ class BrokerOrderProcessor:
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
            
             for user in self.users:
-               
+             if not user.get("strategies") == []:
+                
                 if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
 
                     print("*"*100)
@@ -80,9 +81,9 @@ class BrokerOrderProcessor:
                     dhan_symbol = broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
-
+                    print(user)    
                     strategy = user.get("strategies")
-
+                    print(strategy)
                     matching_strategy = [s for s in strategy if s["symbol"] == symbol]
                     user_quantity = matching_strategy[0].get("quantity")
 
@@ -110,6 +111,7 @@ class BrokerOrderProcessor:
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
 
             for user in self.users:
+             if not user.get("strategies") == []:
 
                 if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
 

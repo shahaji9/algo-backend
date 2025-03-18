@@ -1323,13 +1323,13 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
     def get_queryset(self):
         queryset = UserDematAccountLog.objects.filter().all().order_by('-id')
         
-        symbol = self.request.query_params.get('symbol', None)
+        full_name = self.request.query_params.get('full_name', None)
         
-        if any([symbol]):
+        if any([full_name]):
             filter_kwargs = {}
             
-            if symbol is not None:
-                filter_kwargs['symbol__istartswith'] = symbol
+            if full_name is not None:
+                filter_kwargs['full_name__istartswith'] = full_name
                 
             return queryset.filter(**filter_kwargs)
         
