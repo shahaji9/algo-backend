@@ -60,7 +60,6 @@ class CopyTradingAngeloneOrderManager:
                                 
             smartApi = SmartConnect(api_key)
             smartApi.generateSession(client_id, password, totp)
-            
 
             if self.exch_seg == "MCX":
                 quantity = self.quantity * self.lotsize
@@ -184,7 +183,7 @@ class CopyTradingDhanOrderManager:
             access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
-            
+
             if self.quantity >= 1:
             
                 response = dhan.place_order(
