@@ -45,10 +45,22 @@ class CopyTradingBrokerOrderProcessor:
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
                     lotsize = broker_json.get(Brokers.BrokerNames.ANGELONE).get("lotsize")
 
+                    if order_type == "LMT":
+                        ord_type = "LIMIT"
+                    
+                    if order_type == "MKT":
+                        ord_type = "MARKET"
+
+                    if order_type == "SL-M":
+                        ord_type = "STOPLOSS_MARKET"
+                        
+                    if order_type == "SL":
+                        ord_type = "STOPLOSS_LIMIT"
+
                     self.angelone.user = user
                     self.angelone.angelone_symbol = angelone_symbol
                     self.angelone.quantity = quantity
-                    self.angelone.order_type = order_type
+                    self.angelone.order_type = ord_type
                     self.angelone.price = price
                     self.angelone.stop_price = stop_price
                     self.angelone.freeze_qty = freeze_qty
@@ -90,13 +102,26 @@ class CopyTradingBrokerOrderProcessor:
                     print("FYERS execute")
 
                     fyers_symbol = broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
+
+                    if order_type == "LMT":
+                        ord_type = 1
+                    
+                    if order_type == "MKT":
+                        ord_type = 2
+
+                    if order_type == "SL-M":
+                        ord_type = 3
+
+                    if order_type == "SL":
+                        ord_type = 4
+
                     
                     live_ltp = price
                     self.fyers.live_ltp = live_ltp 
                     self.fyers.symbol = fyers_symbol
                     self.fyers.signal = signal
                     self.fyers.quantity = quantity
-                    self.fyers.order_type = order_type
+                    self.fyers.order_type = ord_type
                     self.fyers.price = price
                     self.fyers.stop_price = stop_price
                     self.fyers.freeze_qty = freeze_qty
@@ -123,10 +148,23 @@ class CopyTradingBrokerOrderProcessor:
                     exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
                     lotsize = broker_json.get(Brokers.BrokerNames.ANGELONE).get("lotsize")
 
+                    if order_type == "LMT":
+                        ord_type = "LIMIT"
+                    
+                    if order_type == "MKT":
+                        ord_type = "MARKET"
+
+                    if order_type == "SL-M":
+                        ord_type = "STOPLOSS_MARKET"
+                        
+                    if order_type == "SL":
+                        ord_type = "STOPLOSS_LIMIT"
+
+                
                     self.angelone.user = user
                     self.angelone.angelone_symbol = angelone_symbol
                     self.angelone.quantity = quantity
-                    self.angelone.order_type = order_type
+                    self.angelone.order_type = ord_type
                     self.angelone.price = price
                     self.angelone.stop_price = stop_price
                     self.angelone.freeze_qty = freeze_qty
@@ -138,8 +176,6 @@ class CopyTradingBrokerOrderProcessor:
                     self.angelone.lotsize = lotsize
                     
                     executor.submit(self.angelone.angelone_place_sell_order())
-
-                    # executor.submit(self.angelone.angelone_place_sell_order(self, user, angelone_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token, lotsize))
 
                 elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -161,11 +197,21 @@ class CopyTradingBrokerOrderProcessor:
                      
                     executor.submit(self.dhan.dhan_place_sell_order())
 
-                    # executor.submit(self.dhan.dhan_place_sell_order(self, user, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
-
                 elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
                     
                     fyers_symbol = broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
+
+                    if order_type == "LMT":
+                        ord_type = 1
+                    
+                    if order_type == "MKT":
+                        ord_type = 2
+
+                    if order_type == "SL-M":
+                        ord_type = 3
+
+                    if order_type == "SL":
+                        ord_type = 4
                     
                     live_ltp = price
                     self.fyers.live_ltp = live_ltp 

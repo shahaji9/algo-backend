@@ -75,7 +75,7 @@ class CopyTradingAngeloneOrderManager:
                     "symboltoken": self.angelone_token,
                     "transactiontype": "BUY",
                     "exchange": self.exch_seg,
-                    "ordertype": "MARKET",
+                    "ordertype": self.order_type,
                     "producttype": "INTRADAY",
                     "duration": "DAY",
                     "price": self.price,
@@ -131,7 +131,7 @@ class CopyTradingAngeloneOrderManager:
                     "symboltoken": self.angelone_token,
                     "transactiontype": "SELL",
                     "exchange": self.exch_seg,
-                    "ordertype": "MARKET",
+                    "ordertype": self.order_type,
                     "producttype": "INTRADAY",
                     "duration": "DAY",
                     "price": self.price,
@@ -286,24 +286,12 @@ class CopyTradingFyersOrderManager:
             # Initialize the FyersModel instance
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
 
-            # if order_type == "LIMIT":
-            #     od=1
-
-            # if order_type == "MARKET":
-            #     od=2    
-
-            # if order_type == "SL-M)":
-            #     od=3 
-
-            # if order_type == "SL-L":
-            #     od=4    
-
             if self.quantity >= 1:
 
                 data = {
                     "symbol": self.symbol,
                     "qty": int(self.quantity),
-                    "type": 1,
+                    "type": self.order_type,
                     "side": 1,  # 1 indicates a buy order
                     "productType": "INTRADAY",
                     "limitPrice": self.live_ltp,
@@ -348,27 +336,12 @@ class CopyTradingFyersOrderManager:
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
             sell_price = self.price
 
-            # if order_type == "LIMIT":
-            #     od=1
-
-            # if order_type == "MARKET":
-            #     od=2 
-            #     # live_ltp = 0   
-            #     sell_price = 0
-
-            # if order_type == "SL-M":
-            #     od=3 
-
-            # if order_type == "SL-L":
-            #     od=4    
-
-
             if self.quantity >= 1:
             
                 data = {
                     "symbol": self.symbol,
                     "qty": self.quantity,
-                    "type": 2,
+                    "type":self.order_type,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
                     "limitPrice": 0,
