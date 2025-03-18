@@ -6,11 +6,16 @@ import websockets
 import asyncio
 from asgiref.sync import sync_to_async  # Import for running ORM queries in an async function
 
+import pandas as pd
+
 # Set Django settings
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
 from s2trade.settings import redis_client
+
+from s2trade.apps.broker.models import Brokers
+from copy_trading_handler import CopyTradingBrokerOrderProcessor
 
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
@@ -24,6 +29,74 @@ class DhanWebSocketClient:
         self.access_token = access_token
         self.order_feed_wss = "wss://api-order-update.dhan.co"
         self.websocket = None  
+        self.brokers_dict = {}
+
+        self.order_manager = CopyTradingBrokerOrderProcessor()
+
+    def read_csv_file(self, file_path, column_name, value):
+       
+        """
+        Utility function to read CSV file and filter by column value.
+        """
+        try:
+            df = pd.read_csv(file_path, low_memory=False)
+            
+            result = df[df[column_name] == value]
+            
+            return result
+        except FileNotFoundError:
+            return None
+
+
+    def extract_token_from_result(self, result, token_column):
+        """
+        Extract token from filtered result and handle missing values.
+        """
+        if result.empty or pd.isna(result[token_column].iloc[0]):
+            return None
+        return result[token_column].iloc[0]
+    
+
+    def extract_token(self, trade_token):
+
+        # Process Fyers CSV
+        fyer_result = self.read_csv_file("symbolmaster/fyers_for_sym_master.csv", 'exToken', int(trade_token))
+
+        if fyer_result is None:
+            logging.error(f"Message : File not found: fyers_for_sym_master.csv")
+
+        f_symbol = self.extract_token_from_result(fyer_result, 'symTicker')
+        f_token = self.extract_token_from_result(fyer_result, 'exToken').item()
+        f_exch_seg = self.extract_token_from_result(fyer_result, 'exSymbol')
+
+        if f_symbol is None or f_token is None:
+            logging.error(f"Message : Symbol or Token not found Invalid data in FYERS")
+
+        self.brokers_dict[Brokers.BrokerNames.FYERS.value] = {'symbol': f_symbol, 'token': f_token, 'exch_seg': f_exch_seg}
+        
+
+        exToken_value = self.extract_token_from_result(fyer_result, 'exToken')
+        if exToken_value is None:
+            logging.error(f"Message : exToken not found: Invalid exToken for the given trade_symbol")
+
+        # Process AngelOne CSV
+        angel_result = self.read_csv_file("symbolmaster/angelone_for_sym_master.csv", 'token', str(trade_token))
+        if angel_result is None:
+            logging.error(f"Message : File not found ngelone_for_sym_master.csv")
+
+        symbol = self.extract_token_from_result(angel_result, 'symbol')
+        token = self.extract_token_from_result(angel_result, 'token')
+        exch_seg = self.extract_token_from_result(angel_result, 'exch_seg')
+        lotsize = self.extract_token_from_result(angel_result, 'lotsize').item()
+
+
+        if symbol is None or token is None:
+            logging.error(f"Message : Symbol or Token not found Invalid data in AngelOne")
+
+        self.brokers_dict[Brokers.BrokerNames.ANGELONE.value] = {'symbol': symbol, 'token': token, 'exch_seg': exch_seg, 'lotsize':lotsize}
+
+        return self.brokers_dict
+       
 
     async def connect(self):
         """Connect to Dhan WebSocket and maintain a connection."""
@@ -93,6 +166,7 @@ class DhanWebSocketClient:
         extracted_data = {
             "exchange": order_data.get("exchange"),
             "symbol": order_data.get("symbol", "Unknown"),
+            "security_id": order_data.get("securityId"),
             "instrument": order_data.get("instrument"),
             "strike_price": order_data.get("strikePrice"),
             "expiry_date": order_data.get("expiryDate"),
@@ -116,21 +190,45 @@ class DhanWebSocketClient:
         await self.handle_order_update(extracted_data)
 
     async def handle_order_update(self, order_data):
-        """Process and store order updates in the database."""
+        
         try:
-            logging.info(f"✅ Order {order_data['order_no']} saved to DB for {self.client_id}.")
-
+          
             follower_id = order_data.get("clientId")
+            security_id = order_data.get("security_id")
+            symbol = order_data.get("symbol")
+            security_id = order_data.get("security_id")
+            exchange = order_data.get("exchange")
+            txn_type = order_data.get("txn_type")
+            quantity = order_data.get("quantity")
+            order_type = order_data.get("order_type")
+            price = order_data.get("ltp")
+            lot_size = order_data.get("lot_size")
+
             if follower_id:
                 master_id = redis_client.keys(f"copy_trading_{follower_id}*")
 
                 if len(master_id) == 1:
-                    following_data = json.loads(redis_client.get(master_id[0]).decode('utf-8'))
+                    following_users = json.loads(redis_client.get(master_id[0]).decode('utf-8'))
 
-                    logging.info(f"✅ Follwings {following_data}")
+                    fyres_and_anglone = self.extract_token(security_id)
+
+                    self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange}
+                    self.brokers_dict.update(fyres_and_anglone)
+
+                    if txn_type == "B":
+                        to_dict = {"":""}
+                        signal = ""
+                        self.order_manager.place_buy_orders(following_users, quantity, order_type, price, float(0), float(0), "BUY", to_dict, signal, self.brokers_dict, lot_size)
+
+                    if txn_type =="S":
+                        to_dict = {"":""}
+                        signal = ""
+                        self.order_manager.place_sell_orders(following_users, quantity, order_type, price, float(0), float(0), "SELL", to_dict, signal, self.brokers_dict, lot_size)
+                    else:
+                        pass
 
         except Exception as e:
-            logging.error(f"❌ Database Insert Error for {self.client_id}: {e}")
+            logging.error(f"{self.client_id}: {e}")
 
 
 async def run_dhan_websockets():
