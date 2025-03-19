@@ -88,8 +88,7 @@ class FetchFundExecution:
                 users = UserDematAccount.objects.filter(is_active=True).all()
 
                 self.fetch_funds_for_user(users)
-
-                time.sleep(300)               
+                time.sleep(300) 
 
             except Exception as e:
                 print(e)

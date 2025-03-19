@@ -34,7 +34,7 @@ class DhanOrderManager:
     def dhan_place_buy_order(self,user, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
         
         try:
-               
+            
             client_id = user.get("client_id")
             access_token = user.get("access_token")
             
