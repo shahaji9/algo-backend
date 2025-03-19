@@ -10,8 +10,6 @@ django.setup()
 
 
 from copy_trading_buy_sell import CopyTradingDhanOrderManager, CopyTradingAngeloneOrderManager, CopyTradingFyersOrderManager
-
-
 from s2trade.apps.broker.models import Brokers
 
 

@@ -1,10 +1,7 @@
 # new_read_symbol_buy_sell.py
-
 import os
-import sys
 import math
 import json
-import time
 
 import pickle
 
@@ -20,51 +17,84 @@ from s2trade.apps.strategy.tasks import orders_logs
 
 class StrategyHandler:
 
-    def __init__(self):
+    def __init__(self, signal=None, symbol=None, quantity=None, strategy=None, live_ltp=None, _lot_size=None, derivative_type=None, freeze_qty=None, when_called=None, broker_json=None):
+
+        self.signal = signal
+        self.symbol = symbol
+        self.quantity = quantity
+        self.strategy = strategy
+        self.live_ltp = live_ltp
+        self._lot_size = _lot_size
+        self.derivative_type = derivative_type
+        self.freeze_qty = freeze_qty
+        self.when_called = when_called
+        self.broker_json = broker_json
 
         self.order_manager = BrokerOrderProcessor()
 
 
     # Buy Orders
-    def buy(self, signal, symbol, current_quantity, strategy, live_ltp, _lot_size, derivative_type, freeze_qty, broker_json):
+    def buy(self):
 
-        strategy.buy_status = True
-        strategy.book_50_status  = False
-        strategy.current_sl_status  = False
-        strategy.full_exit_status  = False
+        self.strategy.buy_status = True
+        self.strategy.book_50_status  = False
+        self.strategy.current_sl_status  = False
+        self.strategy.full_exit_status  = False
 
-        strategy.current_quantity = current_quantity
-        list_symbol = symbol.split(":")  
+        self.strategy.current_quantity = self.quantity
+        list_symbol = self.symbol.split(":")  
         exchange = list_symbol[0]
 
-        when_called = "buy"
-        
         # ----------------------------
         # buy or long section  start
         # ----------------------------
-        if signal == "BUY":
+        if self.signal == "BUY":
             
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = strategy.indicator
-                price = live_ltp
+            if self.derivative_type in ["OPTION","FUTURE"]:
             
-                lot_size = math.floor(int(current_quantity))
+                lot_size = math.floor(int(self.quantity))
                 if "MCX" in exchange:
                     _quantity = lot_size
                     _ORDER_TYPE = "LIMIT" 
                 else:
                     # _quantity = lot_size * _lot_size 
-                    _quantity = current_quantity
+                    _quantity = self.quantity
 
                     # _ORDER_TYPE = "MARKET" 
                     _ORDER_TYPE = "LIMIT" 
-                strategy.current_quantity = _quantity
+                self.strategy.current_quantity = _quantity
+
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
                 
-                self.order_manager.place_buy_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,_quantity,live_ltp,"buy",strategy.to_dict())
+                # self.order_manager.place_buy_orders(symbol, int(_quantity), _ORDER_TYPE, float(price), float(0), freeze_qty, when_called, strategy.to_dict(), signal, broker_json)
+                
+                orders_logs.delay(self.signal, self.symbol, _quantity, self.live_ltp, "buy", self.strategy.to_dict())
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,current_quantity,live_ltp,"buy",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(_quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                # self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, self.quantity, self.live_ltp, "buy", self.strategy.to_dict())
                 
         # ----------------------------
         # buy or long section  end %%%%%%%%%%%
@@ -75,29 +105,51 @@ class StrategyHandler:
         # sell or short section  start
         # ----------------------------
 
-        if signal == "SELL":
-            # place_sell_orders(symbol,int(quantity),"MARKET",float(0),float(0),strategy.freeze_quantity)
-            # orders_logs.delay(signal,symbol,quantity,live_ltp,"buy",strategy.to_dict())
-
-            if strategy.derivative in ["OPTION","FUTURE"]:
-                # price = strategy.indicator
-                price = live_ltp
-                lot_size = math.floor(int(current_quantity))
+        if self.signal == "SELL":
+           
+            if self.strategy.derivative in ["OPTION","FUTURE"]:
+               
+                lot_size = math.floor(int(self.quantity))
                 if "MCX" in exchange:
                     _quantity = lot_size
                     _ORDER_TYPE = "LIMIT" 
                 else:
-                    # _quantity = lot_size * strategy.lot_size
-                    _quantity = current_quantity 
-                    # _ORDER_TYPE = "MARKET" 
+                    _quantity = self.quantity 
                     _ORDER_TYPE = "LIMIT"  
-                strategy.current_quantity_status = _quantity
+
+                self.strategy.current_quantity_status = _quantity
                 
-                self.order_manager.place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,_quantity,live_ltp,"sell",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
+                # self.order_manager.place_sell_orders(symbol,int(_quantity),_ORDER_TYPE,float(price),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, _quantity, self.live_ltp, "sell", self.strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,current_quantity,live_ltp,"sell",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(_quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
+                # self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, self.quantity, self.live_ltp, "sell", self.strategy.to_dict())
                 
         # ----------------------------
         #  sell or short section  end %%%%%%%%%%%
@@ -106,32 +158,26 @@ class StrategyHandler:
         # strategy.save()
 
 
-    def book_50(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, broker_json):
+    def book_50(self):
 
         
-        strategy.book_50_status = True
-        book50_quantity = (math.ceil(int(current_quantity * 0.5) / lot_size)) * lot_size
+        self.strategy.book_50_status = True
+        book50_quantity = (math.ceil(int(self.quantity * 0.5) / self._lot_size)) * self._lot_size
         
-        list_symbol = symbol.split(":")  
+        list_symbol = self.symbol.split(":")  
         exchange = list_symbol[0]
         if "MCX" in exchange:
-            book50_quantity = book50_quantity / lot_size
-        strategy.current_quantity = current_quantity - book50_quantity
-    
-        
-
-        when_called = "book_50"
+            book50_quantity = book50_quantity / self._lot_size
+        self.strategy.current_quantity = self.current_quantity - book50_quantity
 
         # ----------------------------
         # buy or long section  start
         # ----------------------------
         # place_buy_orders(inst,qty,order,price,trigger)
 
-        if signal == "BUY":
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = strategy.book_50
-                price = live_ltp
-                # lot_size_50 = math.floor(int(current_quantity * 0.5))
+        if self.signal == "BUY":
+            if self.derivative_type in ["OPTION","FUTURE"]:
+              
                 if "MCX" in exchange:
                     book50_quantity = book50_quantity
                     _ORDER_TYPE = "LIMIT" 
@@ -139,11 +185,36 @@ class StrategyHandler:
                     book50_quantity = book50_quantity
                     _ORDER_TYPE = "MARKET" 
 
-                self.order_manager.place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book50_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json  
+
+                self.order_manager.place_sell_orders()   
+                # self.order_manager.place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, book50_quantity, self.live_ltp, "book_50", self.strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book50_quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
+                # self.order_manager.place_sell_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0), freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+                orders_logs.delay(self.signal, self.symbol, book50_quantity, self.live_ltp,"book_50", self.strategy.to_dict())
                 
         # ----------------------------
         # buy or long section  end %%%%%%%%%%%
@@ -154,27 +225,48 @@ class StrategyHandler:
         # sell or short section  start
         # ----------------------------
 
-        if signal == "SELL":
-            # place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),strategy.freeze_quantity)
-            # orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
+        if self.signal == "SELL":
             
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = strategy.book_50
-                price = live_ltp
-                # lot_size_50 = math.floor(int(current_quantity * 0.5))
+            if self.derivative_type in ["OPTION","FUTURE"]:
+               
                 if "MCX" in exchange:
                     book50_quantity = book50_quantity
                     _ORDER_TYPE = "LIMIT" 
                 else:
                     book50_quantity = book50_quantity
                     _ORDER_TYPE = "MARKET" 
-                strategy.current_quantity = current_quantity - book50_quantity
+                self.strategy.current_quantity = self.quantity - book50_quantity
 
-                self.order_manager.place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book50_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
+                # self.order_manager.place_buy_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+                orders_logs.delay(self.signal, self.symbol, book50_quantity, self.live_ltp, "book_50", self.strategy.to_dict())
             else:
-                self.order_manager.place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book50_quantity,live_ltp,"book_50",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book50_quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
+                # self.order_manager.place_buy_orders(symbol,int(book50_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, book50_quantity, self.live_ltp, "book_50", self.strategy.to_dict())
                 
         # ----------------------------
         #  sell or short section  end %%%%%%%%%%%
@@ -182,52 +274,75 @@ class StrategyHandler:
         # strategy.save()
         
 
-    def full_exit(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, broker_json):
+    def full_exit(self):
 
-        if strategy.loop:
-            strategy.strategy_active=False
-            strategy.entry=0
-            strategy.sl_first=0
-            strategy.target=0
-            strategy.sl_second=0
-            strategy.full_exit=0
-            strategy.book_50=0            
+        if self.strategy.loop:
+            self.strategy.strategy_active=False
+            self.strategy.entry=0
+            self.strategy.sl_first=0
+            self.strategy.target=0
+            self.strategy.sl_second=0
+            self.strategy.full_exit=0
+            self.strategy.book_50=0            
 
                     
-        strategy.full_exit_status = True
-        strategy.buy_status = False
-        strategy.signal = None
-        strategy.book_50_status = False
-        strategy.calculate_status = True
-        strategy.current_quantity = current_quantity - current_quantity
-        list_symbol = symbol.split(":")  
+        self.strategy.full_exit_status = True
+        self.strategy.buy_status = False
+        self.strategy.signal = None
+        self.strategy.book_50_status = False
+        self.strategy.calculate_status = True
+        self.strategy.current_quantity = self.quantity - self.quantity
+        list_symbol = self.symbol.split(":")  
         exchange = list_symbol[0]
-
-        when_called = "full_exit"
 
         # ----------------------------
         # buy or long section  start
         # ----------------------------
-        if signal == "BUY":
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = strategy.full_exit
-                price = live_ltp
-                lot_size_full = int(current_quantity)
+        if self.signal == "BUY":
+            if self.derivative_type in ["OPTION","FUTURE"]:
+                
+                lot_size_full = int(self.quantity)
                 if "MCX" in exchange:
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "LIMIT"
                 else:
-                    # book_full_quantity = lot_size_full * strategy.lot_size
-                    # book_full_quantity = (math.floor(lot_size_full / lot_size))* lot_size
-                    book_full_quantity = current_quantity
+                    
+                    book_full_quantity = self.quantity
                     _ORDER_TYPE = "MARKET" 
-                strategy.current_quantity = current_quantity - current_quantity
 
-                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
+                self.strategy.current_quantity = self.quantity - self.quantity
+
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book_full_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json  
+
+                self.order_manager.place_sell_orders()
+
+                # self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+                orders_logs.delay(self.signal, self.symbol,book_full_quantity, self.live_ltp, "full_exit", self.strategy.to_dict())
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(self.quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
+                # self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, self.quantity, self.live_ltp, "full_exit", self.strategy.to_dict())
                 
         # ----------------------------
         # buy or long section  end %%%%%%%%%%%
@@ -238,14 +353,11 @@ class StrategyHandler:
         # sell or short section  start
         # ----------------------------
 
-        if signal == "SELL":
-            # place_buy_orders(symbol,int(current_quantity_status),"MARKET",float(0),float(0),strategy.freeze_quantity)
-            # orders_logs.delay(signal,symbol,current_quantity_status,live_ltp,"full_exit",strategy.to_dict())
-
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = strategy.full_exit
-                price = live_ltp
-                lot_size_full = int(current_quantity)
+        if self.signal == "SELL":
+            
+            if self.derivative_type in ["OPTION","FUTURE"]:
+               
+                lot_size_full = int(self.quantity)
                 if "MCX" in exchange:
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "LIMIT"
@@ -253,13 +365,40 @@ class StrategyHandler:
                     # book_full_quantity = lot_size_full * strategy.lot_size
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "MARKET" 
-                strategy.current_quantity = current_quantity - lot_size_full
+                self.strategy.current_quantity = self.quantity - lot_size_full
+
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book_full_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
                 
-                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,book_full_quantity,live_ltp,"full_exit",strategy.to_dict())
+                # self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
+                orders_logs.delay(self.signal, self.symbol, book_full_quantity, self.live_ltp, "full_exit", self.strategy.to_dict())
+            
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
-                orders_logs.delay(signal,symbol,current_quantity,live_ltp,"full_exit",strategy.to_dict())
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(self.quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
+                # self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,when_called, strategy.to_dict(),signal, broker_json)
+
+                orders_logs.delay(self.signal, self.symbol, self.quantity, self.live_ltp, "full_exit", self.strategy.to_dict())
                 
         # ----------------------------
         #  sell or short section  end %%%%%%%%%%%
@@ -267,35 +406,34 @@ class StrategyHandler:
         # strategy.save()
 
 
-    def stop_loss(self,signal,symbol,current_quantity,strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json):
+    def stop_loss(self):
 
-        if strategy.loop:
-            strategy.strategy_active=False
-            strategy.entry=0
-            strategy.sl_first=0
-            strategy.target=0
-            strategy.sl_second=0
-            strategy.full_exit=0
-            strategy.book_50=0
+        if self.strategy.loop:
+            self.strategy.strategy_active=False
+            self.strategy.entry=0
+            self.strategy.sl_first=0
+            self.strategy.target=0
+            self.strategy.sl_second=0
+            self.strategy.full_exit=0
+            self.strategy.book_50=0
 
-        strategy.current_sl_status = True
-        strategy.signal = None 
-        strategy.buy_status = False
-        strategy.book_50_status = False
-        strategy.calculate_status = True
+        self.strategy.current_sl_status = True
+        self.strategy.signal = None 
+        self.strategy.buy_status = False
+        self.strategy.book_50_status = False
+        self.strategy.calculate_status = True
         # current_quantity  = strategy.current_quantity
-        strategy.current_quantity = current_quantity - current_quantity 
-        list_symbol = symbol.split(":")  
+        self.strategy.current_quantity = self.quantity - self.quantity 
+        list_symbol = self.symbol.split(":")  
         exchange = list_symbol[0]
 
         # ----------------------------
         # buy or long section  start
         # ----------------------------
-        if signal == "BUY":
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = sl_price 
-                price = live_ltp 
-                lot_size_full = int(current_quantity)
+        if self.signal == "BUY":
+            if self.derivative_type in ["OPTION","FUTURE"]:
+             
+                lot_size_full = int(self.quantity)
                 if "MCX" in exchange:
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "LIMIT" 
@@ -303,12 +441,39 @@ class StrategyHandler:
                     # book_full_quantity = lot_size_full * strategy.lot_size
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "MARKET" 
-                strategy.current_quantity = current_quantity - lot_size_full
+
+                self.strategy.current_quantity = self.quantity - lot_size_full
+
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book_full_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
                 
-                self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
+                # self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 # place_sell_orders(symbol,int(book_full_quantity),"SL-L",float(price),float(0),strategy.freeze_quantity)
             else:
-                self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(self.quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_sell_orders()
+
+                # self.order_manager.place_sell_orders(symbol,int(current_quantity),"MARKET",float(0),float(0), freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 
 
         # ----------------------------
@@ -320,13 +485,11 @@ class StrategyHandler:
         # sell or short section  start
         # ----------------------------
 
-        if signal == "SELL":
-            # place_buy_orders(symbol,int(current_quantity),"MARKET",float(price),float(0),strategy.freeze_quantity)
-
-            if derivative_type in ["OPTION","FUTURE"]:
-                # price = sl_price 
-                price = live_ltp 
-                lot_size_full = int(current_quantity)
+        if self.signal == "SELL":
+            
+            if self.derivative_type in ["OPTION","FUTURE"]:
+               
+                lot_size_full = int(self.quantity)
                 if "MCX" in exchange:
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "LIMIT" 
@@ -334,11 +497,38 @@ class StrategyHandler:
                     # book_full_quantity = lot_size_full * strategy.lot_size
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "MARKET" 
-                strategy.current_quantity = current_quantity - lot_size_full
+                    
+                self.strategy.current_quantity = self.quantity - lot_size_full
+
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(book_full_quantity)
+                self.order_manager.order_type = _ORDER_TYPE
+                self.order_manager.live_ltp = float(self.live_ltp)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
                 
-                self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
+                # self.order_manager.place_buy_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
             else:
-                self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
+                self.order_manager.symbol = self.symbol
+                self.order_manager.quantity = int(self.quantity)
+                self.order_manager.order_type = "MARKET"
+                self.order_manager.live_ltp = float(0)
+                self.order_manager.stop_price = float(0)
+                self.order_manager.freeze_qty = self.freeze_qty
+                self.order_manager.when_called = self.when_called
+                self.order_manager.to_dict = self. strategy.to_dict()
+                self.order_manager.signal = self.signal
+                self.order_manager.broker_json = self.broker_json
+
+                self.order_manager.place_buy_orders()
+
+                # self.order_manager.place_buy_orders(symbol,int(current_quantity),"MARKET",float(0),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
                 
         # ----------------------------
         #  sell or short section  end %%%%%%%%%%%
@@ -350,8 +540,8 @@ class StrategyHandler:
 class MainExecution:
 
     def __init__(self):
-        self.strategy_handler = StrategyHandler()
 
+        self.strategy_handler = StrategyHandler()
 
     def check_ltp_nearest(self, df, live_ltp):
         # Iterate through the DataFrame rows
@@ -369,13 +559,14 @@ class MainExecution:
                     return result 
 
         return None
-
+   
     def main(self):
         print("॥ श्री गणेशाय नमः ॥")
         
         while True:
             print("ॐ महालक्ष्मयै नमो नमः")
-           
+            import time
+            time.sleep(2)
             try:
                 keys = redis_client.keys('SYMBOL_*')
             
@@ -410,7 +601,7 @@ class MainExecution:
                             sl_second = strategy_data.get("sl_second", "")
                             sl_first = strategy_data.get("sl_first", "")
                 
-                            current_quantity = strategy_data.get("current_quantity")
+                            quantity = strategy_data.get("current_quantity")
                             full_exit_status = strategy_data.get("full_exit_status")
                             _full_exit = strategy_data.get("full_exit")
                             is_active_50 = strategy_data.get("is_active_50")
@@ -422,16 +613,15 @@ class MainExecution:
                             book_50_status = strategy_data.get("book_50_status")
                             strategy_active = strategy_data.get("strategy_active")
                             target = strategy_data.get("target")
-                            buffer_value = strategy_data.get("buffer_value",0)
                             broker_json = strategy_data.get("broker_json")
 
-                                                       
+                            buffer_value = strategy_data.get("buffer_value",0)                      
                             buffer_value = buffer_value + entry
 
-                            if current_quantity:
-                                current_quantity = int(current_quantity)
+                            if quantity:
+                                quantity = int(quantity)
                             else:
-                                current_quantity = 0
+                                quantity = 0
 
                             print(f"SD Symbol = {symbol}, SD LTP = {live_ltp}")
 
@@ -477,7 +667,7 @@ class MainExecution:
                             else:
                                 pass
                              
-                            if current_quantity > 0:
+                            if quantity > 0:
 
                                 strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
                                
@@ -496,43 +686,165 @@ class MainExecution:
                                             print("step 2")
                                         else:
                                             if live_ltp >= _full_exit and full_exit_status:
-                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+
+                                                when_called ="FULL EXIT"
+
+                                                self.strategy_handler.signal = signal
+                                                self.strategy_handler.symbol = symbol
+                                                self.strategy_handler.quantity = quantity
+                                                self.strategy_handler.strategy = strategy
+                                                self.strategy_handler.live_ltp = live_ltp
+                                                self.strategy_handler.derivative_type = derivative_type
+                                                self.strategy_handler._lot_size = lot_size
+                                                self.strategy_handler.freeze_qty = freeze_qty
+                                                self.strategy_handler.when_called = when_called
+                                                self.strategy_handler.broker_json = broker_json
+
+                                                self.strategy_handler.full_exit()
+
+                                                # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
+
                                             else:
                                                 if live_ltp >= target:
-                                                    self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+
+                                                    when_called = "FULL EXIT"
+
+                                                    self.strategy_handler.signal = signal
+                                                    self.strategy_handler.symbol = symbol
+                                                    self.strategy_handler.quantity = quantity
+                                                    self.strategy_handler.strategy = strategy
+                                                    self.strategy_handler.live_ltp = live_ltp
+                                                    self.strategy_handler.derivative_type = derivative_type
+                                                    self.strategy_handler._lot_size = lot_size
+                                                    self.strategy_handler.freeze_qty = freeze_qty
+                                                    self.strategy_handler.when_called = when_called
+                                                    self.strategy_handler.broker_json = broker_json
+
+                                                    self.strategy_handler.full_exit()
+
+                                                    # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+                                                    
                                                     strategy.save() 
 
                                                 elif book_50_status:
                                                     if live_ltp <= sl_second:
-                                                        print("Second stop loss execute")
-                                                        when_called = "sl_second"
-                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
-                                                        orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
+
+                                                        print("Executing the second stop loss order.")
+                                                        when_called = "SL SECOND"
+
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.when_called = when_called
+                                                        self.strategy_handler.broker_json = broker_json
+
+                                                        self.strategy_handler.stop_loss()
+
+                                                        # self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
+                                                        
+                                                        orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
+
                                                         strategy.save()
 
                                                 elif live_ltp <= sl_first:
-                                                        print("First stop loss execute")
-                                                        when_called = "sl_first"
-                                                        self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
-                                                        orders_logs.delay(signal, symbol, current_quantity, live_ltp, when_called, strategy.to_dict())
+                                                        
+                                                        print("Executing the first stop loss order.")
+
+                                                        when_called = "SL FIRST"
+
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.when_called = when_called
+                                                        self.strategy_handler.broker_json = broker_json
+
+                                                        self.strategy_handler.stop_loss()
+
+                                                        # self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
+                                                        
+                                                        orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
                                                         strategy.save()
 
                                                 elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
-                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+
+                                                    when_called = "BOOK 50"
+
+                                                    self.strategy_handler.signal = signal
+                                                    self.strategy_handler.symbol = symbol
+                                                    self.strategy_handler.quantity = quantity
+                                                    self.strategy_handler.strategy = strategy
+                                                    self.strategy_handler.live_ltp = live_ltp
+                                                    self.strategy_handler.derivative_type = derivative_type
+                                                    self.strategy_handler._lot_size = lot_size
+                                                    self.strategy_handler.freeze_qty = freeze_qty
+                                                    self.strategy_handler.when_called = when_called
+                                                    self.strategy_handler.broker_json = broker_json
+
+                                                    self.strategy_handler.book_50()
+
+                                                    # self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+                                                    
                                                     strategy.save()
 
-                                                
                                     else:
                                         if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
+
                                             print("W"*100)
+
                                             if buy_status:
+
                                                 print(f"{symbol} - already bought")
+
                                                 if full_exit_status:
-                                                    self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
+
+                                                    when_called = "BUY"
+
+                                                    self.strategy_handler.signal = signal
+                                                    self.strategy_handler.symbol = symbol
+                                                    self.strategy_handler.quantity = quantity
+                                                    self.strategy_handler.strategy = strategy
+                                                    self.strategy_handler.live_ltp = buffer_value
+                                                    self.strategy_handler.derivative_type = derivative_type
+                                                    self.strategy_handler._lot_size = lot_size
+                                                    self.strategy_handler.freeze_qty = freeze_qty
+                                                    self.strategy_handler.broker_json = broker_json
+                                                    self.strategy_handler.when_called = when_called
+                                                   
+                                                    self.strategy_handler.buy()
+
+                                                    # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
+                                                    
                                                     strategy.save()
                                             else:
-                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
+
+                                                when_called = "BUY"
+
+                                                self.strategy_handler.signal = signal
+                                                self.strategy_handler.symbol = symbol
+                                                self.strategy_handler.quantity = quantity
+                                                self.strategy_handler.strategy = strategy
+                                                self.strategy_handler.live_ltp = buffer_value
+                                                self.strategy_handler.derivative_type = derivative_type
+                                                self.strategy_handler._lot_size = lot_size
+                                                self.strategy_handler.freeze_qty = freeze_qty
+                                                self.strategy_handler.broker_json = broker_json
+                                                self.strategy_handler.when_called = when_called
+                                               
+                                                self.strategy_handler.buy()
+
+                                                # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
+                                                
                                                 strategy.save()
                                         else:
                                             print("A"*100)        
@@ -547,25 +859,87 @@ class MainExecution:
                                             print("sell step 2")
                                         else:
                                             if live_ltp <= _full_exit:
-                                                self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+
+                                                self.strategy_handler.signal = signal
+                                                self.strategy_handler.symbol = symbol
+                                                self.strategy_handler.quantity = quantity
+                                                self.strategy_handler.strategy = strategy
+                                                self.strategy_handler.live_ltp = live_ltp
+                                                self.strategy_handler.derivative_type = derivative_type
+                                                self.strategy_handler._lot_size = lot_size
+                                                self.strategy_handler.freeze_qty = freeze_qty
+                                                self.strategy_handler.broker_json = broker_json
+
+                                                self.strategy_handler.full_exit()
+                                                # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
+
                                             else:
                                                 if live_ltp >= sl_first:
-                                                    self.strategy_handler.stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
-                                                    orders_logs.delay(signal, symbol, current_quantity, live_ltp, "sl_first", strategy.to_dict())
+
+                                                    self.strategy_handler.signal = signal
+                                                    self.strategy_handler.symbol = symbol
+                                                    self.strategy_handler.quantity = quantity
+                                                    self.strategy_handler.strategy = strategy
+                                                    self.strategy_handler.sl_first = sl_first
+                                                    self.strategy_handler.live_ltp = live_ltp
+                                                    self.strategy_handler.derivative_type = derivative_type
+                                                    self.strategy_handler._lot_size = lot_size
+                                                    self.strategy_handler.freeze_qty = freeze_qty
+                                                    self.strategy_handler.broker_json = broker_json
+
+                                                    self.strategy_handler.stop_loss()
+
+                                                    # self.strategy_handler.stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+                                                    orders_logs.delay(signal, symbol, quantity, live_ltp, "sl_first", strategy.to_dict())
                                                     strategy.save()
 
                                                 if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                                    self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
+                                                    
+                                                    self.strategy_handler.signal = signal
+                                                    self.strategy_handler.symbol = symbol
+                                                    self.strategy_handler.quantity = quantity
+                                                    self.strategy_handler.strategy = strategy
+                                                    self.strategy_handler.live_ltp = live_ltp
+                                                    self.strategy_handler.derivative_type = derivative_type
+                                                    self.strategy_handler._lot_size = lot_size
+                                                    self.strategy_handler.freeze_qty = freeze_qty
+                                                    self.strategy_handler.broker_json =  broker_json
+
+                                                    self.strategy_handler.book_50()
+                                                    # self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     strategy.save()
                                     else:
                                         if buy_status:
                                             print(f"{symbol} - already sold")
                                             if strategy.full_exit_status:
-                                                self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
+                                                self.strategy_handler.signal = signal
+                                                self.strategy_handler.symbol = symbol
+                                                self.strategy_handler.quantity = quantity
+                                                self.strategy_handler.strategy = strategy
+                                                self.strategy_handler.live_ltp = live_ltp
+                                                self.strategy_handler.derivative_type = derivative_type
+                                                self.strategy_handler._lot_size = lot_size
+                                                self.strategy_handler.freeze_qty = freeze_qty
+                                                self.strategy_handler.broker_json =  broker_json
+
+                                                self.strategy_handler.buy()
+                                                # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                                 strategy.save()
                                         else:
-                                            self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
+                                            self.strategy_handler.signal = signal
+                                            self.strategy_handler.symbol = symbol
+                                            self.strategy_handler.quantity = quantity
+                                            self.strategy_handler.strategy = strategy
+                                            self.strategy_handler.live_ltp = live_ltp
+                                            self.strategy_handler.derivative_type = derivative_type
+                                            self.strategy_handler._lot_size = lot_size
+                                            self.strategy_handler.freeze_qty = freeze_qty
+                                            self.strategy_handler.broker_json =  broker_json
+
+                                            self.strategy_handler.buy()
+
+                                            # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                             strategy.save()
 
                                 else:

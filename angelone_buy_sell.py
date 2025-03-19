@@ -1,22 +1,17 @@
 import os
-import json
-import pyotp
-from SmartApi import SmartConnect
 import logging
-
-import django
-# Set the default Django settings module
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
+import pyotp
 
 # Initialize Django
+import django
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 django.setup()
 
-from s2trade.settings import redis_client
+# Import custom modules after Django setup
+from SmartApi import SmartConnect
 from s2trade.apps.broker.models import Brokers
-
 from fyers_buy_sell import number_split
 from s2trade.apps.strategy.tasks import broker_orders_logs
-
 
 # Custom function to log success in bold green
 def success(message):
@@ -26,94 +21,99 @@ def success(message):
 def error(message):
     logging.error('\033[1;31m%s\033[0m', message)
 
-
 class AngeloneOrderManager:
 
-    
-    def __init__(self):
-        pass
+    def __init__(self, user=None, angelone_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, signal=None, angelone_token=None):
         
-    def angelone_place_buy_order(self, user,angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token):
-        
-        try:
-          
-            if exch_seg == "MCX":
-                quantity = quantity * to_dict.get("lot_size")
-                
-            client_id = user.get("client_id")
-            api_key = user.get("broker_credentials").get("api_key")
-            totp_key = user.get("broker_credentials").get("totp_key")
-            password = user.get("broker_credentials").get("password")
-    
-            totp = pyotp.TOTP(totp_key).now()
-                            
-            smartApi = SmartConnect(api_key)
-            smartApi.generateSession(client_id, password, totp)
-            
-            if quantity >= 1:
+        self.user = user
+        self.angelone_symbol = angelone_symbol
+        self.quantity = quantity
+        self.order_type = order_type
+        self.live_ltp = live_ltp
+        self.stop_price = stop_price
+        self.freeze_qty = freeze_qty
+        self.when_called = when_called
+        self.to_dict = to_dict
+        self.exch_seg = exch_seg
+        self.signal = signal
+        self.angelone_token = angelone_token
 
-                if quantity > freeze_qty:
-                    
-                    quantity_list = number_split(quantity, freeze_qty)
-                   
+
+    def angelone_place_buy_order(self):
+        try:
+
+            self.client_id = self.user.get("client_id")
+            self.api_key = self.user.get("broker_credentials").get("api_key")
+            self.totp_key = self.user.get("broker_credentials").get("totp_key")
+            self.password = self.user.get("broker_credentials").get("password")
+
+            self.totp = pyotp.TOTP(self.totp_key).now()
+            self.smartApi = SmartConnect(self.api_key)
+            self.smartApi.generateSession(self.client_id, self.password, self.totp)
+
+            quantity = self.quantity
+            if self.exch_seg == "MCX":
+                quantity = self.quantity * self.to_dict.get("lot_size")
+
+            if quantity >= 1:
+                if quantity > self.freeze_qty:
+                    quantity_list = number_split(quantity, self.freeze_qty)
+
                     for order_qty in quantity_list:
-                            
                         orderparams = {
                             "variety": "NORMAL",
-                            "tradingsymbol": angelone_symbol,
-                            "symboltoken": angelone_token,
+                            "tradingsymbol": self.angelone_symbol,
+                            "symboltoken": self.angelone_token,
                             "transactiontype": "BUY",
-                            "exchange": exch_seg,
-                            "ordertype": order_type,
+                            "exchange": self.exch_seg,
+                            "ordertype": self.order_type,
                             "producttype": "INTRADAY",
                             "duration": "DAY",
-                            "price": price,
+                            "price": self.live_ltp,
                             "squareoff": "0",
                             "stoploss": "0",
                             "quantity": int(order_qty)
                         }
 
-                        response = smartApi.placeOrderFullResponse(orderparams)
-                        success(f"PlaceBuyOrder Response : {response}")
+                        response = self.smartApi.placeOrderFullResponse(orderparams)
+                        success(f"PlaceBuyOrder Response: {response}")
 
                         order_id = response.get('data', {}).get('orderid')
                         message = response.get('message')
 
                         if response.get("message") == "SUCCESS":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "BUY", self.angelone_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, order_qty, price, when_called, to_dict)
-                                
-                else:   
-                    
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "BUY", self.angelone_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
+
+                else:
                     orderparams = {
                         "variety": "NORMAL",
-                        "tradingsymbol": angelone_symbol,
-                        "symboltoken": angelone_token,
+                        "tradingsymbol": self.angelone_symbol,
+                        "symboltoken": self.angelone_token,
                         "transactiontype": "BUY",
-                        "exchange": exch_seg,
-                        "ordertype": order_type,
+                        "exchange": self.exch_seg,
+                        "ordertype": self.order_type,
                         "producttype": "INTRADAY",
                         "duration": "DAY",
-                        "price": price,
+                        "price": self.live_ltp,
                         "squareoff": "0",
                         "stoploss": "0",
                         "quantity": quantity
                     }
 
-                    response = smartApi.placeOrderFullResponse(orderparams)
-                    print(f"PlaceBuyOrder Response : {response}")
+                    response = self.smartApi.placeOrderFullResponse(orderparams)
+                    print(f"PlaceBuyOrder Response: {response}")
 
                     order_id = response.get('data', {}).get('orderid')
                     message = response.get('message')
 
                     if response.get("message") == "SUCCESS":
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, price, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "BUY", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", angelone_symbol, quantity, price, when_called, to_dict)
-                            
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "BUY", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
             else:
-                # quntity 0 then pass
+                # Quantity 0 then pass
                 error(f"Quantity is {quantity}.")
                 pass
 
@@ -121,87 +121,81 @@ class AngeloneOrderManager:
             error(f"Buy order placement failed: {e}")
             pass
 
-
-    def angelone_place_sell_order(self,user, angelone_symbol, quantity,  order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token):
-        
+    def angelone_place_sell_order(self):
         try:
+            self.client_id = self.user.get("client_id")
+            self.api_key = self.user.get("broker_credentials").get("api_key")
+            self.totp_key = self.user.get("broker_credentials").get("totp_key")
+            self.password = self.user.get("broker_credentials").get("password")
 
-            client_id = user.get("client_id")
-            api_key = user.get("broker_credentials").get("api_key")
-            totp_key = user.get("broker_credentials").get("totp_key")
-            password = user.get("broker_credentials").get("password")
+            self.totp = pyotp.TOTP(self.totp_key).now()
+            self.smartApi = SmartConnect(self.api_key)
+            self.smartApi.generateSession(self.client_id, self.password, self.totp)
             
-            totp = pyotp.TOTP(totp_key).now()
-                            
-            smartApi = SmartConnect(api_key)
-            smartApi.generateSession(client_id, password, totp)
+            quantity = self.quantity
+            if self.exch_seg == "MCX":
+                quantity = self.quantity * self.to_dict.get("lot_size")
 
-            if exch_seg == "MCX":
-                quantity = quantity * to_dict.get("lot_size")
-                
             if quantity >= 1:
+                if quantity > self.freeze_qty:
+                    quantity_list = number_split(quantity, self.freeze_qty)
 
-                if quantity > freeze_qty:
-
-                    quantity_list = number_split(quantity, freeze_qty)
-                    
                     for order_qty in quantity_list:
-
                         orderparams = {
                             "variety": "NORMAL",
-                            "tradingsymbol": angelone_symbol,
-                            "symboltoken": angelone_token,
+                            "tradingsymbol": self.angelone_symbol,
+                            "symboltoken": self.angelone_token,
                             "transactiontype": "SELL",
-                            "exchange": exch_seg,
-                            "ordertype": order_type,
+                            "exchange": self.exch_seg,
+                            "ordertype": self.order_type,
                             "producttype": "INTRADAY",
                             "duration": "DAY",
-                            "price": live_ltp,
+                            "price": self.live_ltp,
                             "squareoff": "0",
                             "stoploss": "0",
                             "quantity": int(order_qty)
                         }
 
-                        response = smartApi.placeOrderFullResponse(orderparams)
-                        success(f"PlaceBuyOrder Response : {response}")
+                        response = self.smartApi.placeOrderFullResponse(orderparams)
+                        success(f"PlaceSellOrder Response: {response}")
 
                         order_id = response.get('data', {}).get('orderid')
                         message = response.get('message')
 
                         if response.get("message") == "SUCCESS":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "SELL", self.angelone_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, order_qty, live_ltp, when_called, to_dict)
-                                
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "SELL", self.angelone_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
+
                 else:
                     orderparams = {
                         "variety": "NORMAL",
-                        "tradingsymbol": angelone_symbol,
-                        "symboltoken": angelone_token,
+                        "tradingsymbol": self.angelone_symbol,
+                        "symboltoken": self.angelone_token,
                         "transactiontype": "SELL",
-                        "exchange": exch_seg,
-                        "ordertype": order_type,
+                        "exchange": self.exch_seg,
+                        "ordertype": self.order_type,
                         "producttype": "INTRADAY",
                         "duration": "DAY",
-                        "price": live_ltp,
+                        "price": self.live_ltp,
                         "squareoff": "0",
                         "stoploss": "0",
                         "quantity": quantity
                     }
 
-                    response = smartApi.placeOrderFullResponse(orderparams)
-                    success(f"PlaceBuyOrder Response : {response}")
+                    response = self.smartApi.placeOrderFullResponse(orderparams)
+                    success(f"PlaceSellOrder Response: {response}")
 
                     order_id = response.get('data', {}).get('orderid')
                     message = response.get('message')
 
                     if response.get("message") == "SUCCESS":
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "SELL", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", angelone_symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, self.client_id, message, "SELL", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
 
         except Exception as e:
-            error(f"Buy order placement failed: {e}")
+            error(f"Sell order placement failed: {e}")
             pass
 
 
@@ -210,7 +204,7 @@ if __name__ == "__main__":
     angelone_symbol="NATURALGAS24MAR25350CE"
     quantity=3
     order_type="LIMIT"
-    price=24
+    live_ltp=24
     stop_price=0
     freeze_qty=90000
     when_called="BUY" 
@@ -221,5 +215,4 @@ if __name__ == "__main__":
     angelone_token="446427"
 
     angle = AngeloneOrderManager()
-
-    angle.angelone_place_buy_order(angelone_symbol, quantity,  order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token)
+    angle.angelone_place_buy_order(angelone_symbol, quantity,  order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token)

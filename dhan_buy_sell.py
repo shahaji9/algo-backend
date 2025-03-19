@@ -26,34 +26,42 @@ def error(message):
 
 
 class DhanOrderManager:
-
     
-    def __init__(self):
-        pass
+    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None):
+        self.user = user
+        self.dhan_symbol = dhan_symbol
+        self.quantity = quantity
+        self.order_type = order_type
+        self.live_ltp = live_ltp
+        self.stop_price = stop_price
+        self.freeze_qty = freeze_qty
+        self.when_called = when_called
+        self.to_dict = to_dict
+        self.exch_seg = exch_seg
+        self.dhan_token = dhan_token
 
-    def dhan_place_buy_order(self,user, dhan_symbol, quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token):
+    def dhan_place_buy_order(self):
         
         try:
-               
-            client_id = user.get("client_id")
-            access_token = user.get("access_token")
+            # Use self.<variable_name> instead of direct references
+            client_id = self.user.get("client_id")
+            access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
 
-            if quantity >= 1:
-                if quantity > freeze_qty:
-                    quantity_list = number_split(quantity, freeze_qty)
+            if self.quantity >= 1:
+                if self.quantity > self.freeze_qty:
+                    quantity_list = number_split(self.quantity, self.freeze_qty)
                 
                     for order_qty in quantity_list:
-
                         response = dhan.place_order(
-                            security_id=dhan_token,          
-                            exchange_segment=exch_seg,
+                            security_id=self.dhan_token,          
+                            exchange_segment=self.exch_seg,
                             transaction_type=dhan.BUY,
                             quantity=int(order_qty),
-                            order_type=order_type,
+                            order_type=self.order_type,
                             product_type=dhan.INTRA,
-                            price=price
+                            price=self.live_ltp
                         )
 
                         print(f"{response}")
@@ -64,19 +72,19 @@ class DhanOrderManager:
                         print(message)
 
                         if response.get('status') == "success":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, order_qty, price, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                                     
                 else:
                     response = dhan.place_order(
-                        security_id=dhan_token,          
-                        exchange_segment=exch_seg,
+                        security_id=self.dhan_token,          
+                        exchange_segment=self.exch_seg,
                         transaction_type=dhan.BUY,
-                        quantity=int(quantity),
-                        order_type=order_type,
+                        quantity=int(self.quantity),
+                        order_type=self.order_type,
                         product_type=dhan.INTRA,
-                        price=price
+                        price=self.live_ltp
                     )
 
                     print(f"{response}")
@@ -84,13 +92,13 @@ class DhanOrderManager:
                     message = response.get('data', {})
 
                     if response.get('status') == "success":
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", dhan_symbol, quantity, price, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                                     
             else:
-                # quntity 0 then pass
-                error(f"Quantity is {quantity}.")
+                # quantity 0 then pass
+                error(f"Quantity is {self.quantity}.")
                 pass
 
         except Exception as e:
@@ -98,29 +106,29 @@ class DhanOrderManager:
             pass
 
 
-    def dhan_place_sell_order(self,user, dhan_symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token):
+    def dhan_place_sell_order(self):
         
         try:
-                
-            client_id = user.get("client_id")
-            access_token = user.get("access_token")
+            # Use self.<variable_name> instead of direct references
+            client_id = self.user.get("client_id")
+            access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
 
-            if quantity >= 1:
-                if quantity > freeze_qty:
-                    quantity_list = number_split(quantity, freeze_qty)
+            if self.quantity >= 1:
+                if self.quantity > self.freeze_qty:
+                    quantity_list = number_split(self.quantity, self.freeze_qty)
                     
                     for order_qty in quantity_list:
 
                         response = dhan.place_order(
-                            security_id=dhan_token,          
-                            exchange_segment=exch_seg,
+                            security_id=self.dhan_token,          
+                            exchange_segment=self.exch_seg,
                             transaction_type=dhan.SELL,
                             quantity=int(order_qty),
-                            order_type=order_type,
+                            order_type=self.order_type,
                             product_type=dhan.INTRA,
-                            price=live_ltp
+                            price=self.live_ltp
                         )
 
                         success(f"{response}")
@@ -129,19 +137,19 @@ class DhanOrderManager:
                         message = response.get('data', {})
 
                         if response.get('status') == "success":
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                         else:
-                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, order_qty, live_ltp, when_called, to_dict)
+                            broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, order_qty, self.live_ltp, self.when_called, self.to_dict)
                                     
                 else:
                     response = dhan.place_order(
-                        security_id=dhan_token,          
-                        exchange_segment=exch_seg,
+                        security_id=self.dhan_token,          
+                        exchange_segment=self.exch_seg,
                         transaction_type=dhan.SELL,
-                        quantity=quantity,
-                        order_type=order_type,
+                        quantity=int(self.quantity),
+                        order_type=self.order_type,
                         product_type=dhan.INTRA,
-                        price=live_ltp
+                        price=self.live_ltp
                     )
 
                     success(f"{response}")
@@ -150,13 +158,13 @@ class DhanOrderManager:
                     message = response.get('data', {})
 
                     if response.get('status') == "success":
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                     else:
-                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", dhan_symbol, quantity, live_ltp, when_called, to_dict)
+                        broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                                     
             else:
-                # quntity 0 then pass
-                error(f"Quantity is {quantity}.")
+                # quantity 0 then pass
+                error(f"Quantity is {self.quantity}.")
                 pass
 
         except Exception as e:
@@ -167,10 +175,10 @@ if __name__ == "__main__":
 
     order_type="LIMIT"
     dhan_token="839888"
-    price="100"
+    live_ltp="100"
     dhan_symbol ="SENSEX-Feb2025-75000-CE"
     quantity = 1000
     exch_seg ="BSE_FNO"
     dhan = DhanOrderManager()
 
-    dhan.dhan_place_buy_order(dhan_symbol, quantity, order_type, price, 0, 1000, "buy", {"":""}, exch_seg, dhan_token)
+    dhan.dhan_place_buy_order(dhan_symbol, quantity, order_type, live_ltp, 0, 1000, "buy", {"":""}, exch_seg, dhan_token)
