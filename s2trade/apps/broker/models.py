@@ -106,7 +106,7 @@ class IndicesMaster(Comman):
 class Follow(Comman):
 
     follower = models.ForeignKey(UserDematAccount, related_name='following', on_delete=models.PROTECT)
-    followed = models.ManyToManyField(UserDematAccount, null=True, blank=True, related_name='followers')
+    followed = models.ManyToManyField(UserDematAccount, blank=True, related_name='followers')
 
     def save(self, *args, **kwargs):
         # Save the Follow object first
