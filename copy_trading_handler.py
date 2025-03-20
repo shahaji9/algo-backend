@@ -16,7 +16,7 @@ from s2trade.apps.broker.models import Brokers
 # BrokerOrderProcessor
 class CopyTradingBrokerOrderProcessor:
 
-    def __init__(self,  max_workers=10):
+    def __init__(self, max_workers=10):
 
         self.max_workers = max_workers
         

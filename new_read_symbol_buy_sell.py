@@ -168,7 +168,7 @@ class StrategyHandler:
         exchange = list_symbol[0]
         if "MCX" in exchange:
             book50_quantity = book50_quantity / self._lot_size
-        self.strategy.current_quantity = self.current_quantity - book50_quantity
+        self.strategy.current_quantity = self.quantity - book50_quantity
 
         # ----------------------------
         # buy or long section  start
