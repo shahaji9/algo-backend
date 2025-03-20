@@ -198,7 +198,7 @@ class CopyTradingDhanOrderManager:
         """Determine the order type based on order_type value."""
         if self.order_type == 'LIMIT' or self.order_type == "LMT":
             return dhanhq.LIMIT
-        elif self.order_type == 'MARKET':
+        elif self.order_type == 'MARKET' or self.order_type == "MKT":
             return dhanhq.MARKET
         elif self.order_type == 'SL':
             return dhanhq.SL
@@ -369,7 +369,7 @@ class CopyTradingFyersOrderManager:
                     "type":self.order_type,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
-                    "limitPrice": 0,
+                    "limitPrice": self.price,
                     "stopPrice": self.stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
