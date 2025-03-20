@@ -80,6 +80,7 @@ class CopyTradingBrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
+
                     self.dhan.user = user
                     self.dhan.dhan_symbol = dhan_symbol
                     self.dhan.quantity = quantity

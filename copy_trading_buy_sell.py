@@ -159,9 +159,8 @@ class CopyTradingAngeloneOrderManager:
 
 # DhanOrderManager
 class CopyTradingDhanOrderManager:
-    
+
     def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, price=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None):
-        
         self.user = user
         self.dhan_symbol = dhan_symbol
         self.quantity = quantity
@@ -174,24 +173,56 @@ class CopyTradingDhanOrderManager:
         self.exch_seg = exch_seg
         self.dhan_token = dhan_token
 
+    def get_exchange_segment(self):
+        """Determine the exchange segment based on exch_seg value."""
+        if self.exch_seg == 'NSE':
+            return 'NSE_EQ'
+        elif self.exch_seg == 'BSE':
+            return 'BSE_EQ'
+        elif self.exch_seg == 'CUR':
+            return 'NSE_CURRENCY'
+        elif self.exch_seg == 'MCX':
+            return 'MCX_COMM'
+        elif self.exch_seg == 'FNO':
+            return 'NSE_FNO'
+        elif self.exch_seg == 'NSE_FNO':
+            return 'NSE_FNO'
+        elif self.exch_seg == 'BSE_FNO':
+            return 'BSE_FNO'
+        elif self.exch_seg == 'INDEX':
+            return 'IDX_I'
+        else:
+            raise ValueError(f"Unknown exchange segment: {self.exch_seg}")
+
+    def get_order_type(self):
+        """Determine the order type based on order_type value."""
+        if self.order_type == 'LIMIT' or self.order_type == "LMT":
+            return dhanhq.LIMIT
+        elif self.order_type == 'MARKET':
+            return dhanhq.MARKET
+        elif self.order_type == 'SL':
+            return dhanhq.SL
+        elif self.order_type == 'SLM':
+            return dhanhq.SLM
+        else:
+            raise ValueError(f"Unknown order type: {self.order_type}")
 
     def dhan_place_buy_order(self):
-
         try:
-
             client_id = self.user.get("client_id")
             access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
+            exch_seg = self.get_exchange_segment()
+            order_type = self.get_order_type()
 
             if self.quantity >= 1:
-            
                 response = dhan.place_order(
-                    security_id=self.dhan_token,          
-                    exchange_segment=self.exch_seg,
+                    security_id=self.dhan_token,
+                    exchange_segment=exch_seg,
                     transaction_type=dhan.BUY,
                     quantity=int(self.quantity),
-                    order_type=self.order_type,
+                    order_type=order_type,
                     product_type=dhan.INTRA,
                     price=self.price
                 )
@@ -204,9 +235,8 @@ class CopyTradingDhanOrderManager:
                     broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                 else:
                     broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
-                                    
             else:
-                # quntity 0 then pass
+                # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
                 pass
 
@@ -214,30 +244,27 @@ class CopyTradingDhanOrderManager:
             error(f"Buy order placement failed: {e}")
             pass
 
-
     def dhan_place_sell_order(self):
-        
         try:
-                
             client_id = self.user.get("client_id")
             access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
+            exch_seg = self.get_exchange_segment()  # Common exchange segment logic
+            order_type = self.get_order_type()  # Common order type logic
 
             if self.quantity >= 1:
-                
                 response = dhan.place_order(
-                    security_id=self.dhan_token,          
-                    exchange_segment=self.exch_seg,
+                    security_id=self.dhan_token,
+                    exchange_segment=exch_seg,
                     transaction_type=dhan.SELL,
                     quantity=self.quantity,
-                    order_type=self.order_type,
+                    order_type=order_type,
                     product_type=dhan.INTRA,
                     price=self.price
                 )
 
                 success(f"{response}")
-            
                 order_id = response.get('data', {}).get('orderId')
                 message = response.get('data', {})
 
@@ -245,9 +272,8 @@ class CopyTradingDhanOrderManager:
                     broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                 else:
                     broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
-                                    
             else:
-                # quntity 0 then pass
+                # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
                 pass
 
