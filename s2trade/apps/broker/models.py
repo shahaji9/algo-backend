@@ -123,7 +123,7 @@ class Follow(Comman):  # Ensure it extends models.Model
         redis_client.set(redis_key, json.dumps(all_followed_user_data))
 
     def delete(self, *args, **kwargs):
-        redis_key = f"copy_trading_{self.follower.client_id}"
+        redis_key =  f"copy_trading_{self.follower.client_id}_token_{self.follower.access_token}"
         redis_client.delete(redis_key)
         super().delete(*args, **kwargs)
 
