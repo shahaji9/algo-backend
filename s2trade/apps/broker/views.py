@@ -1253,44 +1253,33 @@ class FollowTrader(generics.CreateAPIView):
         return Follow.objects.filter(is_active=True).all()
 
     def create(self, request, *args, **kwargs):
-       
         follower_id = request.data.get('follower_id')
         followed_id = request.data.get('followed_id')
 
         if follower_id == followed_id:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Cannot follow yourself.", error_details=follower_id)
-        
-        # Get the followed user object (assuming it's a list of ids)
+
         follower_user = UserDematAccount.objects.filter(id=follower_id).first()
+        followed_user = UserDematAccount.objects.filter(id=followed_id).first()
 
         if not follower_user:
             return error_response(status_code=404, message="Follower user does not exist.", error_details=follower_id)
-        
-        followed_user = UserDematAccount.objects.filter(id=followed_id).first()
 
         if not followed_user:
             return error_response(status_code=404, message="Followed user does not exist.", error_details=followed_id)
 
         if not follower_user.is_master:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="The follower user is not the master.", error_details=follower_id)
-            
-                
-        # Get the Follow instance where the follower matches
-        follow_instance = Follow.objects.filter(follower=follower_id).first()
-        
-        if follow_instance==None:
-            obj = Follow(follower=follower_user, created_by=self.request.user, updated_by=self.request.user)
-            obj.save()
-            obj.followed.add(followed_user)
-            return ok_response(data=followed_user.full_name, message="Follow user successfully.")
 
-        if not followed_user==None and followed_user in follow_instance.followed.all():
+        # Ensure a Follow instance exists
+        follow_instance, created = Follow.objects.get_or_create(follower=follower_user, defaults={'created_by': self.request.user, 'updated_by': self.request.user})
+
+        if followed_user in follow_instance.followed.all():
             follow_instance.followed.remove(followed_user)
-            return ok_response(data=followed_user.full_name, message="Unfollow user successfully.")
+            return ok_response(data=followed_user.full_name, message="Unfollowed user successfully.")
         else:
-            follow_instance.followed.add(followed_user) 
-            return ok_response(data=followed_user.full_name, message="Follow user successfully.")
-        
+            follow_instance.followed.add(followed_user)
+            return ok_response(data=followed_user.full_name, message="Followed user successfully.")
 
 
 class ViewFollowers(generics.ListAPIView):

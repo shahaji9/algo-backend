@@ -3,7 +3,8 @@ from django.db import models
 from s2trade.apps.accounts.models import Comman,User
 from s2trade.settings import redis_client
 from django.core.exceptions import ValidationError
-
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 # class Brokers
 class Brokers(Comman):
 
@@ -100,47 +101,40 @@ class IndicesMaster(Comman):
 
     def __str__(self):
         return self.symbol
-
-
-# Follow model
-class Follow(Comman):
-
+class Follow(Comman):  # Ensure it extends models.Model
     follower = models.ForeignKey(UserDematAccount, related_name='following', on_delete=models.PROTECT)
     followed = models.ManyToManyField(UserDematAccount, blank=True, related_name='followers')
 
-    def save(self, *args, **kwargs):
-        # Save the Follow object first
-        super(Follow, self).save(*args, **kwargs)
-
+    def save_follow_data_to_redis(self):
+        """
+        Function to save the follower's data to Redis when the followed list changes.
+        """
         redis_key = f"copy_trading_{self.follower.client_id}_token_{self.follower.access_token}"
-
-        # Prepare a dictionary to hold all followed users' data
-        all_followed_user_data = []
-
-        # Loop through followed users and gather their data
-        for ff in self.followed.all():
-
-            followed_user_data = {
+        all_followed_user_data = [
+            {
                 'client_id': ff.client_id,
                 'broker_name': ff.broker.broker_name,
                 'access_token': ff.access_token,
                 'broker_credentials': ff.broker_credentials
             }
-
-            all_followed_user_data.append(followed_user_data)
-
-
+            for ff in self.followed.all()
+        ]
+        
         redis_client.set(redis_key, json.dumps(all_followed_user_data))
 
     def delete(self, *args, **kwargs):
         redis_key = f"copy_trading_{self.follower.client_id}"
         redis_client.delete(redis_key)
-
-        super().delete(*args, **kwargs)    
-
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.follower.full_name}"
+
+# **Signal to handle changes in the ManyToManyField**
+@receiver(m2m_changed, sender=Follow.followed.through)
+def update_redis_on_follow_change(sender, instance, action, **kwargs):
+    if action in ["post_add", "post_remove", "post_clear"]:
+        instance.save_follow_data_to_redis()
 
 class UserDematAccountLog(models.Model):
     status = models.CharField(max_length=150, null=False, blank=False)
