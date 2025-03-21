@@ -80,6 +80,7 @@ class CopyTradingBrokerOrderProcessor:
                     dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                     exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
+
                     self.dhan.user = user
                     self.dhan.dhan_symbol = dhan_symbol
                     self.dhan.quantity = quantity
@@ -199,11 +200,14 @@ class CopyTradingBrokerOrderProcessor:
                     
                     fyers_symbol = broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
 
+                    live_ltp = price
+
                     if order_type == "LMT":
                         ord_type = 1
                     
                     if order_type == "MKT":
                         ord_type = 2
+                        price = 0
 
                     if order_type == "SL-M":
                         ord_type = 3
@@ -211,12 +215,12 @@ class CopyTradingBrokerOrderProcessor:
                     if order_type == "SL":
                         ord_type = 4
                     
-                    live_ltp = price
+                    
                     self.fyers.live_ltp = live_ltp 
                     self.fyers.symbol = fyers_symbol
                     self.fyers.signal = signal
                     self.fyers.quantity = quantity
-                    self.fyers.order_type = order_type
+                    self.fyers.order_type = ord_type
                     self.fyers.price = price
                     self.fyers.stop_price = stop_price
                     self.fyers.freeze_qty = freeze_qty

@@ -1277,17 +1277,19 @@ class FollowTrader(generics.CreateAPIView):
                 
         # Get the Follow instance where the follower matches
         follow_instance = Follow.objects.filter(follower=follower_id).first()
-
+        
         if follow_instance==None:
             obj = Follow(follower=follower_user, created_by=self.request.user, updated_by=self.request.user)
             obj.save()
+            obj.followed.add(followed_user)
+            return ok_response(data=followed_user.full_name, message="Follow user successfully.")
 
         if not followed_user==None and followed_user in follow_instance.followed.all():
             follow_instance.followed.remove(followed_user)
-            return ok_response(data=followed_user.full_name, message="Unfollowe users successfully.")
+            return ok_response(data=followed_user.full_name, message="Unfollow user successfully.")
         else:
             follow_instance.followed.add(followed_user) 
-            return ok_response(data=followed_user.full_name, message="Followe users successfully.")
+            return ok_response(data=followed_user.full_name, message="Follow user successfully.")
         
 
 
