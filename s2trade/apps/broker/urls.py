@@ -79,7 +79,7 @@ urlpatterns = [
     path('angelone-orders/', AngelOneOrdersAPIView.as_view(), name='angelone-orders'),
     path('broker-login/', BrokerLoginAPIView.as_view(), name='broker-login'),
     path('dhan-orders/', DhanOrdersAPIView.as_view(), name='dhan-orders'),
-    path('broker-orders/', BrokerOrdersAPIView.as_view(), name='dhan-orders'),
+    path('broker-orders/', BrokerOrdersAPIView.as_view(), name='broker-orders'),
 
     # Get funds
     path('fetch-fund/', FetchFund.as_view(), name='fetch-fund'),
