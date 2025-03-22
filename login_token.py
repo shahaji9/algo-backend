@@ -144,6 +144,7 @@ for user in users:
                 print(f"{GREEN} Succefully login user with Access Token")
 
                 user.access_token = response_data.get("access_token")
+                user.is_logged_in = True
                 user.save()
             else:
                 error_message = f"Access token not fetched for user {user.id}. Response: {response.text}"
@@ -247,6 +248,7 @@ for user in users:
             # You can return success or handle it here as needed
             user.access_token = user_access_token
             user.refresh_token = user_refresh_token
+            user.is_logged_in = True
             user.save()
             logging.info(f"Successfully logged in user {user.id} with Access and Refresh Tokens.")  # Log success
             print(f'{GREEN} {user.full_name } Succefully login user with Access and Refresh Token.')
