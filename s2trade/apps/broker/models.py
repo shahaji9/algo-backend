@@ -1,9 +1,8 @@
 import json
 from django.db import models
-from s2trade.apps.accounts.models import Comman,User
+from s2trade.apps.accounts.models import Comman, User
 from s2trade.settings import redis_client
-from django.core.exceptions import ValidationError
-from django.db.models.signals import m2m_changed
+from django.db.models.signals import m2m_changed, post_save
 from django.dispatch import receiver
 # class Brokers
 class Brokers(Comman):
@@ -89,27 +88,18 @@ class UserDematAccount(Comman):
     def __str__(self):
         return f"{self.broker.broker_name} - {self.client_id}"
     
-
-# class IndicesMaster
-class IndicesMaster(Comman):
-    exchange = models.CharField(max_length=10, null=False, blank=False)
-    symbol = models.CharField(max_length=20, null=False, blank=False, unique=True)
-    lot = models.IntegerField(null=False, blank=False, default=0)
-    lot_size = models.IntegerField(null=False, blank=False, default=0)
-    freeze_qty = models.IntegerField(null=False, blank=False, default=0)
-    buffer_value = models.FloatField(blank=True, null=True, default=0.00)
-
-    def __str__(self):
-        return self.symbol
+    
 class Follow(Comman):  # Ensure it extends models.Model
     follower = models.ForeignKey(UserDematAccount, related_name='following', on_delete=models.PROTECT)
     followed = models.ManyToManyField(UserDematAccount, blank=True, related_name='followers')
 
     def save_follow_data_to_redis(self):
+       
         """
         Function to save the follower's data to Redis when the followed list changes.
         """
         redis_key = f"copy_trading_{self.follower.client_id}_token_{self.follower.access_token}"
+       
         all_followed_user_data = [
             {
                 'client_id': ff.client_id,
@@ -119,7 +109,7 @@ class Follow(Comman):  # Ensure it extends models.Model
             }
             for ff in self.followed.all()
         ]
-        
+
         redis_client.set(redis_key, json.dumps(all_followed_user_data))
 
     def delete(self, *args, **kwargs):
@@ -129,6 +119,32 @@ class Follow(Comman):  # Ensure it extends models.Model
 
     def __str__(self):
         return f"{self.follower.full_name}"
+
+@receiver(post_save, sender=UserDematAccount)
+def update_follow_redis_on_userdemat_account_update(sender, instance, created, **kwargs):
+    """
+    Triggered after a UserDematAccount object is created or updated.
+    It checks the Follow model and updates Redis with new data.
+    """
+   
+    try:
+        # Get the related Follow object where this instance is either the follower or followed
+        follow_objects = Follow.objects.filter(follower=instance.id)
+        
+        # Update the Redis for the followers of this UserDematAccount
+        for follow in follow_objects:
+            follow.save_follow_data_to_redis()
+
+        # Also check if this instance is a followed account in any Follow model
+        follow_objects = Follow.objects.filter(followed__in=[instance.id])
+
+    
+        for follow in follow_objects:
+            follow.save_follow_data_to_redis()
+    
+    except Follow.DoesNotExist:
+        pass  # If no Follow object exists for this UserDematAccount, just ignore
+
 
 # **Signal to handle changes in the ManyToManyField**
 @receiver(m2m_changed, sender=Follow.followed.through)
@@ -158,3 +174,15 @@ class UserDematAccountLog(models.Model):
 
     def __str__(self):
         return f"Log - {self.client_id} "        
+
+# class IndicesMaster
+class IndicesMaster(Comman):
+    exchange = models.CharField(max_length=10, null=False, blank=False)
+    symbol = models.CharField(max_length=20, null=False, blank=False, unique=True)
+    lot = models.IntegerField(null=False, blank=False, default=0)
+    lot_size = models.IntegerField(null=False, blank=False, default=0)
+    freeze_qty = models.IntegerField(null=False, blank=False, default=0)
+    buffer_value = models.FloatField(blank=True, null=True, default=0.00)
+
+    def __str__(self):
+        return self.symbol        
