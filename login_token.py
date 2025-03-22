@@ -249,7 +249,7 @@ for user in users:
             user.refresh_token = user_refresh_token
             user.save()
             logging.info(f"Successfully logged in user {user.id} with Access and Refresh Tokens.")  # Log success
-            print(f'{GREEN} Succefully login user with Access and Refresh Token.')
+            print(f'{GREEN} {user.full_name } Succefully login user with Access and Refresh Token.')
 
         except Exception as e:
             error_message = f"Error while logging in user {user.id}: {str(e)}"
