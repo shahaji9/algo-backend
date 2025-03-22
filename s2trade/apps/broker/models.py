@@ -40,6 +40,7 @@ class UserDematAccount(Comman):
     fund = models.FloatField(null=False, blank=False, default=0.0)
     used_percentage = models.IntegerField(null=True, blank=True, choices=PERCENTAGE_CHOICES)
     access_token = models.TextField(null=True, blank=True)
+    refresh_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
     strategies = models.JSONField(default=list, null=True, blank=True)
 

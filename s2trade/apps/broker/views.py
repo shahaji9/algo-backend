@@ -150,16 +150,19 @@ class FyersLoginAPIView(APIView):
             parsed = urlparse(url)
             auth_code = parse_qs(parsed.query)['auth_code'][0]
             session.set_token(auth_code)
+
+            print("*"*100)
+            print(auth_code)
+            print("*"*100)
             
             # Generate token and store the access token
             response = session.generate_token()
             access_token = response.get("access_token", None)
-
-            print("*"*100)
-            print("access_token")
+            refresh_token = response.get("refresh_token", None)
 
             if access_token:
                 bk.access_token = access_token
+                bk.refresh_token = refresh_token
                 bk.is_logged_in = True
                 bk.save()  
 
