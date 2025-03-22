@@ -115,7 +115,10 @@ class Follow(Comman):  # Ensure it extends models.Model
                 'client_id': ff.client_id,
                 'broker_name': ff.broker.broker_name,
                 'access_token': ff.access_token,
-                'broker_credentials': ff.broker_credentials
+                'broker_credentials': ff.broker_credentials,
+                'token_valid':ff.token_valid,
+                'is_logged_in':ff.is_logged_in,
+                'trading_disabled':ff.trading_disabled
             }
             for ff in self.followed.all()
         ]
