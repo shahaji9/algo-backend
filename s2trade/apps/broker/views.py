@@ -32,6 +32,7 @@ from fyers_apiv3 import fyersModel
 from dhanhq import dhanhq
 
 from s2trade.apps.strategy.tasks import log_demat_account_creation
+from s2trade.apps.broker.models import Brokers
 
 BASE_URL = "https://api-t2.fyers.in/vagator/v2"
 BASE_URL_2 = "https://api.fyers.in/api/v2"
@@ -654,24 +655,39 @@ class FyerProfileAPIView(APIView):
 
         try:
             # bk = UserDematAccount.objects.filter(is_active=True).first()
-            bk = UserDematAccount.objects.get(client_id=client_id,access_token=access_token)
+            bk = UserDematAccount.objects.get(client_id=client_id)
+            if bk.broker.broker_name == Brokers.BrokerNames.FYERS:
+                APP_ID = client_id
+                access_token = bk.access_token
+                APP_TYPE = bk.broker_credentials.get("app_type")
 
-            APP_ID = client_id
-            access_token = bk.access_token
-            APP_TYPE = bk.broker_credentials.get("app_type")
-
-            client_id = f'{APP_ID}-{APP_TYPE}'
-            
-            # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
-            fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
-
-            # Make a request to get the user profile information
-            response = fyers.get_profile()
-            if(response.get("code") == 200):
-                return ok_response(data=response.get("data"), message="Successfully fetch broker profile.")   
-            else:
-                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+                client_id = f'{APP_ID}-{APP_TYPE}'
                 
+                # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+                fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+                # Make a request to get the user profile information
+                response = fyers.get_profile()
+                if(response.get("code") == 200):
+                    print(response.get("data"))
+                    return ok_response(data=response.get("data"), message="Successfully fetch broker profile.")   
+                else:
+                    return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+            elif bk.broker.broker_name == Brokers.BrokerNames.ANGELONE:
+                client_id =client_id
+                api_key = bk.broker_credentials.get("api_key")
+                totp_key = bk.broker_credentials.get("totp_key")
+                password = bk.broker_credentials.get("password")
+
+                totp = pyotp.TOTP(totp_key).now()
+                smartApi = SmartConnect(api_key)
+                smartApi.generateSession(client_id, password, totp)
+                response = smartApi.getProfile(smartApi.refresh_token)
+                print(response.get("data"))
+                return ok_response(data=response.get("data"), message="Successfully fetch broker profile.")   
+
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="UserDematAccount with the given client_id does not exist", error_details=client_id)
+
             
         except UserDematAccount.DoesNotExist:
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Token is expired. Please Login First.", error_details=client_id)
