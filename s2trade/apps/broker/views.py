@@ -643,7 +643,7 @@ class DeleteIndicesMaster(generics.RetrieveDestroyAPIView):
 
 # Fetch DMat accountProfile 
 
-class FyerProfileAPIView(APIView):
+class DematProfileAPIView(APIView):
     def post(self, request):
         client_id = request.data.get("client_id")
         access_token = request.data.get("access_token")

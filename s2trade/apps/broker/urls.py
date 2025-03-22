@@ -5,7 +5,7 @@ from .views import (
     ToggleTradingStatus,
     ToggleIsMasterStatus,
 
-    FyerProfileAPIView,
+    DematProfileAPIView,
     FyerOrdersAPIView,
     FyerOrdersExitAPIView,
     
@@ -49,9 +49,9 @@ urlpatterns = [
     path('toggle-is-master/<str:client_id>/', ToggleIsMasterStatus.as_view(), name='toggle-is-master'),
 
 
-    path('fyers-profile/', FyerProfileAPIView.as_view(), name='fyers-profile'),
-    path('fyers-orders/', FyerOrdersAPIView.as_view(), name='fyers-profile'),
-    path('fyers-orders-exit/', FyerOrdersExitAPIView.as_view(), name='fyers-profile'),
+    path('demat-profile/', DematProfileAPIView.as_view(), name='demat-profile'),
+    path('fyers-orders/', FyerOrdersAPIView.as_view(), name='fyers-orders'),
+    path('fyers-orders-exit/', FyerOrdersExitAPIView.as_view(), name='fyers-orders-exit'),
 
     # BROKER URLS 
     path('view-brokers/', ViewBrokers.as_view(), name='view-broker'),
