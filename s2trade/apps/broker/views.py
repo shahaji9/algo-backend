@@ -1248,7 +1248,18 @@ class ToggleIsMasterStatus(APIView):
             instance.is_master = True  # If it's False, set it to True
         
         instance.save()  # Save the changes
-        
+        print("instance.is_master:::")
+        print(instance.is_master)
+        if not instance.is_master:
+            print(client_id)
+            redis_key = f"*copy_trading_{client_id}*"
+            print(redis_key)
+            # Fetch all matching keys
+            keys_to_delete = redis_client.scan_iter(redis_key)
+
+            # Delete the keys
+            for key in keys_to_delete:
+                redis_client.delete(key)
           # Manually create a response data dict
         response_data = {
             "client_id": instance.client_id,
