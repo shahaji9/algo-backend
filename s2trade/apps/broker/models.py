@@ -42,7 +42,7 @@ class UserDematAccount(Comman):
     access_token = models.TextField(null=True, blank=True)
     refresh_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
-    strategies = models.JSONField(default=list, null=True, blank=True)
+    strategies = models.JSONField(default=dict, null=True, blank=True)
 
     token_valid = models.BooleanField(default=False)  
     is_logged_in = models.BooleanField(default=False)  
@@ -56,7 +56,7 @@ class UserDematAccount(Comman):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-
+        
         data = {
             'client_id': self.client_id,
             'fund': self.fund,

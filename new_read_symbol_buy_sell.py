@@ -195,6 +195,7 @@ class StrategyHandler:
                 self.order_manager.to_dict = self. strategy.to_dict()
                 self.order_manager.signal = self.signal
                 self.order_manager.broker_json = self.broker_json  
+                self.order_manager._lot_size = self._lot_size  
 
                 self.order_manager.place_sell_orders()   
                 # self.order_manager.place_sell_orders(symbol,int(book50_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty, when_called, strategy.to_dict(),signal, broker_json)
@@ -687,7 +688,7 @@ class MainExecution:
                                         else:
                                             if live_ltp >= _full_exit and full_exit_status:
 
-                                                when_called ="FULL EXIT"
+                                                when_called ="FULL_EXIT"
 
                                                 self.strategy_handler.signal = signal
                                                 self.strategy_handler.symbol = symbol
@@ -708,7 +709,7 @@ class MainExecution:
                                             else:
                                                 if live_ltp >= target:
 
-                                                    when_called = "FULL EXIT"
+                                                    when_called = "FULL_EXIT"
 
                                                     self.strategy_handler.signal = signal
                                                     self.strategy_handler.symbol = symbol
@@ -731,7 +732,7 @@ class MainExecution:
                                                     if live_ltp <= sl_second:
 
                                                         print("Executing the second stop loss order.")
-                                                        when_called = "SL SECOND"
+                                                        when_called = "SL_SECOND"
 
                                                         self.strategy_handler.signal = signal
                                                         self.strategy_handler.symbol = symbol
@@ -756,7 +757,7 @@ class MainExecution:
                                                         
                                                         print("Executing the first stop loss order.")
 
-                                                        when_called = "SL FIRST"
+                                                        when_called = "SL_FIRST"
 
                                                         self.strategy_handler.signal = signal
                                                         self.strategy_handler.symbol = symbol
@@ -778,7 +779,7 @@ class MainExecution:
 
                                                 elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
 
-                                                    when_called = "BOOK 50"
+                                                    when_called = "BOOK_50"
 
                                                     self.strategy_handler.signal = signal
                                                     self.strategy_handler.symbol = symbol

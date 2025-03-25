@@ -1,4 +1,5 @@
 import os
+import math
 import json
 import django
 from concurrent.futures import ThreadPoolExecutor
@@ -18,20 +19,19 @@ from fyers_buy_sell import FyersOrderManager
 from dhan_buy_sell import DhanOrderManager
 
 # Import Django models last
-from s2trade.apps.broker.models import Brokers
+from s2trade.apps.broker.models import Brokers, UserDematAccount
 
 
 # BrokerOrderProcessor
 class BrokerOrderProcessor:
       
-    def __init__(self, max_workers=10, symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None):
+    def __init__(self, max_workers=10, symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None, _lot_size=None):
 
         self.max_workers = max_workers
         
         self.angelone = AngeloneOrderManager()   
         self.dhan = DhanOrderManager()   
         self.fyers = FyersOrderManager()    
-
 
         self.symbol = symbol
         self.quantity = quantity
@@ -43,7 +43,15 @@ class BrokerOrderProcessor:
         self.to_dict = to_dict
         self.signal = signal
         self.broker_json = broker_json
-         
+        self._lot_size = _lot_size
+
+
+    def update_quantity(symbol, new_quantity, data):
+        for item in data:
+            if item['symbol'] == symbol:
+                item['current_quantity'] = new_quantity
+                return item
+        return None 
 
     # place_buy_orders handler
     def place_buy_orders(self):
@@ -166,6 +174,64 @@ class BrokerOrderProcessor:
     # def place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
     def place_sell_orders(self):
 
+        def update_quantity(symbol, new_quantity, data):
+            
+            for item in data:
+                if item['symbol'] == symbol:
+                    item['current_quantity'] = new_quantity  # Update the current_quantity
+            return data
+
+        def update_strategy_and_calculate(user_quantity, lot_size, symbol, user):
+            """
+            This function calculates the book50_quantity, updates the quantity in strategies, 
+            and saves the updated strategy for the given user. It also returns the book50_quantity.
+            
+            Args:
+            - user_quantity: The quantity the user holds.
+            - lot_size: The lot size to adjust the quantity.
+            - symbol: The symbol associated with the strategy.
+            - user: The user dictionary containing user data.
+            
+            Returns:
+            - book50_quantity: The calculated book50_quantity.
+            - updated_item: The updated strategy data after modification.
+            """
+            # Calculate book50_quantity
+            book50_quantity = (math.ceil(int(user_quantity * 0.5) / lot_size)) * lot_size
+            
+            # Split symbol to get exchange information
+            list_symbol = symbol.split(":")
+            exchange = list_symbol[0]
+
+            # If it's an MCX exchange, adjust book50_quantity
+            if "MCX" in exchange:
+                book50_quantity = book50_quantity / lot_size
+
+            # Calculate remaining quantity after book50_quantity
+            remain_50_quantity = user_quantity - book50_quantity
+            
+            # Retrieve the user's client_id and Demat account
+            client_id = user.get("client_id")
+            user_d = UserDematAccount.objects.filter(client_id=client_id).first()
+          
+            # Retrieve strategies data
+            strategy_data = user_d.strategies
+        
+            updated_item = update_quantity(symbol, remain_50_quantity, strategy_data)
+            
+            print(updated_item)
+            # Save updated strategy data back to the user
+            user_d.strategies = updated_item  # This should work if strategies is a JSONField
+            try:
+                user_d.save()
+                print(user_d.strategies)
+                print("After save:", user_d)
+            except Exception as e:
+                print(f"Error saving: {e}")
+
+            return book50_quantity, updated_item  # Return book50_quantity along with updated strategy
+
+        
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             users = []
             # self.max_workers = max_workers
@@ -198,9 +264,12 @@ class BrokerOrderProcessor:
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
 
+                            if self.when_called == "BOOK_50":
+                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
                             self.angelone.user = user
                             self.angelone.angelone_symbol = angelone_symbol
-                            self.angelone.quantity = user_quantity
+                            self.angelone.quantity = book50_quantity
                             self.angelone.order_type = self.order_type
                             self.angelone.live_ltp = self.live_ltp
                             self.angelone.stop_price = self.stop_price
@@ -226,9 +295,12 @@ class BrokerOrderProcessor:
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
 
+                            if self.when_called == "BOOK_50":
+                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
                             self.dhan.user = user
                             self.dhan.dhan_symbol = dhan_symbol
-                            self.dhan.quantity = user_quantity
+                            self.dhan.quantity = book50_quantity
                             self.dhan.order_type = self.order_type
                             self.dhan.live_ltp = self.live_ltp
                             self.dhan.stop_price = self.stop_price
@@ -248,9 +320,12 @@ class BrokerOrderProcessor:
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
 
+                            if self.when_called == "BOOK_50":
+                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
                             self.fyers.user = user
                             self.fyers.symbol = self.symbol
-                            self.fyers.quantity = user_quantity
+                            self.fyers.quantity = book50_quantity
                             self.fyers.order_type = self.order_type
                             self.fyers.live_ltp = self.live_ltp
                             self.fyers.stop_price = self.stop_price
