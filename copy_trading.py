@@ -231,35 +231,47 @@ class DhanWebSocketClient:
             logging.error(f"{self.client_id}: {e}")
 
 
-async def run_dhan_websockets():
-    """Initialize and run WebSocket clients for multiple users."""
+# ✅ Global dictionary to manage active WebSocket clients
+active_clients = {}
 
-    users = []
+async def manage_websockets():
+    """Continuously monitor Redis for new users and manage WebSocket connections."""
+    global active_clients
 
-    for redis_key in redis_client.keys("copy_trading_*"):
-        redis_key_str = redis_key.decode('utf-8')
-        key_parts = redis_key_str.split('_token_')
+    while True:
+        try:
+            # 🔄 Fetch current users from Redis
+            redis_keys = redis_client.keys("copy_trading_*")
+            current_users = {}
 
-        client_id = key_parts[0].replace("copy_trading_", "") 
-        access_token = key_parts[1]
+            for redis_key in redis_keys:
+                redis_key_str = redis_key.decode('utf-8')
+                key_parts = redis_key_str.split('_token_')
 
-        users.append({
-            'client_id': client_id,
-            'access_token': access_token
-        })
+                client_id = key_parts[0].replace("copy_trading_", "") 
+                access_token = key_parts[1]
 
-    if not users:
-        logging.error("❌ No active Dhan users found!")
-        return
-    
-    tasks = []
-    for user in users:
-        client = DhanWebSocketClient(user.get("client_id"), user.get("access_token"))
-        tasks.append(client.connect())
+                current_users[client_id] = access_token
 
-    # Run all WebSocket clients concurrently
-    await asyncio.gather(*tasks)
+            # ✅ Add new users
+            for client_id, access_token in current_users.items():
+                if client_id not in active_clients:
+                    logging.info(f"🚀 New user detected: {client_id}. Starting WebSocket...")
+                    client = DhanWebSocketClient(client_id, access_token)
+                    task = asyncio.create_task(client.connect())
+                    active_clients[client_id] = task  # Store task reference
 
+            # ❌ Remove users no longer in Redis
+            for client_id in list(active_clients.keys()):
+                if client_id not in current_users:
+                    logging.info(f"❌ User {client_id} removed from Redis. Closing WebSocket...")
+                    active_clients[client_id].cancel()  # Stop WebSocket task
+                    del active_clients[client_id]
+
+        except Exception as e:
+            logging.error(f"⚠️ Error managing WebSockets: {e}")
+
+        await asyncio.sleep(10)  # 🔄 Check Redis every 10 seconds
 
 if __name__ == "__main__":
-    asyncio.run(run_dhan_websockets())
+    asyncio.run(manage_websockets())
