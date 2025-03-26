@@ -408,7 +408,7 @@ class StrategyHandler:
 
 
     def stop_loss(self):
-
+        
         if self.strategy.loop:
             self.strategy.strategy_active=False
             self.strategy.entry=0

@@ -43,6 +43,7 @@ class UserDematAccount(Comman):
     refresh_token = models.TextField(null=True, blank=True)
     broker_credentials = models.JSONField(default=dict, null=False, blank=False)
     strategies = models.JSONField(default=dict, null=True, blank=True)
+    copy_trading_strategies = models.JSONField(default=dict, null=True, blank=True)
 
     token_valid = models.BooleanField(default=False)  
     is_logged_in = models.BooleanField(default=False)  
