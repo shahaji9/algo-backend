@@ -55,29 +55,35 @@ class UserDematAccount(Comman):
 
 
     def save(self, *args, **kwargs):
+        # Save to the database (as before)
         super().save(*args, **kwargs)
-        
+
+        # Separate Redis logic
+        self.save_to_redis()
+
+    def save_to_redis(self):
+        """
+        Save the necessary data to Redis.
+        This can be called explicitly when you want to save to Redis.
+        """
         data = {
             'client_id': self.client_id,
             'fund': self.fund,
             'used_percentage': self.used_percentage,
             'access_token': self.access_token,
-            'broker_credentials': self.broker_credentials,  
-            'strategies': self.strategies,  
-            'token_valid': int(self.token_valid), 
-            'is_logged_in': int(self.is_logged_in), 
-            'trading_disabled': int(self.trading_disabled), 
-            'is_url_activated': int(self.is_url_activated),  
+            'broker_credentials': self.broker_credentials,
+            'strategies': self.strategies,
+            'token_valid': int(self.token_valid),
+            'is_logged_in': int(self.is_logged_in),
+            'trading_disabled': int(self.trading_disabled),
+            'is_url_activated': int(self.is_url_activated),
             'broker': str(self.broker.id),
-            'broker_name': self.broker.broker_name 
+            'broker_name': self.broker.broker_name
         }
 
-        # Serialize the dictionary to a JSON string
-        json_data = json.dumps(data)
-
-        # Store the entire dictionary (as JSON) under a single Redis key
+        # Serialize and save to Redis
         redis_key = f"demat_users_{self.client_id}"
-        redis_client.set(redis_key, json_data)
+        redis_client.set(redis_key, json.dumps(data))
 
 
     def delete(self, *args, **kwargs):

@@ -182,20 +182,7 @@ class BrokerOrderProcessor:
             return data
 
         def update_strategy_and_calculate(user_quantity, lot_size, symbol, user):
-            """
-            This function calculates the book50_quantity, updates the quantity in strategies, 
-            and saves the updated strategy for the given user. It also returns the book50_quantity.
-            
-            Args:
-            - user_quantity: The quantity the user holds.
-            - lot_size: The lot size to adjust the quantity.
-            - symbol: The symbol associated with the strategy.
-            - user: The user dictionary containing user data.
-            
-            Returns:
-            - book50_quantity: The calculated book50_quantity.
-            - updated_item: The updated strategy data after modification.
-            """
+    
             # Calculate book50_quantity
             book50_quantity = (math.ceil(int(user_quantity * 0.5) / lot_size)) * lot_size
             
@@ -219,18 +206,29 @@ class BrokerOrderProcessor:
         
             updated_item = update_quantity(symbol, remain_50_quantity, strategy_data)
             
-            print(updated_item)
+            # Save updated strategy data back to the user
+            user_d.strategies = updated_item  
+            user_d.save()
+            return book50_quantity  
+
+        def update_strategy_full_exit(current_quantity, symbol, user):
+            
+            lot_size_full = int(current_quantity)
+            quantity = int(current_quantity) - int(current_quantity)
+
+            client_id = user.get("client_id")
+            user_d = UserDematAccount.objects.filter(client_id=client_id).first()
+          
+            # Retrieve strategies data
+            strategy_data = user_d.strategies
+        
+            updated_item = update_quantity(symbol, quantity, strategy_data)
+            
             # Save updated strategy data back to the user
             user_d.strategies = updated_item  # This should work if strategies is a JSONField
-            try:
-                user_d.save()
-                print(user_d.strategies)
-                print("After save:", user_d)
-            except Exception as e:
-                print(f"Error saving: {e}")
+            user_d.save()
 
-            return book50_quantity, updated_item  # Return book50_quantity along with updated strategy
-
+            return lot_size_full
         
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             users = []
@@ -263,13 +261,18 @@ class BrokerOrderProcessor:
 
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
+                            current_quantity = matching_strategy[0].get("current_quantity")
+
 
                             if self.when_called == "BOOK_50":
-                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+                               remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
+                            if self.when_called == "FULL_EXIT":
+                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
                             self.angelone.user = user
                             self.angelone.angelone_symbol = angelone_symbol
-                            self.angelone.quantity = book50_quantity
+                            self.angelone.quantity = remain_quntity
                             self.angelone.order_type = self.order_type
                             self.angelone.live_ltp = self.live_ltp
                             self.angelone.stop_price = self.stop_price
@@ -282,8 +285,6 @@ class BrokerOrderProcessor:
 
                             executor.submit(self.angelone.angelone_place_sell_order())
 
-                            # executor.submit(self.angelone.angelone_place_sell_order(user,angelone_symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, angelone_token))
-
                         elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
                             dhan_symbol = self.broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
@@ -294,13 +295,18 @@ class BrokerOrderProcessor:
 
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
+                            current_quantity = matching_strategy[0].get("current_quantity")
+
 
                             if self.when_called == "BOOK_50":
-                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+                                remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
+                            if self.when_called == "FULL_EXIT":
+                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
                             self.dhan.user = user
                             self.dhan.dhan_symbol = dhan_symbol
-                            self.dhan.quantity = book50_quantity
+                            self.dhan.quantity = remain_quntity
                             self.dhan.order_type = self.order_type
                             self.dhan.live_ltp = self.live_ltp
                             self.dhan.stop_price = self.stop_price
@@ -312,20 +318,23 @@ class BrokerOrderProcessor:
 
                             executor.submit(self.dhan.dhan_place_sell_order())
 
-                            # executor.submit(self.dhan.dhan_place_sell_order(user,dhan_symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, exch_seg, dhan_token))
-
                         elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
                             
                             strategy = user.get("strategies")
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
                             user_quantity = matching_strategy[0].get("quantity")
+                            current_quantity = matching_strategy[0].get("current_quantity")
+
 
                             if self.when_called == "BOOK_50":
-                               book50_quantity, updated_item = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+                                remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)   
+
+                            if self.when_called == "FULL_EXIT":
+                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
                             self.fyers.user = user
                             self.fyers.symbol = self.symbol
-                            self.fyers.quantity = book50_quantity
+                            self.fyers.quantity = remain_quntity
                             self.fyers.order_type = self.order_type
                             self.fyers.live_ltp = self.live_ltp
                             self.fyers.stop_price = self.stop_price
@@ -336,8 +345,6 @@ class BrokerOrderProcessor:
 
                             executor.submit(self.fyers.fyers_place_sell_orders())
                         
-                            # executor.submit(self.fyers.fyers_place_sell_orders(user,symbol, user_quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal))
-
                         else:
                             pass
             else:
