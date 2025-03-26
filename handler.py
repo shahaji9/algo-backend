@@ -53,7 +53,7 @@ class BrokerOrderProcessor:
                 return item
         return None 
 
-    # place_buy_orders handler
+    # BUY ORDER
     def place_buy_orders(self):
         
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
@@ -107,8 +107,6 @@ class BrokerOrderProcessor:
 
                             executor.submit(self.angelone.angelone_place_buy_order())
                    
-                            # executor.submit(self.angelone.angelone_place_buy_order(user, angelone_symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, signal, angelone_token))
-                            
                         if user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
                             print("*"*100)
@@ -136,8 +134,6 @@ class BrokerOrderProcessor:
 
                             executor.submit(self.dhan.dhan_place_buy_order())
 
-                            # executor.submit(self.dhan.dhan_place_buy_order(user, dhan_symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, exch_seg, dhan_token))
-
                         if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
                             print("*"*100)
@@ -161,17 +157,12 @@ class BrokerOrderProcessor:
                             
                             executor.submit(self.fyers.fyers_place_buy_orders())
 
-                            # executor.submit(self.fyers.fyers_place_buy_orders(user,symbol, user_quantity, order_type, price, stop_price, freeze_qty, when_called, to_dict, signal, live_ltp))
-
                         else:
                             pass
             else:
                 pass            
 
-
-
-    # place_sell_orders handler
-    # def place_sell_orders(self, symbol, quantity, order_type, live_ltp, stop_price, freeze_qty, when_called, to_dict, signal, broker_json):
+    # SELL ORDER
     def place_sell_orders(self):
 
         def update_quantity(symbol, new_quantity, data):

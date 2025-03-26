@@ -702,8 +702,6 @@ class MainExecution:
                                                 self.strategy_handler.broker_json = broker_json
 
                                                 self.strategy_handler.full_exit()
-
-                                                # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
 
                                             else:
@@ -723,9 +721,6 @@ class MainExecution:
                                                     self.strategy_handler.broker_json = broker_json
 
                                                     self.strategy_handler.full_exit()
-
-                                                    # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
-                                                    
                                                     strategy.save() 
 
                                                 elif book_50_status:
@@ -747,10 +742,7 @@ class MainExecution:
 
                                                         self.strategy_handler.stop_loss()
 
-                                                        # self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
-                                                        
                                                         orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
-
                                                         strategy.save()
 
                                                 elif live_ltp <= sl_first:
@@ -771,9 +763,6 @@ class MainExecution:
                                                         self.strategy_handler.broker_json = broker_json
 
                                                         self.strategy_handler.stop_loss()
-
-                                                        # self.strategy_handler.stop_loss(signal,symbol, current_quantity, strategy,live_ltp, derivative_type, lot_size, freeze_qty, when_called, broker_json)
-                                                        
                                                         orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
                                                         strategy.save()
 
@@ -793,9 +782,6 @@ class MainExecution:
                                                     self.strategy_handler.broker_json = broker_json
 
                                                     self.strategy_handler.book_50()
-
-                                                    # self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
-                                                    
                                                     strategy.save()
 
                                     else:
@@ -823,9 +809,6 @@ class MainExecution:
                                                     self.strategy_handler.when_called = when_called
                                                    
                                                     self.strategy_handler.buy()
-
-                                                    # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
-                                                    
                                                     strategy.save()
                                             else:
 
@@ -843,9 +826,6 @@ class MainExecution:
                                                 self.strategy_handler.when_called = when_called
                                                
                                                 self.strategy_handler.buy()
-
-                                                # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, buffer_value, lot_size, derivative_type, freeze_qty, broker_json)
-                                                
                                                 strategy.save()
                                         else:
                                             print("A"*100)        
@@ -872,7 +852,6 @@ class MainExecution:
                                                 self.strategy_handler.broker_json = broker_json
 
                                                 self.strategy_handler.full_exit()
-                                                # self.strategy_handler.full_exit(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                 strategy.save()
 
                                             else:
@@ -890,8 +869,6 @@ class MainExecution:
                                                     self.strategy_handler.broker_json = broker_json
 
                                                     self.strategy_handler.stop_loss()
-
-                                                    # self.strategy_handler.stop_loss(signal, symbol, current_quantity, strategy, sl_first, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     orders_logs.delay(signal, symbol, quantity, live_ltp, "sl_first", strategy.to_dict())
                                                     strategy.save()
 
@@ -908,7 +885,6 @@ class MainExecution:
                                                     self.strategy_handler.broker_json =  broker_json
 
                                                     self.strategy_handler.book_50()
-                                                    # self.strategy_handler.book_50(signal, symbol, current_quantity, strategy, live_ltp, derivative_type, lot_size, freeze_qty, broker_json)
                                                     strategy.save()
                                     else:
                                         if buy_status:
@@ -925,7 +901,6 @@ class MainExecution:
                                                 self.strategy_handler.broker_json =  broker_json
 
                                                 self.strategy_handler.buy()
-                                                # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                                 strategy.save()
                                         else:
                                             self.strategy_handler.signal = signal
@@ -939,8 +914,6 @@ class MainExecution:
                                             self.strategy_handler.broker_json =  broker_json
 
                                             self.strategy_handler.buy()
-
-                                            # self.strategy_handler.buy(signal, symbol, current_quantity, strategy, live_ltp, lot_size, derivative_type, freeze_qty, broker_json)
                                             strategy.save()
 
                                 else:
