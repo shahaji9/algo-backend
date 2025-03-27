@@ -201,7 +201,7 @@ class DhanWebSocketClient:
             txn_type = order_data.get("txn_type")
             quantity = order_data.get("quantity")
             order_type = order_data.get("order_type")
-            price = order_data.get("ltp")
+            live_ltp = order_data.get("ltp")
             lot_size = order_data.get("lot_size")
 
             if follower_id:
@@ -222,7 +222,7 @@ class DhanWebSocketClient:
                         self.order_manager.users = following_users
                         self.order_manager.quantity = quantity
                         self.order_manager.order_type = order_type
-                        self.order_manager.price = price
+                        self.order_manager.live_ltp = live_ltp
                         self.order_manager.stop_price = float(0)
                         self.order_manager.freeze_qty = float(0)
                         self.order_manager.when_called = when_called
@@ -241,7 +241,7 @@ class DhanWebSocketClient:
                         self.order_manager.users = following_users
                         self.order_manager.quantity = quantity
                         self.order_manager.order_type = order_type
-                        self.order_manager.price = price
+                        self.order_manager.live_ltp = live_ltp
                         self.order_manager.stop_price = float(0)
                         self.order_manager.freeze_qty = float(0)
                         self.order_manager.when_called = when_called
