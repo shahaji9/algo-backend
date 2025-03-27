@@ -179,6 +179,7 @@ class DhanWebSocketClient:
             "lot_size": order_data.get("lotSize"),
             "order_date": order_data.get("orderDateTime"),
             "ltp": order_data.get("refLtp"),
+            "price": order_data.get("price"),
             "display_name": order_data.get("displayName"),
             "reason": order_data.get("reasonDescription"),
             "clientId": order_data.get("clientId"),
@@ -201,7 +202,7 @@ class DhanWebSocketClient:
             txn_type = order_data.get("txn_type")
             quantity = order_data.get("quantity")
             order_type = order_data.get("order_type")
-            price = order_data.get("ltp")
+            price = order_data.get("price")
             lot_size = order_data.get("lot_size")
 
             if follower_id:
