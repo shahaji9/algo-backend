@@ -190,8 +190,7 @@ class DhanWebSocketClient:
         await self.handle_order_update(extracted_data)
 
     async def handle_order_update(self, order_data):
-        print(order_data)
-        print(type(order_data))
+      
         try:
           
             follower_id = order_data.get("clientId")
@@ -217,14 +216,42 @@ class DhanWebSocketClient:
                     self.brokers_dict.update(fyres_and_anglone)
 
                     if txn_type == "B":
-                        to_dict = order_data
                         signal = "BUY"
-                        self.order_manager.place_buy_orders(following_users, quantity, order_type, price, float(0), float(0), "BUY", to_dict, signal, self.brokers_dict, lot_size)
+                        when_called = "BUY"
+
+                        self.order_manager.users = following_users
+                        self.order_manager.quantity = quantity
+                        self.order_manager.order_type = order_type
+                        self.order_manager.price = price
+                        self.order_manager.stop_price = float(0)
+                        self.order_manager.freeze_qty = float(0)
+                        self.order_manager.when_called = when_called
+                        self.order_manager.to_dict = order_data
+                        self.order_manager.signal = signal
+                        self.order_manager.broker_json = self.brokers_dict
+                        self.order_manager.lot_size = lot_size
+
+                        self.order_manager.place_buy_orders()
 
                     if txn_type =="S":
-                        to_dict = order_data
+                       
                         signal = "SELL"
-                        self.order_manager.place_sell_orders(following_users, quantity, order_type, price, float(0), float(0), "SELL", to_dict, signal, self.brokers_dict, lot_size)
+                        when_called = "SELL"
+
+                        self.order_manager.users = following_users
+                        self.order_manager.quantity = quantity
+                        self.order_manager.order_type = order_type
+                        self.order_manager.price = price
+                        self.order_manager.stop_price = float(0)
+                        self.order_manager.freeze_qty = float(0)
+                        self.order_manager.when_called = when_called
+                        self.order_manager.to_dict = order_data
+                        self.order_manager.signal = signal
+                        self.order_manager.broker_json = self.brokers_dict
+                        self.order_manager.lot_size = lot_size
+
+                        self.order_manager.place_sell_orders()
+
                     else:
                         pass
 
