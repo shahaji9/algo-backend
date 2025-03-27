@@ -292,10 +292,7 @@ class BrokerOrderProcessor:
                             if self.when_called == "BOOK_50":
                                 remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
 
-                            if self.when_called == "FULL_EXIT":
-                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
-                            if self.when_called == "SL_FIRST":
-                                print("akshay wavare")
+                            if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
                                 remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
                             self.dhan.user = user
@@ -323,10 +320,7 @@ class BrokerOrderProcessor:
                             if self.when_called == "BOOK_50":
                                 remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)   
 
-                            if self.when_called == "FULL_EXIT":
-                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
-                            if self.when_called == "SL_FIRST":
-                                print("akshay wavare")
+                            if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
                                 remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
                             self.fyers.user = user
