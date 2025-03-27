@@ -47,8 +47,8 @@ class CopyTradingBrokerOrderProcessor:
         
         # Fetch and decode data for demat users
         demat_data = json.loads(redis_client.get(f"demat_users_{client_id}").decode('utf-8'))
-        available_funds = demat_data.get("fund")
-        used_percentage = demat_data.get("used_percentage", 100)  # Default to 100 if not found
+        available_funds = float(demat_data.get("fund", 0))
+        used_percentage = float(demat_data.get("used_percentage", 100))  # Default to 100 if not found
 
         # Calculate capital to use based on available funds and the used percentage
         capital_to_invest = (available_funds * (used_percentage / 100))

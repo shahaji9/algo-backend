@@ -202,7 +202,7 @@ class DhanWebSocketClient:
             txn_type = order_data.get("txn_type")
             quantity = order_data.get("quantity")
             order_type = order_data.get("order_type")
-            live_ltp = order_data.get("ltp")
+            live_ltp = order_data.get("price")
             lot_size = order_data.get("lot_size")
 
             if follower_id:
