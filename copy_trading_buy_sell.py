@@ -84,7 +84,8 @@ class CopyTradingAngeloneOrderManager:
                 }
 
                 response = smartApi.placeOrderFullResponse(orderparams)
-                print(f"PlaceBuyOrder Response : {response}")
+                success(f"ANGELONE Place Buy Order Response : {response}")
+                print(response)
 
                 order_id = response.get('data', {}).get('orderid')
                 message = response.get('message')
@@ -141,7 +142,7 @@ class CopyTradingAngeloneOrderManager:
 
 
                 response = smartApi.placeOrderFullResponse(orderparams)
-                success(f"PlaceBuyOrder Response : {response}")
+                success(f"ANGELONE PlaceSell Order Response : {response}")
                 print(response)
 
                 order_id = response.get('data', {}).get('orderid')
@@ -227,7 +228,9 @@ class CopyTradingDhanOrderManager:
                     price=self.price
                 )
 
+                success(f"DHAN PlaceBuy Order Response : {response}")
                 print(f"{response}")
+
                 order_id = response.get('data', {}).get('orderId')
                 message = response.get('data', {})
 
@@ -264,7 +267,9 @@ class CopyTradingDhanOrderManager:
                     price=self.price
                 )
 
-                success(f"{response}")
+                success(f"DHAN Sell Order Response : {response}")
+                print(f"{response}")
+
                 order_id = response.get('data', {}).get('orderId')
                 message = response.get('data', {})
 
@@ -326,15 +331,12 @@ class CopyTradingFyersOrderManager:
                     "offlineOrder": False,
                     "orderTag": "tag1",
                 }
-
-                print(data)
-
-                print("Executing single BUY orders.")
                 
                 # Place the order
                 response = fyers.place_order(data=data)
                 print(f"{response}")
-                
+                success(f"FYERS Buy Order Response : {response}")
+
                 order_id = response.get("id")
                 message = response.get("message")
                 if response.get("s") == "ok":                    
@@ -359,8 +361,7 @@ class CopyTradingFyersOrderManager:
             access_token = self.user.get("access_token")
 
             fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
-            sell_price = self.price
-
+           
             if self.quantity >= 1:
             
                 data = {
@@ -377,12 +378,13 @@ class CopyTradingFyersOrderManager:
                     "orderTag": "tag1",
                 }
 
-                success("Executing single SELL orders.")
                 client_orders_logs.delay(client_id,self.signal,self.symbol,int(self.quantity),self.live_ltp,self.when_called,self.to_dict)
 
                 # Place the order
                 response = fyers.place_order(data=data)
-                success(f"{response}")
+                print(f"{response}")
+                success(f"FYERS Sell Order Response : {response}")
+
                 
                 order_id = response.get("id")
                 message = response.get("message")
