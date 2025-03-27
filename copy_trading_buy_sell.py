@@ -30,13 +30,13 @@ def error(message):
 # AngeloneOrderManager
 class CopyTradingAngeloneOrderManager:
 
-    def __init__(self, user=None, angelone_symbol=None, quantity=None, order_type=None, price=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, signal=None, angelone_token=None, lotsize=None):
+    def __init__(self, user=None, angelone_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, signal=None, angelone_token=None, lotsize=None):
         
         self.user = user
         self.angelone_symbol = angelone_symbol
         self.quantity = quantity
         self.order_type = order_type
-        self.price = price
+        self.live_ltp = live_ltp
         self.stop_price = stop_price
         self.freeze_qty = freeze_qty
         self.when_called = when_called
@@ -77,7 +77,7 @@ class CopyTradingAngeloneOrderManager:
                     "ordertype": self.order_type,
                     "producttype": "INTRADAY",
                     "duration": "DAY",
-                    "price": self.price,
+                    "price": self.live_ltp,
                     "squareoff": "0",
                     "stoploss": "0",
                     "quantity": quantity
@@ -91,9 +91,9 @@ class CopyTradingAngeloneOrderManager:
                 message = response.get('message')
 
                 if response.get("message") == "SUCCESS":
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                             
             else:
                 # quntity 0 then pass
@@ -134,7 +134,7 @@ class CopyTradingAngeloneOrderManager:
                     "ordertype": self.order_type,
                     "producttype": "INTRADAY",
                     "duration": "DAY",
-                    "price": self.price,
+                    "price": self.live_ltp,
                     "squareoff": "0",
                     "stoploss": "0",
                     "quantity": quantity
@@ -149,9 +149,9 @@ class CopyTradingAngeloneOrderManager:
                 message = response.get('message')
 
                 if response.get("message") == "SUCCESS":
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.live_ltp, self.when_called, self.to_dict)
 
         except Exception as e:
             error(f"SELL order placement failed: {e}")
@@ -161,12 +161,12 @@ class CopyTradingAngeloneOrderManager:
 # DhanOrderManager
 class CopyTradingDhanOrderManager:
 
-    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, price=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None):
+    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None):
         self.user = user
         self.dhan_symbol = dhan_symbol
         self.quantity = quantity
         self.order_type = order_type
-        self.price = price
+        self.live_ltp = live_ltp
         self.stop_price = stop_price
         self.freeze_qty = freeze_qty
         self.when_called = when_called
@@ -225,7 +225,7 @@ class CopyTradingDhanOrderManager:
                     quantity=int(self.quantity),
                     order_type=order_type,
                     product_type=dhan.INTRA,
-                    price=self.price
+                    price=self.live_ltp
                 )
 
                 success(f"DHAN PlaceBuy Order Response : {response}")
@@ -235,9 +235,9 @@ class CopyTradingDhanOrderManager:
                 message = response.get('data', {})
 
                 if response.get('status') == "success":
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
             else:
                 # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
@@ -264,7 +264,7 @@ class CopyTradingDhanOrderManager:
                     quantity=self.quantity,
                     order_type=order_type,
                     product_type=dhan.INTRA,
-                    price=self.price
+                    price=self.live_ltp
                 )
 
                 success(f"DHAN Sell Order Response : {response}")
@@ -274,9 +274,9 @@ class CopyTradingDhanOrderManager:
                 message = response.get('data', {})
 
                 if response.get('status') == "success":
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
             else:
                 # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
@@ -290,12 +290,12 @@ class CopyTradingDhanOrderManager:
 # Fyers order manager
 class CopyTradingFyersOrderManager:
     
-    def __init__(self, user=None, symbol=None, quantity=None, order_type=None, price=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, live_ltp=None):
+    def __init__(self, user=None, symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None):
         self.user = user
         self.symbol= symbol
         self.quantity = quantity
         self.order_type = order_type
-        self.price = price
+        self.live_ltp = live_ltp
         self.stop_price =  stop_price
         self.freeze_qty  = freeze_qty
         self.when_called = when_called
@@ -370,7 +370,7 @@ class CopyTradingFyersOrderManager:
                     "type":self.order_type,
                     "side": -1,  # 1 indicates a sell order
                     "productType": "INTRADAY",
-                    "limitPrice": self.price,
+                    "limitPrice": self.live_ltp,
                     "stopPrice": self.stop_price,
                     "validity": "DAY",
                     "disclosedQty": 0,
