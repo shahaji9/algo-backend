@@ -97,7 +97,7 @@ class CopyTradingBrokerOrderProcessor:
 
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
-                        self.angelone.quantity = quantity_to_buy
+                        self.angelone.quantity = int(quantity_to_buy)
                         self.angelone.order_type = ord_type
                         self.angelone.price = price
                         self.angelone.stop_price = stop_price
@@ -125,7 +125,7 @@ class CopyTradingBrokerOrderProcessor:
 
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol
-                        self.dhan.quantity = quantity_to_buy
+                        self.dhan.quantity = int(quantity_to_buy)
                         self.dhan.order_type = order_type
                         self.dhan.price = price
                         self.dhan.stop_price = stop_price
@@ -163,7 +163,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.fyers.live_ltp = live_ltp 
                         self.fyers.symbol = fyers_symbol
                         self.fyers.signal = signal
-                        self.fyers.quantity = quantity_to_buy
+                        self.fyers.quantity = int(quantity_to_buy)
                         self.fyers.order_type = ord_type
                         self.fyers.price = price
                         self.fyers.stop_price = stop_price
@@ -216,7 +216,7 @@ class CopyTradingBrokerOrderProcessor:
                         
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
-                        self.angelone.quantity = quantity_to_sell
+                        self.angelone.quantity = int(quantity_to_sell)
                         self.angelone.order_type = ord_type
                         self.angelone.price = price
                         self.angelone.stop_price = stop_price
@@ -245,7 +245,7 @@ class CopyTradingBrokerOrderProcessor:
 
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol
-                        self.dhan.quantity = quantity_to_sell
+                        self.dhan.quantity = int(quantity_to_sell)
                         self.dhan.order_type = order_type
                         self.dhan.price = price
                         self.dhan.stop_price = stop_price
@@ -286,7 +286,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.fyers.live_ltp = live_ltp 
                         self.fyers.symbol = fyers_symbol
                         self.fyers.signal = signal
-                        self.fyers.quantity = quantity_to_sell
+                        self.fyers.quantity = int(quantity_to_sell)
                         self.fyers.order_type = ord_type
                         self.fyers.price = price
                         self.fyers.stop_price = stop_price

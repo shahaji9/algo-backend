@@ -15,7 +15,7 @@ from SmartApi import SmartConnect
 from dhanhq import dhanhq
 
 # Import Django models and tasks after initializing Django
-from s2trade.apps.strategy.tasks import broker_orders_logs, client_orders_logs
+from s2trade.apps.strategy.tasks import copy_trading_logs
 from s2trade.apps.broker.models import Brokers
 
 
@@ -91,9 +91,9 @@ class CopyTradingAngeloneOrderManager:
                 message = response.get('message')
 
                 if response.get("message") == "SUCCESS":
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                             
             else:
                 # quntity 0 then pass
@@ -149,9 +149,9 @@ class CopyTradingAngeloneOrderManager:
                 message = response.get('message')
 
                 if response.get("message") == "SUCCESS":
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "SELL", self.angelone_symbol, quantity, self.price, self.when_called, self.to_dict)
 
         except Exception as e:
             error(f"SELL order placement failed: {e}")
@@ -235,9 +235,9 @@ class CopyTradingDhanOrderManager:
                 message = response.get('data', {})
 
                 if response.get('status') == "success":
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
             else:
                 # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
@@ -274,9 +274,9 @@ class CopyTradingDhanOrderManager:
                 message = response.get('data', {})
 
                 if response.get('status') == "success":
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.price, self.when_called, self.to_dict)
             else:
                 # quantity 0 then pass
                 error(f"Quantity is {self.quantity}.")
@@ -340,9 +340,9 @@ class CopyTradingFyersOrderManager:
                 order_id = response.get("id")
                 message = response.get("message")
                 if response.get("s") == "ok":                    
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict) 
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict) 
             else:
                 # quntity 0 then pass
                 error(f"Quantity is {self.quantity}.")
@@ -378,7 +378,7 @@ class CopyTradingFyersOrderManager:
                     "orderTag": "tag1",
                 }
 
-                client_orders_logs.delay(client_id,self.signal,self.symbol,int(self.quantity),self.live_ltp,self.when_called,self.to_dict)
+                print(data)
 
                 # Place the order
                 response = fyers.place_order(data=data)
@@ -389,9 +389,9 @@ class CopyTradingFyersOrderManager:
                 order_id = response.get("id")
                 message = response.get("message")
                 if response.get("s") == "ok":
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    broker_orders_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "SELL", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
             else:
                 # quntity 0 then pass
                 error(f"Quantity is {self.quantity}.")
