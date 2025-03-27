@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription, OptionMatch
+from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription, OptionMatch, CopyTradingrOrderLogs
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
@@ -125,3 +125,13 @@ class OptionMatchAdmin(admin.ModelAdmin):
 
 # Register the model with the admin site
 admin.site.register(OptionMatch, OptionMatchAdmin)
+
+
+# CopyTradingrOrderLogsAdmin
+class CopyTradingrOrderLogsAdmin(admin.ModelAdmin):
+    list_display = ('order_id', 'broker', 'client_id', 'order_type', 'symbol', 'order_qty', 'live_ltp', 'when_called', 'order_data','order_time')
+    list_filter = ('client_id', 'order_type', 'symbol')
+    search_fields = ('client_id', 'order_id', 'symbol')
+    ordering = ('-id',)
+
+admin.site.register(CopyTradingrOrderLogs, CopyTradingrOrderLogsAdmin)

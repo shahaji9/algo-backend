@@ -418,3 +418,22 @@ class OptionMatch(models.Model):
     def __str__(self):
         return self.symbol
 
+
+
+# CopyTradingrOrderLogs
+class CopyTradingrOrderLogs(models.Model):
+    
+    order_id = models.CharField(max_length=100,null=True,blank=True) 
+    broker = models.CharField(max_length=100,null=True,blank=True) 
+    client_id = models.CharField(max_length=100) 
+    message = models.TextField()  
+    order_type = models.CharField(max_length=30, null=True, blank=True)
+    symbol = models.CharField(max_length=20)
+    order_qty = models.DecimalField(max_digits=10, decimal_places=2)
+    live_ltp = models.DecimalField(max_digits=10, decimal_places=2) 
+    when_called = models.CharField(max_length=30, null=True, blank=True) 
+    order_time = models.DateTimeField(auto_now_add=True) 
+    order_data = models.JSONField() 
+
+    def __str__(self):
+        return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"

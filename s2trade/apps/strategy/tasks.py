@@ -1,7 +1,6 @@
 from celery import shared_task
-from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs,ClientOrders
-from s2trade.apps.broker.models import UserDematAccount,UserDematAccountLog
-
+from s2trade.apps.broker.models import UserDematAccount, UserDematAccountLog
+from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, CopyTradingrOrderLogs
 
 @shared_task
 def orders_logs(signal, symbol, quantity, live_ltp, when_called, order_data):
@@ -15,6 +14,8 @@ def orders_logs(signal, symbol, quantity, live_ltp, when_called, order_data):
     )
 
     order.save()
+
+    
 @shared_task
 def client_orders_logs(client_id,signal, symbol, quantity, live_ltp, when_called, order_data):
     order = ClientOrders.objects.create(
@@ -96,3 +97,24 @@ def log_demat_account_creation(user_id, account_id,status):
         userdemataccountlog.save()
     except UserDematAccount.DoesNotExist:
         print(f"UserDematAccount with ID {account_id} not found.")    
+
+
+
+# broker_orders_logs
+@shared_task
+def copy_trading_logs(order_id, broker, client_id, message, order_type, symbol, order_qty, live_ltp, when_called, to_dict):
+
+    order = CopyTradingrOrderLogs.objects.create(
+        order_id = order_id,
+        broker = broker,
+        client_id = client_id,
+        message = message,
+        order_type = order_type,
+        symbol = symbol,
+        order_qty = order_qty,
+        live_ltp = live_ltp,
+        when_called = when_called,
+        order_data = to_dict
+    )
+
+    order.save()

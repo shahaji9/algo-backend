@@ -195,5 +195,32 @@ class IndicesMaster(Comman):
     freeze_qty = models.IntegerField(null=False, blank=False, default=0)
     buffer_value = models.FloatField(blank=True, null=True, default=0.00)
 
+    def save(self, *args, **kwargs):
+        # Save to the database (as before)
+        super().save(*args, **kwargs)
+
+        # Separate Redis logic
+        self.save_to_redis()
+
+    def save_to_redis(self):
+        """
+        Save the necessary data to Redis.
+        This can be called explicitly when you want to save to Redis.
+        """
+        data = {
+            'lot_size': self.lot_size,
+        }
+
+        # Serialize and save to Redis
+        redis_key = f"dhan_indice_{self.symbol}"
+        redis_client.set(redis_key, json.dumps(data))
+
+
+    def delete(self, *args, **kwargs):
+        redis_key = f"dhan_indice_{self.symbol}"
+        redis_client.delete(redis_key)
+
+        super().delete(*args, **kwargs)
+
     def __str__(self):
         return self.symbol        

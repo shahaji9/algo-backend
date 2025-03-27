@@ -1,6 +1,6 @@
 import os
+import json
 import django
-
 from concurrent.futures import ThreadPoolExecutor
 
 # Set the default Django settings module
@@ -8,9 +8,9 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 's2trade.settings')
 # Initialize Django
 django.setup()
 
-
-from copy_trading_buy_sell import CopyTradingDhanOrderManager, CopyTradingAngeloneOrderManager, CopyTradingFyersOrderManager
+from s2trade.settings import redis_client
 from s2trade.apps.broker.models import Brokers
+from copy_trading_buy_sell import CopyTradingDhanOrderManager, CopyTradingAngeloneOrderManager, CopyTradingFyersOrderManager
 
 
 # BrokerOrderProcessor
@@ -24,6 +24,37 @@ class CopyTradingBrokerOrderProcessor:
         self.angelone = CopyTradingAngeloneOrderManager()   
         self.dhan = CopyTradingDhanOrderManager()   
         self.fyers = CopyTradingFyersOrderManager()    
+
+
+    # calculate_quantity
+    def calculate_quantity(self, client_id, indice, entry_price, symbol):
+
+        list_symbol = symbol.split(":")
+        exchange = list_symbol[0]
+        
+        # Fetch and decode data for demat users
+        demat_data = json.loads(redis_client.get(f"demat_users_{client_id}").decode('utf-8'))
+        available_funds = demat_data.get("fund")
+        used_percentage = demat_data.get("used_percentage", 100)  # Default to 100 if not found
+
+        # Calculate capital to use based on available funds and the used percentage
+        capital_to_invest = (available_funds * (used_percentage / 100))
+
+        # Fetch and decode data for dhan indices
+        dhan_indices_data = json.loads(redis_client.get(f"dhan_indice_{indice}").decode('utf-8'))
+        lot_size = dhan_indices_data.get("lot_size")
+        entry_price = 30  # Assuming a fixed entry price
+
+        quantity_to_buy = (capital_to_invest // (entry_price * lot_size)) * lot_size
+
+        if exchange == "MCX":
+            user_quantity = quantity_to_buy // lot_size
+            quantity_to_buy = user_quantity
+
+        if quantity_to_buy <= 0:
+            quantity_to_buy = 0
+
+        return quantity_to_buy    
          
 
     # place_buy_orders handler
@@ -33,16 +64,21 @@ class CopyTradingBrokerOrderProcessor:
            
             for user in users:
                 if not user.get("trading_disabled"):
+
+                    indice = broker_json.get(Brokers.BrokerNames.FYERS).get("exch_seg")
+                    symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
+                    client_id = user.get("client_id")
+
                     if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
 
                         print("*"*100)
-                        print("ANGELONE execute")
+                        print("ANGELONE Buy Execute")
                     
                         angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
                         angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
                         exch_seg = broker_json.get(Brokers.BrokerNames.ANGELONE).get("exch_seg")
                         lotsize = broker_json.get(Brokers.BrokerNames.ANGELONE).get("lotsize")
-
+                       
                         if order_type == "LMT":
                             ord_type = "LIMIT"
                         
@@ -55,9 +91,13 @@ class CopyTradingBrokerOrderProcessor:
                         if order_type == "SL":
                             ord_type = "STOPLOSS_LIMIT"
 
+                        quantity_to_buy = self.calculate_quantity(client_id, indice, price, symbol) 
+
+                        redis_client.set(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}", json.dumps({'quantity_to_sell': quantity_to_buy}))
+
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
-                        self.angelone.quantity = quantity
+                        self.angelone.quantity = int(quantity_to_buy)
                         self.angelone.order_type = ord_type
                         self.angelone.price = price
                         self.angelone.stop_price = stop_price
@@ -74,16 +114,18 @@ class CopyTradingBrokerOrderProcessor:
                     if user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
                         print("*"*100)
-                        print("DHAN execute")
+                        print("DHAN  Buy Execute")
 
                         dhan_symbol = broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
                         dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                         exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
+                        quantity_to_buy = self.calculate_quantity(client_id, indice, price, symbol) 
+                        redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': quantity_to_buy}))
 
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol
-                        self.dhan.quantity = quantity
+                        self.dhan.quantity = int(quantity_to_buy)
                         self.dhan.order_type = order_type
                         self.dhan.price = price
                         self.dhan.stop_price = stop_price
@@ -98,7 +140,7 @@ class CopyTradingBrokerOrderProcessor:
                     if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
                         print("*"*100)
-                        print("FYERS execute")
+                        print("FYERS Buy Execute")
 
                         fyers_symbol = broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
 
@@ -114,12 +156,14 @@ class CopyTradingBrokerOrderProcessor:
                         if order_type == "SL":
                             ord_type = 4
 
-                        
+                        quantity_to_buy = self.calculate_quantity(client_id, indice, price, symbol) 
+                        redis_client.set(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}", json.dumps({'quantity_to_sell': quantity_to_buy}))
+
                         live_ltp = price
                         self.fyers.live_ltp = live_ltp 
                         self.fyers.symbol = fyers_symbol
                         self.fyers.signal = signal
-                        self.fyers.quantity = quantity
+                        self.fyers.quantity = int(quantity_to_buy)
                         self.fyers.order_type = ord_type
                         self.fyers.price = price
                         self.fyers.stop_price = stop_price
@@ -141,7 +185,14 @@ class CopyTradingBrokerOrderProcessor:
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             for user in users:
                 if not user.get("trading_disabled"):
+
+                    client_id = user.get("client_id")
+
                     if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
+
+
+                        print("*"*100)
+                        print("ANGELONE Sell Execute")
 
                         angelone_symbol = broker_json.get(Brokers.BrokerNames.ANGELONE).get("symbol")
                         angelone_token = broker_json.get(Brokers.BrokerNames.ANGELONE).get("token")
@@ -160,10 +211,12 @@ class CopyTradingBrokerOrderProcessor:
                         if order_type == "SL":
                             ord_type = "STOPLOSS_LIMIT"
 
-                    
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}") else None
+                        quantity_to_sell = data.get("quantity_to_sell")
+                        
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
-                        self.angelone.quantity = quantity
+                        self.angelone.quantity = int(quantity_to_sell)
                         self.angelone.order_type = ord_type
                         self.angelone.price = price
                         self.angelone.stop_price = stop_price
@@ -174,18 +227,25 @@ class CopyTradingBrokerOrderProcessor:
                         self.angelone.signal = signal
                         self.angelone.angelone_token = angelone_token
                         self.angelone.lotsize = lotsize
-                        
+
+                        redis_client.delete(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}")
                         executor.submit(self.angelone.angelone_place_sell_order())
 
                     elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
+
+                        print("*"*100)
+                        print("DHAN Sell Execute")
 
                         dhan_symbol = broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
                         dhan_token = broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                         exch_seg = broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
+                        quantity_to_sell = data.get("quantity_to_sell")
+
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol
-                        self.dhan.quantity = quantity
+                        self.dhan.quantity = int(quantity_to_sell)
                         self.dhan.order_type = order_type
                         self.dhan.price = price
                         self.dhan.stop_price = stop_price
@@ -194,10 +254,14 @@ class CopyTradingBrokerOrderProcessor:
                         self.dhan.to_dict = to_dict
                         self.dhan.exch_seg = exch_seg
                         self.dhan.dhan_token = dhan_token
-                        
+
+                        redis_client.delete(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")
                         executor.submit(self.dhan.dhan_place_sell_order())
 
                     elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
+
+                        print("*"*100)
+                        print("FYERS Sell Execute")
                         
                         fyers_symbol = broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
 
@@ -216,11 +280,13 @@ class CopyTradingBrokerOrderProcessor:
                         if order_type == "SL":
                             ord_type = 4
                         
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}") else None
+                        quantity_to_sell = data.get("quantity_to_sell")
                         
                         self.fyers.live_ltp = live_ltp 
                         self.fyers.symbol = fyers_symbol
                         self.fyers.signal = signal
-                        self.fyers.quantity = quantity
+                        self.fyers.quantity = int(quantity_to_sell)
                         self.fyers.order_type = ord_type
                         self.fyers.price = price
                         self.fyers.stop_price = stop_price
@@ -228,6 +294,8 @@ class CopyTradingBrokerOrderProcessor:
                         self.fyers.when_called = when_called
                         self.fyers.to_dict= to_dict
                         self.fyers.user = user
+
+                        redis_client.delete(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}")
                         executor.submit(self.fyers.fyers_place_sell_orders())
 
                     else:
