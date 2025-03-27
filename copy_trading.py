@@ -190,7 +190,8 @@ class DhanWebSocketClient:
         await self.handle_order_update(extracted_data)
 
     async def handle_order_update(self, order_data):
-        
+        print(order_data)
+        print(type(order_data))
         try:
           
             follower_id = order_data.get("clientId")
@@ -216,13 +217,13 @@ class DhanWebSocketClient:
                     self.brokers_dict.update(fyres_and_anglone)
 
                     if txn_type == "B":
-                        to_dict = {"":""}
-                        signal = ""
+                        to_dict = order_data
+                        signal = "BUY"
                         self.order_manager.place_buy_orders(following_users, quantity, order_type, price, float(0), float(0), "BUY", to_dict, signal, self.brokers_dict, lot_size)
 
                     if txn_type =="S":
-                        to_dict = {"":""}
-                        signal = ""
+                        to_dict = order_data
+                        signal = "SELL"
                         self.order_manager.place_sell_orders(following_users, quantity, order_type, price, float(0), float(0), "SELL", to_dict, signal, self.brokers_dict, lot_size)
                     else:
                         pass
