@@ -1,4 +1,5 @@
 import os
+import json
 import django
 import logging
 
@@ -17,6 +18,7 @@ from dhanhq import dhanhq
 # Import Django models and tasks after initializing Django
 from s2trade.apps.strategy.tasks import copy_trading_logs
 from s2trade.apps.broker.models import Brokers
+from s2trade.settings import redis_client
 
 
 # Custom function to log success in bold green
@@ -30,7 +32,7 @@ def error(message):
 # AngeloneOrderManager
 class CopyTradingAngeloneOrderManager:
 
-    def __init__(self, user=None, angelone_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, signal=None, angelone_token=None, lotsize=None):
+    def __init__(self, user=None, angelone_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, signal=None, angelone_token=None, lotsize=None, dhan_master_order_no=None):
         
         self.user = user
         self.angelone_symbol = angelone_symbol
@@ -45,6 +47,7 @@ class CopyTradingAngeloneOrderManager:
         self.signal = signal
         self.angelone_token = angelone_token
         self.lotsize = lotsize
+        self.dhan_master_order_no = dhan_master_order_no
 
 
     def angelone_place_buy_order(self):
@@ -91,6 +94,22 @@ class CopyTradingAngeloneOrderManager:
                 message = response.get('message')
 
                 if response.get("message") == "SUCCESS":
+
+                    cancelled_order_id = f"{client_id}_{order_id}"
+
+                    existing_data = redis_client.get(self.dhan_master_order_no)
+                    if existing_data:
+                        order_dict = json.loads(existing_data)
+                    else:
+                        order_dict = {}
+                    
+                    if Brokers.BrokerNames.ANGELONE.value not in order_dict:
+                        order_dict[Brokers.BrokerNames.ANGELONE.value] = []
+                    
+                    order_dict[Brokers.BrokerNames.ANGELONE.value].append(cancelled_order_id)  
+
+                    redis_client.set(self.dhan_master_order_no, json.dumps(order_dict))
+
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.ANGELONE, client_id, message, "BUY", self.angelone_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
@@ -161,7 +180,7 @@ class CopyTradingAngeloneOrderManager:
 # DhanOrderManager
 class CopyTradingDhanOrderManager:
 
-    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None):
+    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None, dhan_master_order_no=None):
         self.user = user
         self.dhan_symbol = dhan_symbol
         self.quantity = quantity
@@ -173,6 +192,7 @@ class CopyTradingDhanOrderManager:
         self.to_dict = to_dict
         self.exch_seg = exch_seg
         self.dhan_token = dhan_token
+        self.dhan_master_order_no = dhan_master_order_no
 
     def get_exchange_segment(self):
         """Determine the exchange segment based on exch_seg value."""
@@ -235,6 +255,22 @@ class CopyTradingDhanOrderManager:
                 message = response.get('data', {})
 
                 if response.get('status') == "success":
+                    
+                    cancelled_order_id = f"{client_id}_{order_id}"
+
+                    existing_data = redis_client.get(self.dhan_master_order_no)
+                    if existing_data:
+                        order_dict = json.loads(existing_data)
+                    else:
+                        order_dict = {}
+                    
+                    if Brokers.BrokerNames.DHAN.value not in order_dict:
+                        order_dict[Brokers.BrokerNames.DHAN.value] = []
+                    
+                    order_dict[Brokers.BrokerNames.DHAN.value].append(cancelled_order_id)  
+
+                    redis_client.set(self.dhan_master_order_no, json.dumps(order_dict))
+
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
@@ -290,7 +326,7 @@ class CopyTradingDhanOrderManager:
 # Fyers order manager
 class CopyTradingFyersOrderManager:
     
-    def __init__(self, user=None, symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None):
+    def __init__(self, user=None, symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, dhan_master_order_no=None):
         self.user = user
         self.symbol= symbol
         self.quantity = quantity
@@ -302,6 +338,7 @@ class CopyTradingFyersOrderManager:
         self.to_dict = when_called 
         self.signal = signal
         self.live_ltp = live_ltp
+        self.dhan_master_order_no = dhan_master_order_no
 
     # Place BUY order 
     def fyers_place_buy_orders(self):
@@ -339,7 +376,24 @@ class CopyTradingFyersOrderManager:
 
                 order_id = response.get("id")
                 message = response.get("message")
-                if response.get("s") == "ok":                    
+
+                # if response.get("s") == "error":   
+                if response.get("s") == "ok":
+                    cancelled_order_id = f"{client_id}_{order_id}"
+
+                    existing_data = redis_client.get(self.dhan_master_order_no)
+                    if existing_data:
+                        order_dict = json.loads(existing_data)
+                    else:
+                        order_dict = {}
+                    
+                    if Brokers.BrokerNames.FYERS.value not in order_dict:
+                        order_dict[Brokers.BrokerNames.FYERS.value] = []
+                    
+                    order_dict[Brokers.BrokerNames.FYERS.value].append(cancelled_order_id)  
+
+                    redis_client.set(self.dhan_master_order_no, json.dumps(order_dict))
+
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.FYERS, client_id, message, "BUY", self.symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict) 

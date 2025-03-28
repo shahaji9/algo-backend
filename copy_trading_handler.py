@@ -16,7 +16,7 @@ from copy_trading_buy_sell import CopyTradingDhanOrderManager, CopyTradingAngelo
 # BrokerOrderProcessor
 class CopyTradingBrokerOrderProcessor:
 
-    def __init__(self, users=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None, lot_size=None):
+    def __init__(self, users=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None, lot_size=None, dhan_master_order_no=None):
         
         print(users)
         self.max_workers = 10
@@ -37,6 +37,7 @@ class CopyTradingBrokerOrderProcessor:
         self.signal = signal
         self.broker_json = broker_json
         self.lot_size = lot_size
+        self.dhan_master_order_no = dhan_master_order_no
 
 
     # calculate_quantity
@@ -128,6 +129,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.angelone.signal = self.signal
                         self.angelone.angelone_token = angelone_token
                         self.angelone.lotsize = lotsize
+                        self.angelone.dhan_master_order_no = self.dhan_master_order_no
 
                         executor.submit(self.angelone.angelone_place_buy_order())
                     
@@ -163,6 +165,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.dhan.to_dict = self.to_dict
                         self.dhan.exch_seg = exch_seg
                         self.dhan.dhan_token = dhan_token
+                        self.dhan.dhan_master_order_no = self.dhan_master_order_no
                         
                         executor.submit(self.dhan.dhan_place_buy_order())
 
@@ -211,6 +214,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.fyers.when_called = self.when_called
                         self.fyers.to_dict = self.to_dict
                         self.fyers.user = user
+                        self.fyers.dhan_master_order_no = self.dhan_master_order_no
                     
                         executor.submit(self.fyers.fyers_place_buy_orders())
 

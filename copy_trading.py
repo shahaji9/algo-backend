@@ -16,6 +16,7 @@ from s2trade.settings import redis_client
 
 from s2trade.apps.broker.models import Brokers
 from copy_trading_handler import CopyTradingBrokerOrderProcessor
+from copy_trading_cancel_order import CancelOrders
 
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
@@ -32,6 +33,7 @@ class DhanWebSocketClient:
         self.brokers_dict = {}
 
         self.order_manager = CopyTradingBrokerOrderProcessor()
+        self.cancel_order = CancelOrders()
 
     def read_csv_file(self, file_path, column_name, value):
        
@@ -204,6 +206,8 @@ class DhanWebSocketClient:
             order_type = order_data.get("order_type")
             live_ltp = order_data.get("price")
             lot_size = order_data.get("lot_size")
+            order_no = order_data.get("order_no")
+            status = order_data.get("status")
 
             if follower_id:
                 master_id = redis_client.keys(f"copy_trading_{follower_id}*")
@@ -220,19 +224,25 @@ class DhanWebSocketClient:
                         signal = "BUY"
                         when_called = "BUY"
 
-                        self.order_manager.users = following_users
-                        self.order_manager.quantity = quantity
-                        self.order_manager.order_type = order_type
-                        self.order_manager.live_ltp = live_ltp
-                        self.order_manager.stop_price = float(0)
-                        self.order_manager.freeze_qty = float(0)
-                        self.order_manager.when_called = when_called
-                        self.order_manager.to_dict = order_data
-                        self.order_manager.signal = signal
-                        self.order_manager.broker_json = self.brokers_dict
-                        self.order_manager.lot_size = lot_size
+                        if status == "Cancelled":
+                            self.cancel_order.master_dhan_order_id = order_no
+                            self.cancel_order.cancel_broker_order()
 
-                        self.order_manager.place_buy_orders()
+                        else:    
+                            self.order_manager.users = following_users
+                            self.order_manager.quantity = quantity
+                            self.order_manager.order_type = order_type
+                            self.order_manager.live_ltp = live_ltp
+                            self.order_manager.stop_price = float(0)
+                            self.order_manager.freeze_qty = float(0)
+                            self.order_manager.when_called = when_called
+                            self.order_manager.to_dict = order_data
+                            self.order_manager.signal = signal
+                            self.order_manager.broker_json = self.brokers_dict
+                            self.order_manager.lot_size = lot_size
+                            self.order_manager.dhan_master_order_no = order_no
+
+                            self.order_manager.place_buy_orders()
 
                     if txn_type =="S":
                        
