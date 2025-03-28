@@ -105,7 +105,15 @@ class CopyTradingBrokerOrderProcessor:
 
                         quantity_to_buy = self.calculate_quantity(client_id, indice, self.live_ltp, symbol) 
 
-                        redis_client.set(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}") else None
+                        if data:
+                            qty = data.get("quantity_to_sell", 0)
+
+                            quantity_to_buy = qty + quantity_to_buy
+
+                            redis_client.set(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                        else:
+                           redis_client.set(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
 
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
@@ -133,7 +141,16 @@ class CopyTradingBrokerOrderProcessor:
                         exch_seg = self.broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
                         quantity_to_buy = self.calculate_quantity(client_id, indice, self.live_ltp, symbol) 
-                        redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
+                        if data:
+                            qty = data.get("quantity_to_sell", 0)
+
+                            quantity_to_buy = qty + quantity_to_buy
+
+                            redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                        else:
+                           redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
 
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol
@@ -153,6 +170,7 @@ class CopyTradingBrokerOrderProcessor:
 
                         print("*"*100)
                         print("FYERS Buy Execute")
+                        # import ipdb;ipdb.set_trace()
 
                         fyers_symbol = self.broker_json.get(Brokers.BrokerNames.FYERS).get("symbol")
 
@@ -168,8 +186,20 @@ class CopyTradingBrokerOrderProcessor:
                         if self.order_type == "SL":
                             ord_type = 4
 
+                        
+
                         quantity_to_buy = self.calculate_quantity(client_id, indice, self.live_ltp, symbol) 
-                        redis_client.set(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+
+                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}") else None
+                        
+                        if data:
+                            qty = data.get("quantity_to_sell", 0)
+
+                            quantity_to_buy = qty + quantity_to_buy
+
+                            redis_client.set(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                        else:
+                           redis_client.set(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
 
                         self.fyers.live_ltp = self.live_ltp 
                         self.fyers.symbol = fyers_symbol
