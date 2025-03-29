@@ -1355,3 +1355,205 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
             return queryset.filter(**filter_kwargs)
         
         return queryset 
+
+class BrokerOrdersAllUsersAPIView(APIView):
+    def get(self, request):
+        try:
+            users = UserDematAccount.objects.all()  # Fetch all users
+            if not users.exists():
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No user accounts found.", error_details="No user accounts found.")
+
+            orders = []  # List to store all fetched orders
+
+            for bk in users:
+                client_id = bk.client_id
+
+                match bk.broker.broker_name:
+                    case Brokers.BrokerNames.DHAN:
+                        try:
+                            dhan = dhanhq(client_id, bk.access_token)
+                            response = dhan.get_order_list()
+
+                            if response.get("status") == "success":
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.DHAN,
+                                    "orders": response.get("data", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.DHAN,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.DHAN, "error": str(e)})
+
+                    case Brokers.BrokerNames.ANGELONE:
+                        try:
+                            client_code = client_id
+                            access_token = bk.access_token
+                            api_key = bk.broker_credentials.get("api_key")
+                            password = bk.broker_credentials.get("password")
+                            totp_secret = bk.broker_credentials.get("totp_key")
+
+                            smartApi = SmartConnect(api_key)
+                            totp = pyotp.TOTP(totp_secret).now()
+                            data = smartApi.generateSession(client_code, password, totp)
+
+                            if not data['status']:
+                                orders.append({"client_id": client_id, "broker":Brokers.BrokerNames.ANGELONE, "error": "Session generation failed"})
+                                continue
+
+                            refreshToken = data['data']['refreshToken']
+                            smartApi.generateToken(refreshToken)
+                            response = smartApi.orderBook()
+
+                            if response.get("status") == True:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.ANGELONE,
+                                    "orders": response.get("data", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.ANGELONE,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.ANGELONE, "error": str(e)})
+
+                    case Brokers.BrokerNames.FYERS:
+                        try:
+                            APP_ID = client_id
+                            access_token = bk.access_token
+                            APP_TYPE = bk.broker_credentials.get("app_type")
+                            fyers_client_id = f'{APP_ID}-{APP_TYPE}'
+
+                            fyers = fyersModel.FyersModel(client_id=fyers_client_id, is_async=False, token=access_token, log_path="")
+                            response = fyers.orderbook()
+
+                            if response.get("code") == 200:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.FYERS,
+                                    "orders": response.get("orderBook", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.FYERS,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
+
+            return ok_response(data=orders, message="Successfully fetched orders for all users.")
+        
+        except Exception as e:
+            return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
+    
+
+class BrokerPositionsAllUsersAPIView(APIView):
+    def get(self, request):
+        try:
+            users = UserDematAccount.objects.all()  # Fetch all users
+            if not users.exists():
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No user accounts found.", error_details="No user accounts found.")
+
+            orders = []  # List to store all fetched orders
+
+            for bk in users:
+                client_id = bk.client_id
+
+                match bk.broker.broker_name:
+                    case Brokers.BrokerNames.DHAN:
+                        try:
+                            dhan = dhanhq(client_id, bk.access_token)
+                            response = dhan.get_positions()
+                            print("Dhan  response::::")
+                            print(response)
+                            if response.get("status") == "success":
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.DHAN,
+                                    "orders": response.get("data", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.DHAN,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.DHAN, "error": str(e)})
+
+                    case Brokers.BrokerNames.ANGELONE:
+                        try:
+                            client_code = client_id
+                            access_token = bk.access_token
+                            api_key = bk.broker_credentials.get("api_key")
+                            password = bk.broker_credentials.get("password")
+                            totp_secret = bk.broker_credentials.get("totp_key")
+
+                            smartApi = SmartConnect(api_key)
+                            totp = pyotp.TOTP(totp_secret).now()
+                            data = smartApi.generateSession(client_code, password, totp)
+
+                            if not data['status']:
+                                orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.ANGELONE, "error": "Session generation failed"})
+                                continue
+
+                            refreshToken = data['data']['refreshToken']
+                            smartApi.generateToken(refreshToken)
+                            response = smartApi.position()
+                            print(client_id)
+                            print("Angelone response::")
+                            print(response)
+                            if response.get("status") == True:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.ANGELONE,
+                                    "orders": response.get("data", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.ANGELONE,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.ANGELONE, "error": str(e)})
+
+                    case Brokers.BrokerNames.FYERS:
+                        try:
+                            APP_ID = client_id
+                            access_token = bk.access_token
+                            APP_TYPE = bk.broker_credentials.get("app_type")
+                            fyers_client_id = f'{APP_ID}-{APP_TYPE}'
+
+                            fyers = fyersModel.FyersModel(client_id=fyers_client_id, is_async=False, token=access_token, log_path="")
+                            response = fyers.positions()
+                            print("Fyers response:::")
+                            print(response)
+                            if response.get("code") == 200:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.FYERS,
+                                    "orders": response.get("netPositions", [])
+                                })
+                            else:
+                                orders.append({
+                                    "client_id": client_id,
+                                    "broker": Brokers.BrokerNames.FYERS,
+                                    "error": "Failed to fetch orders"
+                                })
+                        except Exception as e:
+                            orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
+
+            return ok_response(data=orders, message="Successfully fetched orders for all users.")
+        
+        except Exception as e:
+            return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
+    

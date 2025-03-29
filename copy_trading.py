@@ -159,6 +159,7 @@ class DhanWebSocketClient:
 
     async def on_message(self, data):
         """Handle incoming order update messages."""
+        # data ={"Data":{"exchange":"MCX","segment":"M","source":"N","securityId":"447904","clientId":"1102432813","exchOrderNo":"508619325469528","orderNo":"5803273279422","product":"M","txnType":"B","orderType":"LMT","validity":"DAY","quantity":1,"price":2,"offMktFlag":"0","orderDateTime":"2025-03-27 18:31:10","exchOrderTime":"2025-03-27 18:31:10","lastUpdatedTime":"2025-03-27 18:31:10","remarks":" ","mktType":"NL","reasonDescription":"EXCH:Order Cancelled","legNo":1,"instrument":"OPTFUT","symbol":"NATURALGAS-23Ap","productName":"MARGIN","status":"Cancelled","lotSize":1,"strikePrice":330,"expiryDate":"2025-04-23 00:00:00","optType":"XX","displayName":"NATURALGAS 23 APR 330 CALL","isin":"NA","series":"XX","goodTillDaysDate":"2025-03-27","refLtp":19.75,"tickSize":0.05,"algoId":"0","multiplier":1250,"correlationId":"NA"},"Type":"order_alert"}
         order_data = data.get("Data", {})
 
         if not order_data:
@@ -219,16 +220,35 @@ class DhanWebSocketClient:
 
                     self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange}
                     self.brokers_dict.update(fyres_and_anglone)
-
-                    if txn_type == "B":
-                        signal = "BUY"
-                        when_called = "BUY"
-
+                    
+                    if not  status == "Rejected": 
                         if status == "Cancelled":
                             self.cancel_order.master_dhan_order_id = order_no
                             self.cancel_order.cancel_broker_order()
+                        elif txn_type == "B":
+                                signal = "BUY"
+                                when_called = "BUY"
+                            
+                                self.order_manager.users = following_users
+                                self.order_manager.quantity = quantity
+                                self.order_manager.order_type = order_type
+                                self.order_manager.live_ltp = live_ltp
+                                self.order_manager.stop_price = float(0)
+                                self.order_manager.freeze_qty = float(0)
+                                self.order_manager.when_called = when_called
+                                self.order_manager.to_dict = order_data
+                                self.order_manager.signal = signal
+                                self.order_manager.broker_json = self.brokers_dict
+                                self.order_manager.lot_size = lot_size
+                                self.order_manager.dhan_master_order_no = order_no
 
-                        else:    
+                                self.order_manager.place_buy_orders()
+
+                        elif txn_type =="S":
+                        
+                            signal = "SELL"
+                            when_called = "SELL"
+
                             self.order_manager.users = following_users
                             self.order_manager.quantity = quantity
                             self.order_manager.order_type = order_type
@@ -240,31 +260,12 @@ class DhanWebSocketClient:
                             self.order_manager.signal = signal
                             self.order_manager.broker_json = self.brokers_dict
                             self.order_manager.lot_size = lot_size
-                            self.order_manager.dhan_master_order_no = order_no
 
-                            self.order_manager.place_buy_orders()
+                            self.order_manager.place_sell_orders()
 
-                    if txn_type =="S":
-                       
-                        signal = "SELL"
-                        when_called = "SELL"
-
-                        self.order_manager.users = following_users
-                        self.order_manager.quantity = quantity
-                        self.order_manager.order_type = order_type
-                        self.order_manager.live_ltp = live_ltp
-                        self.order_manager.stop_price = float(0)
-                        self.order_manager.freeze_qty = float(0)
-                        self.order_manager.when_called = when_called
-                        self.order_manager.to_dict = order_data
-                        self.order_manager.signal = signal
-                        self.order_manager.broker_json = self.brokers_dict
-                        self.order_manager.lot_size = lot_size
-
-                        self.order_manager.place_sell_orders()
-
-                    else:
-                        pass
+                        else:
+                            pass
+                    else:pass    
 
         except Exception as e:
             logging.error(f"{self.client_id}: {e}")
