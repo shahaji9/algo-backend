@@ -18,6 +18,7 @@ from dhanhq import dhanhq
 from s2trade.apps.broker.models import Brokers
 
 from s2trade.settings import redis_client
+from s2trade.apps.strategy.tasks import cancel_order_logs
 
 # Custom function to log success in bold green
 def success(message):
@@ -48,7 +49,9 @@ class CancelOrders:
             smartApi = SmartConnect(api_key)
             smartApi.generateSession(client_id, password, totp)
             # data = {"orderid":order_id, "variety":"NORMAL",}
-            smartApi.cancelOrder(order_id, "NORMAL")
+            response = smartApi.cancelOrder(order_id, "NORMAL")
+            print(response)
+            cancel_order_logs.delay(order_id, broker, client_id, response)
 
         else:
             user_data = None
@@ -62,8 +65,9 @@ class CancelOrders:
             access_token = user_data.get("access_token")
 
             dhan = dhanhq(client_id, access_token)
-            dhan.cancel_order(order_id)
-
+            response = dhan.cancel_order(order_id)
+            print(response)
+            cancel_order_logs.delay(order_id, broker, client_id, response)
         else:
             user_data = None
        
@@ -82,7 +86,7 @@ class CancelOrders:
 
             response = fyers.cancel_order(data=data)
             print(response)
-
+            cancel_order_logs.delay(order_id, broker, client_id, response)
         else:
             user_data = None
        

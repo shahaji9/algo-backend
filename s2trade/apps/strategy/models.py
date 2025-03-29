@@ -437,3 +437,16 @@ class CopyTradingrOrderLogs(models.Model):
 
     def __str__(self):
         return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"
+
+# Copy Trading Cancel Order
+class CopyTradingrCancelOrderLogs(models.Model):
+    
+    order_id = models.CharField(max_length=100,null=True,blank=True) 
+    broker = models.CharField(max_length=100,null=True,blank=True) 
+    client_id = models.CharField(max_length=100) 
+    message = models.TextField()  
+    created_on = models.DateTimeField(auto_now_add=True, null=True)
+    updated_on = models.DateTimeField(auto_now=True, null=True)
+
+    def __str__(self):
+        return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"

@@ -1,6 +1,18 @@
 # admin.py
 from django.contrib import admin
-from .models import Strategy, Orders, MultiOrdersLogs, SymbolData, BrokerOrderLogs, MainIndex,ClientOrders, SymbolSubscription, OptionMatch, CopyTradingrOrderLogs
+from .models import (
+    Strategy, 
+    Orders, 
+    MultiOrdersLogs, 
+    SymbolData, 
+    BrokerOrderLogs, 
+    MainIndex,
+    ClientOrders, 
+    SymbolSubscription, 
+    OptionMatch, 
+    CopyTradingrOrderLogs, 
+    CopyTradingrCancelOrderLogs
+    )
 
 class StrategyAdmin(admin.ModelAdmin):
     list_display = (
@@ -135,3 +147,13 @@ class CopyTradingrOrderLogsAdmin(admin.ModelAdmin):
     ordering = ('-id',)
 
 admin.site.register(CopyTradingrOrderLogs, CopyTradingrOrderLogsAdmin)
+
+
+# CopyTradingrCancelOrderLogsAdmin
+class CopyTradingrCancelOrderLogsAdmin(admin.ModelAdmin):
+    list_display = ('order_id', 'broker', 'client_id', 'message', 'created_on', 'updated_on')
+    list_filter = ('order_id', 'broker', 'client_id')
+    search_fields = ('order_id', 'broker', 'client_id')
+    ordering = ('-id',)
+
+admin.site.register(CopyTradingrCancelOrderLogs, CopyTradingrCancelOrderLogsAdmin)

@@ -1,6 +1,13 @@
 from celery import shared_task
 from s2trade.apps.broker.models import UserDematAccount, UserDematAccountLog
-from s2trade.apps.strategy.models import Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, CopyTradingrOrderLogs
+from s2trade.apps.strategy.models import (
+    Orders, 
+    MultiOrdersLogs, 
+    BrokerOrderLogs, 
+    ClientOrders, 
+    CopyTradingrOrderLogs, 
+    CopyTradingrCancelOrderLogs
+)
 
 @shared_task
 def orders_logs(signal, symbol, quantity, live_ltp, when_called, order_data):
@@ -12,7 +19,6 @@ def orders_logs(signal, symbol, quantity, live_ltp, when_called, order_data):
         when_called = when_called,
         order_data = order_data
     )
-
     order.save()
 
     
@@ -27,7 +33,6 @@ def client_orders_logs(client_id,signal, symbol, quantity, live_ltp, when_called
         when_called = when_called,
         order_data = order_data
     )
-
     order.save()
 
 
@@ -43,7 +48,6 @@ def multi_orders_logs(signal, symbol, quantity, live_ltp, when_called, order_dat
         when_called = when_called,
         order_data = order_data
     )
-
     order.save()
 
 
@@ -63,7 +67,6 @@ def broker_orders_logs(order_id, broker, client_id, message, order_type, symbol,
         when_called = when_called,
         order_data = to_dict
     )
-
     order.save()
 
 @shared_task
@@ -116,5 +119,17 @@ def copy_trading_logs(order_id, broker, client_id, message, order_type, symbol, 
         when_called = when_called,
         order_data = to_dict
     )
-
     order.save()
+
+
+# OrderCnacel logs
+@shared_task
+def cancel_order_logs(order_id, broker, client_id, message):
+
+    order = CopyTradingrCancelOrderLogs.objects.create(
+        order_id = order_id,
+        broker = broker,
+        client_id = client_id,
+        message = message
+    )
+    order.save()    
