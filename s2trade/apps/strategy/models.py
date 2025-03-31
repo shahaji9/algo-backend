@@ -449,4 +449,4 @@ class CopyTradingrCancelOrderLogs(models.Model):
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
     def __str__(self):
-        return f"Order Log {self.order_id} - {self.symbol} ({self.order_type})"
+        return f"Order Log {self.order_id}"

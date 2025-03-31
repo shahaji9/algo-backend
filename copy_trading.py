@@ -16,7 +16,7 @@ from s2trade.settings import redis_client
 
 from s2trade.apps.broker.models import Brokers
 from copy_trading_handler import CopyTradingBrokerOrderProcessor
-from copy_trading_cancel_order import CancelOrders
+from copy_trading_cancel_order import CancelBuyOrders, CancelSellOrders
 
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
@@ -33,7 +33,8 @@ class DhanWebSocketClient:
         self.brokers_dict = {}
 
         self.order_manager = CopyTradingBrokerOrderProcessor()
-        self.cancel_order = CancelOrders()
+        self.cancel_buy_order = CancelBuyOrders()
+        self.cancel_sell_order = CancelSellOrders()
 
     def read_csv_file(self, file_path, column_name, value):
        
@@ -70,6 +71,7 @@ class DhanWebSocketClient:
         f_symbol = self.extract_token_from_result(fyer_result, 'symTicker')
         f_token = self.extract_token_from_result(fyer_result, 'exToken').item()
         f_exch_seg = self.extract_token_from_result(fyer_result, 'exSymbol')
+
 
         if f_symbol is None or f_token is None:
             logging.error(f"Message : Symbol or Token not found Invalid data in FYERS")
@@ -194,7 +196,7 @@ class DhanWebSocketClient:
         await self.handle_order_update(extracted_data)
 
     async def handle_order_update(self, order_data):
-      
+       
         try:
           
             follower_id = order_data.get("clientId")
@@ -221,31 +223,33 @@ class DhanWebSocketClient:
                     self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange}
                     self.brokers_dict.update(fyres_and_anglone)
                     
-                    if not  status == "Rejected": 
+                    if not status == "Rejected": 
+                       
                         if status == "Cancelled":
-                            self.cancel_order.master_dhan_order_id = order_no
-                            self.cancel_order.cancel_broker_order()
-                        elif txn_type == "B":
-                                signal = "BUY"
-                                when_called = "BUY"
+                            self.cancel_buy_order.master_dhan_order_id = order_no
+                            self.cancel_buy_order.cancel_buy_broker_order()
                             
-                                self.order_manager.users = following_users
-                                self.order_manager.quantity = quantity
-                                self.order_manager.order_type = order_type
-                                self.order_manager.live_ltp = live_ltp
-                                self.order_manager.stop_price = float(0)
-                                self.order_manager.freeze_qty = float(0)
-                                self.order_manager.when_called = when_called
-                                self.order_manager.to_dict = order_data
-                                self.order_manager.signal = signal
-                                self.order_manager.broker_json = self.brokers_dict
-                                self.order_manager.lot_size = lot_size
-                                self.order_manager.dhan_master_order_no = order_no
+                        elif txn_type == "B":
+                            signal = "BUY"
+                            when_called = "BUY"
 
-                                self.order_manager.place_buy_orders()
+                            self.order_manager.users = following_users
+                            self.order_manager.quantity = quantity
+                            self.order_manager.order_type = order_type
+                            self.order_manager.live_ltp = live_ltp
+                            self.order_manager.stop_price = float(0)
+                            self.order_manager.freeze_qty = float(0)
+                            self.order_manager.when_called = when_called
+                            self.order_manager.to_dict = order_data
+                            self.order_manager.signal = signal
+                            self.order_manager.broker_json = self.brokers_dict
+                            self.order_manager.lot_size = lot_size
+                            self.order_manager.dhan_master_order_no = order_no
+
+                            self.order_manager.place_buy_orders()
 
                         elif txn_type =="S":
-                        
+                            
                             signal = "SELL"
                             when_called = "SELL"
 
@@ -265,7 +269,8 @@ class DhanWebSocketClient:
 
                         else:
                             pass
-                    else:pass    
+                    else:
+                        pass    
 
         except Exception as e:
             logging.error(f"{self.client_id}: {e}")
