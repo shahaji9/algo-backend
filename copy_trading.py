@@ -225,47 +225,52 @@ class DhanWebSocketClient:
                     
                     if not status == "Rejected": 
                        
-                        if status == "Cancelled":
-                            self.cancel_buy_order.master_dhan_order_id = order_no
-                            self.cancel_buy_order.cancel_buy_broker_order()
-                            
-                        elif txn_type == "B":
+                        
+                        if txn_type == "B":
                             signal = "BUY"
                             when_called = "BUY"
 
-                            self.order_manager.users = following_users
-                            self.order_manager.quantity = quantity
-                            self.order_manager.order_type = order_type
-                            self.order_manager.live_ltp = live_ltp
-                            self.order_manager.stop_price = float(0)
-                            self.order_manager.freeze_qty = float(0)
-                            self.order_manager.when_called = when_called
-                            self.order_manager.to_dict = order_data
-                            self.order_manager.signal = signal
-                            self.order_manager.broker_json = self.brokers_dict
-                            self.order_manager.lot_size = lot_size
-                            self.order_manager.dhan_master_order_no = order_no
+                            if status == "Cancelled":
+                                self.cancel_buy_order.master_dhan_order_id = order_no
+                                self.cancel_buy_order.cancel_buy_broker_order()
+                            else:    
+                                self.order_manager.users = following_users
+                                self.order_manager.quantity = quantity
+                                self.order_manager.order_type = order_type
+                                self.order_manager.live_ltp = live_ltp
+                                self.order_manager.stop_price = float(0)
+                                self.order_manager.freeze_qty = float(0)
+                                self.order_manager.when_called = when_called
+                                self.order_manager.to_dict = order_data
+                                self.order_manager.signal = signal
+                                self.order_manager.broker_json = self.brokers_dict
+                                self.order_manager.lot_size = lot_size
+                                self.order_manager.dhan_master_order_no = order_no
 
-                            self.order_manager.place_buy_orders()
+                                self.order_manager.place_buy_orders()
 
                         elif txn_type =="S":
                             
                             signal = "SELL"
                             when_called = "SELL"
 
-                            self.order_manager.users = following_users
-                            self.order_manager.quantity = quantity
-                            self.order_manager.order_type = order_type
-                            self.order_manager.live_ltp = live_ltp
-                            self.order_manager.stop_price = float(0)
-                            self.order_manager.freeze_qty = float(0)
-                            self.order_manager.when_called = when_called
-                            self.order_manager.to_dict = order_data
-                            self.order_manager.signal = signal
-                            self.order_manager.broker_json = self.brokers_dict
-                            self.order_manager.lot_size = lot_size
+                            if status == "Cancelled":
+                                self.cancel_buy_order.master_dhan_order_id = order_no
+                                self.cancel_sell_order.cancel_sell_broker_order()
+                            else:    
+                                self.order_manager.users = following_users
+                                self.order_manager.quantity = quantity
+                                self.order_manager.order_type = order_type
+                                self.order_manager.live_ltp = live_ltp
+                                self.order_manager.stop_price = float(0)
+                                self.order_manager.freeze_qty = float(0)
+                                self.order_manager.when_called = when_called
+                                self.order_manager.to_dict = order_data
+                                self.order_manager.signal = signal
+                                self.order_manager.broker_json = self.brokers_dict
+                                self.order_manager.lot_size = lot_size
 
-                            self.order_manager.place_sell_orders()
+                                self.order_manager.place_sell_orders()
 
                         else:
                             pass
