@@ -141,6 +141,7 @@ class CopyTradingBrokerOrderProcessor:
                         dhan_symbol = self.broker_json.get(Brokers.BrokerNames.DHAN).get("symbol")
                         dhan_token = self.broker_json.get(Brokers.BrokerNames.DHAN).get("token")
                         exch_seg = self.broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
+                        instrument = self.broker_json.get(Brokers.BrokerNames.DHAN).get("instrument")
 
                         quantity_to_buy = self.calculate_quantity(client_id, indice, self.live_ltp, symbol) 
 
@@ -166,6 +167,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.dhan.exch_seg = exch_seg
                         self.dhan.dhan_token = dhan_token
                         self.dhan.dhan_master_order_no = self.dhan_master_order_no
+                        self.dhan.instrument = instrument
                         
                         executor.submit(self.dhan.dhan_place_buy_order())
 

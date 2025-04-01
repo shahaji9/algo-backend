@@ -202,7 +202,7 @@ class CopyTradingAngeloneOrderManager:
 # DhanOrderManager
 class CopyTradingDhanOrderManager:
 
-    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None, dhan_master_order_no=None):
+    def __init__(self, user=None, dhan_symbol=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, exch_seg=None, dhan_token=None, dhan_master_order_no=None, instrument=None):
         self.user = user
         self.dhan_symbol = dhan_symbol
         self.quantity = quantity
@@ -215,17 +215,21 @@ class CopyTradingDhanOrderManager:
         self.exch_seg = exch_seg
         self.dhan_token = dhan_token
         self.dhan_master_order_no = dhan_master_order_no
+        self.instrument = instrument
 
     def get_exchange_segment(self):
         """Determine the exchange segment based on exch_seg value."""
-        if self.exch_seg == 'NSE':
-            return 'NSE_EQ'
-        elif self.exch_seg == 'BSE':
-            return 'BSE_EQ'
+        if self.exch_seg == 'NSE' and (self.instrument == "OPTIDX" or self.instrument == "OPTSTK"):
+            return 'NSE_FNO'
+        
+        elif self.exch_seg == 'BSE' and self.instrument == "OPTIDX":
+            return 'BSE_FNO'
+        
+        elif self.exch_seg == 'MCX' and self.instrument == "OPTFUT":
+            return 'MCX_COMM'
+
         elif self.exch_seg == 'CUR':
             return 'NSE_CURRENCY'
-        elif self.exch_seg == 'MCX':
-            return 'MCX_COMM'
         elif self.exch_seg == 'FNO':
             return 'NSE_FNO'
         elif self.exch_seg == 'NSE_FNO':

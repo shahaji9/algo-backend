@@ -72,7 +72,6 @@ class DhanWebSocketClient:
         f_token = self.extract_token_from_result(fyer_result, 'exToken').item()
         f_exch_seg = self.extract_token_from_result(fyer_result, 'exSymbol')
 
-
         if f_symbol is None or f_token is None:
             logging.error(f"Message : Symbol or Token not found Invalid data in FYERS")
 
@@ -211,6 +210,10 @@ class DhanWebSocketClient:
             lot_size = order_data.get("lot_size")
             order_no = order_data.get("order_no")
             status = order_data.get("status")
+            instrument = order_data.get("instrument")
+
+            if order_type == "MKT":
+                live_ltp = order_data.get("ltp")
 
             if follower_id:
                 master_id = redis_client.keys(f"copy_trading_{follower_id}*")
@@ -220,10 +223,10 @@ class DhanWebSocketClient:
 
                     fyres_and_anglone = self.extract_token(security_id)
 
-                    self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange}
+                    self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange, 'instrument':instrument}
                     self.brokers_dict.update(fyres_and_anglone)
                     
-                    if not status == "Rejected": 
+                    if status == "Rejected": 
                        
                         
                         if txn_type == "B":
