@@ -1252,6 +1252,7 @@ class ToggleIsMasterStatus(APIView):
         print(instance.is_master)
         if not instance.is_master:
             print(client_id)
+            deleted_count, _ = Follow.objects.filter(follower__client_id=client_id).delete()
             redis_key = f"*copy_trading_{client_id}*"
             print(redis_key)
             # Fetch all matching keys
