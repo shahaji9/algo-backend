@@ -34,8 +34,9 @@ def error(message):
 # CancelBuyOrders
 class CancelBuyOrders:
 
-    def __init__(self, master_dhan_order_id=None):
+    def __init__(self, master_dhan_order_id=None, brokers_dict=None):
         self.master_dhan_order_id = master_dhan_order_id
+        self.brokers_dict = brokers_dict
 
     def cancel_angleone_order(self, broker, client_id, order_id):
         user_data = redis_client.get(f"demat_users_{client_id}")
@@ -60,11 +61,16 @@ class CancelBuyOrders:
          
 
     def cancel_dhan_order(self, broker, client_id, order_id):
+        # data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
+
         user_data = redis_client.get(f"demat_users_{client_id}")
         if user_data:
             user_data = json.loads(user_data.decode('utf-8'))
             client_id = user_data.get("client_id")
             access_token = user_data.get("access_token")
+            symbol = self.brokers_dict.get(Brokers.BrokerNames.DHAN).get("symbol")
+            
+            redis_client.delete(f"{Brokers.BrokerNames.DHAN}_{symbol}_{client_id}")
 
             dhan = dhanhq(client_id, access_token)
             response = dhan.cancel_order(order_id)

@@ -347,10 +347,10 @@ class CopyTradingDhanOrderManager:
                     else:
                         order_dict = {}
                     
-                    if Brokers.BrokerNames.ANGELONE.value not in order_dict:
-                        order_dict[Brokers.BrokerNames.ANGELONE.value] = []
+                    if Brokers.BrokerNames.DHAN.value not in order_dict:
+                        order_dict[Brokers.BrokerNames.DHAN.value] = []
                     
-                    order_dict[Brokers.BrokerNames.ANGELONE.value].append(cancelled_order_id)  
+                    order_dict[Brokers.BrokerNames.DHAN.value].append(cancelled_order_id)  
 
                     redis_client.set(f"{SELL_TYPE}_{self.dhan_master_order_no}", json.dumps(order_dict))
                 
@@ -497,10 +497,10 @@ class CopyTradingFyersOrderManager:
                     else:
                         order_dict = {}
                     
-                    if Brokers.BrokerNames.ANGELONE.value not in order_dict:
-                        order_dict[Brokers.BrokerNames.ANGELONE.value] = []
+                    if Brokers.BrokerNames.FYERS.value not in order_dict:
+                        order_dict[Brokers.BrokerNames.FYERS.value] = []
                     
-                    order_dict[Brokers.BrokerNames.ANGELONE.value].append(cancelled_order_id)  
+                    order_dict[Brokers.BrokerNames.FYERS.value].append(cancelled_order_id)  
 
                     redis_client.set(f"{SELL_TYPE}_{self.dhan_master_order_no}", json.dumps(order_dict))
                 

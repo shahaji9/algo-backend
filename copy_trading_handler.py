@@ -16,7 +16,7 @@ from copy_trading_buy_sell import CopyTradingDhanOrderManager, CopyTradingAngelo
 # BrokerOrderProcessor
 class CopyTradingBrokerOrderProcessor:
 
-    def __init__(self, users=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None, lot_size=None, dhan_master_order_no=None):
+    def __init__(self, users=None, quantity=None, order_type=None, live_ltp=None, stop_price=None, freeze_qty=None, when_called=None, to_dict=None, signal=None, broker_json=None, lot_size=None, dhan_master_order_no=None, order_status=None):
         
         print(users)
         self.max_workers = 10
@@ -38,6 +38,7 @@ class CopyTradingBrokerOrderProcessor:
         self.broker_json = broker_json
         self.lot_size = lot_size
         self.dhan_master_order_no = dhan_master_order_no
+        self.order_status = order_status
 
 
     # calculate_quantity
@@ -66,7 +67,18 @@ class CopyTradingBrokerOrderProcessor:
 
         if quantity_to_buy <= 0:
             quantity_to_buy = 0
-
+        print("entry_price::::::::::::::")
+        print(entry_price) 
+        print("lot_size:::::::::::::::::")
+        print(lot_size)   
+        print("available_funds::::::::::::")
+        print(available_funds)   
+        print("used_percentage::::::::::::::::")
+        print(used_percentage)     
+        print("capital_to_invest:::::::::::::")
+        print(capital_to_invest)    
+        print("quantity_to_buy::::::::::::::::::::")
+        print(quantity_to_buy)
         return quantity_to_buy    
          
 
@@ -144,16 +156,23 @@ class CopyTradingBrokerOrderProcessor:
                         instrument = self.broker_json.get(Brokers.BrokerNames.DHAN).get("instrument")
 
                         quantity_to_buy = self.calculate_quantity(client_id, indice, self.live_ltp, symbol) 
+                        print("self.order_status:::",self.order_status)
+                        if not self.order_status == "Pending":
 
-                        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
-                        if data:
-                            qty = data.get("quantity_to_sell", 0)
+                            data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
+                            if data:
+                                qty = data.get("quantity_to_sell", 0)
 
-                            quantity_to_buy = qty + quantity_to_buy
+                                print("qty:::::::::::",qty)
+                                print("quantity_to_buy:::::::::::",quantity_to_buy)
 
-                            redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
-                        else:
-                           redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                                quantity_to_buy = qty + quantity_to_buy
+
+                                print("quantity_to_buy:::::::::::",quantity_to_buy)
+
+                                redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
+                            else:
+                                redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
 
                         self.dhan.user = user
                         self.dhan.dhan_symbol = dhan_symbol

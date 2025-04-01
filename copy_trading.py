@@ -226,7 +226,7 @@ class DhanWebSocketClient:
                     self.brokers_dict[Brokers.BrokerNames.DHAN.value] = {'symbol': symbol, 'token': security_id, 'exch_seg': exchange, 'instrument':instrument}
                     self.brokers_dict.update(fyres_and_anglone)
                     
-                    if status == "Rejected": 
+                    if not status == "Rejected": 
                        
                         
                         if txn_type == "B":
@@ -235,6 +235,7 @@ class DhanWebSocketClient:
 
                             if status == "Cancelled":
                                 self.cancel_buy_order.master_dhan_order_id = order_no
+                                self.cancel_buy_order.brokers_dict = self.brokers_dict
                                 self.cancel_buy_order.cancel_buy_broker_order()
                             else:    
                                 self.order_manager.users = following_users
@@ -249,7 +250,8 @@ class DhanWebSocketClient:
                                 self.order_manager.broker_json = self.brokers_dict
                                 self.order_manager.lot_size = lot_size
                                 self.order_manager.dhan_master_order_no = order_no
-
+                                self.order_manager.order_status = status
+                                print("self.order_manager.order_status:::::",self.order_manager.order_status)
                                 self.order_manager.place_buy_orders()
 
                         elif txn_type =="S":
