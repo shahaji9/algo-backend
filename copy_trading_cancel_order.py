@@ -122,7 +122,10 @@ class CancelBuyOrders:
                 else:
                     print(f"Unsupported broker: {broker}")
 
-
+            redis_client.delete(f"{BUY_TYPE}_{self.master_dhan_order_id}")
+            print(f"Deleted key: {BUY_TYPE}_{self.master_dhan_order_id}")
+        else:
+            print(f"No data found for {BUY_TYPE}_{self.master_dhan_order_id}")
 
 # CancelSellOrders
 class CancelSellOrders:
@@ -216,6 +219,10 @@ class CancelSellOrders:
                 else:
                     print(f"Unsupported broker: {broker}")
 
+            redis_client.delete(f"{BUY_TYPE}_{self.master_dhan_order_id}")
+            print(f"Deleted key: {BUY_TYPE}_{self.master_dhan_order_id}")
+        else:
+            print(f"No data found for {BUY_TYPE}_{self.master_dhan_order_id}")
 
 # cancel_orders = CancelOrders(9803283304882)
 # cancel_orders.cancel_broker_order()
