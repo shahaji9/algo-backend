@@ -312,12 +312,24 @@ class CopyTradingDhanOrderManager:
 
     def dhan_place_sell_order(self):
         try:
+            print("In Dhan Sell ")
             client_id = self.user.get("client_id")
             access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
             exch_seg = self.get_exchange_segment()  # Common exchange segment logic
             order_type = self.get_order_type()  # Common order type logic
+            payload = {
+                "security_id": self.dhan_token,
+                "exchange_segment": exch_seg,
+                "transaction_type": dhan.SELL,
+                "quantity": self.quantity,
+                "order_type": order_type,
+                "product_type": dhan.INTRA,
+                "price": self.live_ltp
+            }
+
+            print("Order Payload:", payload)
 
             if self.quantity >= 1:
                 response = dhan.place_order(

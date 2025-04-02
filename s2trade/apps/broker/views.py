@@ -3,6 +3,8 @@ import json
 import time
 from urllib.parse import urlparse, parse_qs
 from datetime import timedelta
+from datetime import datetime
+
 from django.utils import timezone
 
 # Third-party Imports
@@ -1358,9 +1360,25 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
         return queryset 
 
 class BrokerOrdersAllUsersAPIView(APIView):
+    def process_orders(self, data):
+        all_orders = []
+        order_id = 1  # Start ID from 1
+
+        for item in data:
+            if "orders" in item and isinstance(item["orders"], list):  # Ensure 'orders' exists and is a list
+                client_id = item.get("client_id", "Unknown")  # Get client ID, default to 'Unknown' if not present
+                for order in item["orders"]:
+                    order["id"] = order_id  # Assign unique ID
+                    order["client_id"] = client_id  # Insert client_id
+                    all_orders.append(order)
+                    order_id += 1
+
+        return all_orders
     def get(self, request):
         try:
-            users = UserDematAccount.objects.all()  # Fetch all users
+            # instance = UserDematAccount.objects.get(client_id=client_id, is_active=True)
+
+            users = UserDematAccount.objects.all() # Fetch all users
             if not users.exists():
                 return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No user accounts found.", error_details="No user accounts found.")
 
@@ -1449,7 +1467,7 @@ class BrokerOrdersAllUsersAPIView(APIView):
                                 })
                         except Exception as e:
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
-
+            orders = self.process_orders(orders)
             return ok_response(data=orders, message="Successfully fetched orders for all users.")
         
         except Exception as e:
@@ -1457,6 +1475,58 @@ class BrokerOrdersAllUsersAPIView(APIView):
     
 
 class BrokerPositionsAllUsersAPIView(APIView):
+    def check_position_status(self,net_qty):
+        if net_qty > 0:
+            return "OPEN (Long Position)"
+        elif net_qty < 0:
+            return "OPEN (Short Position)"
+        else:
+            return "CLOSED"
+    def format_date(self,date_str):
+        if not date_str:
+            return None  # Return None if date is missing
+
+        # Try parsing different date formats
+        possible_formats = ["%Y-%m-%d %H:%M:%S", "%d%b%Y"]  # Example: '2025-04-03 14:30:00' or '03APR2025'
+        
+        for fmt in possible_formats:
+            try:
+                parsed_date = datetime.strptime(date_str, fmt)
+                return parsed_date.strftime("%Y-%m-%d %H:%M:%S")  # Standard output format
+            except ValueError:
+                continue  # Try the next format
+
+        return date_str  # Return original if no format matched
+    def process_orders(self, data):
+        all_orders = []
+        id = 1  # Start ID from 1
+        for item in data:
+            if "orders" in item and isinstance(item["orders"], list):  # Ensure 'orders' exists and is a list
+                client_id = item.get("client_id", "Unknown")  # Get client ID, default to 'Unknown' if not present
+                broker_name = item.get("broker", "Unknown")  # Get broker name
+
+                for order in item["orders"]:
+                    filtered_order = {
+                                            "id": id,
+                                            "broker_name": broker_name,
+                                            "client_id": client_id,
+                                            "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
+                                            "avg_value": order.get("buyAvg") or order.get("buyavgprice"),
+                                            "avg_trade_price": order.get("sellAvg") or order.get("sellavgprice"),
+                                            "quantity": order.get("buyQty") or order.get("buyqty"),
+                                            "product_type": order.get("productType") or order.get("producttype"),
+                                            "order_status": order.get("positionType") or self.check_position_status(int(order.get("netqty"))),
+                                            "order_type": "SELL" if order.get("sellQty") or order.get("sellqty") else "BUY",
+                                            "order_price": order.get("costPrice") or order.get("buyamount"),
+                                            # "order_id": order.get("securityId") or order.get("symboltoken"),
+                                            "exchange": order.get("exchangeSegment") or order.get("exchange"),
+                                            "pnl": order.get("realizedProfit") or order.get("pnl"),
+                                            "exp_date": self.format_date(order.get("drvExpiryDate") or order.get("expirydate")),
+                                        }
+                    all_orders.append(filtered_order)
+                    id += 1
+
+        return all_orders
     def get(self, request):
         try:
             users = UserDematAccount.objects.all()  # Fetch all users
@@ -1473,8 +1543,6 @@ class BrokerPositionsAllUsersAPIView(APIView):
                         try:
                             dhan = dhanhq(client_id, bk.access_token)
                             response = dhan.get_positions()
-                            print("Dhan  response::::")
-                            print(response)
                             if response.get("status") == "success":
                                 orders.append({
                                     "client_id": client_id,
@@ -1491,6 +1559,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.DHAN, "error": str(e)})
 
                     case Brokers.BrokerNames.ANGELONE:
+    
                         try:
                             client_code = client_id
                             access_token = bk.access_token
@@ -1509,9 +1578,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
                             refreshToken = data['data']['refreshToken']
                             smartApi.generateToken(refreshToken)
                             response = smartApi.position()
-                            print(client_id)
-                            print("Angelone response::")
-                            print(response)
+
                             if response.get("status") == True:
                                 orders.append({
                                     "client_id": client_id,
@@ -1536,8 +1603,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
 
                             fyers = fyersModel.FyersModel(client_id=fyers_client_id, is_async=False, token=access_token, log_path="")
                             response = fyers.positions()
-                            print("Fyers response:::")
-                            print(response)
+ 
                             if response.get("code") == 200:
                                 orders.append({
                                     "client_id": client_id,
@@ -1552,9 +1618,10 @@ class BrokerPositionsAllUsersAPIView(APIView):
                                 })
                         except Exception as e:
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
-
+            orders = self.process_orders(orders)
+            
             return ok_response(data=orders, message="Successfully fetched orders for all users.")
         
         except Exception as e:
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
-    
+
