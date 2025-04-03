@@ -261,6 +261,7 @@ class DhanWebSocketClient:
 
                             if status == "Cancelled":
                                 self.cancel_sell_order.master_dhan_order_id = order_no
+                                self.cancel_sell_order.order_type = order_type
                                 self.cancel_sell_order.cancel_sell_broker_order()
                             else:    
                                 self.order_manager.users = following_users

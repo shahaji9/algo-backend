@@ -172,6 +172,8 @@ class CopyTradingBrokerOrderProcessor:
 
                                 redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
                             else:
+                                print("quantity_to_buy:::::::::::",quantity_to_buy)
+                                
                                 redis_client.set(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}", json.dumps({'quantity_to_sell': int(quantity_to_buy)}))
 
                         self.dhan.user = user
@@ -291,7 +293,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.angelone.signal = self.signal
                         self.angelone.angelone_token = angelone_token
                         self.angelone.lotsize = lotsize
-
+                            
                         redis_client.delete(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}")
                         executor.submit(self.angelone.angelone_place_sell_order())
 
@@ -318,8 +320,8 @@ class CopyTradingBrokerOrderProcessor:
                         self.dhan.to_dict = self.to_dict
                         self.dhan.exch_seg = exch_seg
                         self.dhan.dhan_token = dhan_token
-
-                        redis_client.delete(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")
+                        if not self.order_status == "Pending":
+                            redis_client.delete(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")
                         print("Going For Dhan Sell")
                         executor.submit(self.dhan.dhan_place_sell_order())
 

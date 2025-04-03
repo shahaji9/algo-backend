@@ -136,9 +136,10 @@ class CancelBuyOrders:
 # CancelSellOrders
 class CancelSellOrders:
 
-    def __init__(self, master_dhan_order_id=None):
+    def __init__(self, master_dhan_order_id=None, order_type=None):
 
         self.master_dhan_order_id = master_dhan_order_id
+        self.order_type = order_type
 
     def cancel_angleone_order(self, broker, client_id, order_id):
         user_data = redis_client.get(f"demat_users_{client_id}")
@@ -224,9 +225,9 @@ class CancelSellOrders:
                         cancel_method(broker, client_id, order_id)
                 else:
                     print(f"Unsupported broker: {broker}")
-
-            redis_client.delete(f"{BUY_TYPE}_{self.master_dhan_order_id}")
-            print(f"Deleted key: {BUY_TYPE}_{self.master_dhan_order_id}")
+            if not self.order_type == "SL":
+                redis_client.delete(f"{BUY_TYPE}_{self.master_dhan_order_id}")
+                print(f"Deleted key: {BUY_TYPE}_{self.master_dhan_order_id}")
         else:
             print(f"No data found for {BUY_TYPE}_{self.master_dhan_order_id}")
 
