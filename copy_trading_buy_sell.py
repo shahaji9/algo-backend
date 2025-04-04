@@ -385,7 +385,10 @@ class CopyTradingDhanOrderManager:
                         order_dict[Brokers.BrokerNames.DHAN.value] = []
                     
                     order_dict[Brokers.BrokerNames.DHAN.value].append(cancelled_order_id)  
-
+                    print("order_dict::::::::::::::::")
+                    print(order_dict)
+                    print("dhan_master_order_no::::")
+                    print(self.dhan_master_order_no)
                     redis_client.set(f"{SELL_TYPE}_{self.dhan_master_order_no}", json.dumps(order_dict))
                 
                     copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)

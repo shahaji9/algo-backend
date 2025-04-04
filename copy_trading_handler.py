@@ -320,6 +320,7 @@ class CopyTradingBrokerOrderProcessor:
                         self.dhan.to_dict = self.to_dict
                         self.dhan.exch_seg = exch_seg
                         self.dhan.dhan_token = dhan_token
+                        self.dhan.dhan_master_order_no = self.dhan_master_order_no
                         if not self.order_status == "Pending": # Not Pending 
                             redis_client.delete(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")
                         print("Going For Dhan Sell")

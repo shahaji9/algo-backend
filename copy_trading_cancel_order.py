@@ -203,8 +203,12 @@ class CancelSellOrders:
 
     def cancel_sell_broker_order(self):
         existing_data = redis_client.get(f"{SELL_TYPE}_{self.master_dhan_order_id}")
-
+        print("self.master_dhan_order_id:::")
+        print(self.master_dhan_order_id)
+        print("existing_data:::")
+        print(existing_data)
         if existing_data:
+            
             # Parse the existing JSON data from Redis
             order_dict = json.loads(existing_data)
             
@@ -226,10 +230,10 @@ class CancelSellOrders:
                 else:
                     print(f"Unsupported broker: {broker}")
             if not self.order_type == "SL":
-                redis_client.delete(f"{BUY_TYPE}_{self.master_dhan_order_id}")
-                print(f"Deleted key: {BUY_TYPE}_{self.master_dhan_order_id}")
+                redis_client.delete(f"{SELL_TYPE}_{self.master_dhan_order_id}")
+                print(f"Deleted key: {SELL_TYPE}_{self.master_dhan_order_id}")
         else:
-            print(f"No data found for {BUY_TYPE}_{self.master_dhan_order_id}")
+            print(f"No data found for {SELL_TYPE}_{self.master_dhan_order_id}")
 
 # cancel_orders = CancelOrders(9803283304882)
 # cancel_orders.cancel_broker_order()
