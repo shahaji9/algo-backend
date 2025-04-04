@@ -276,6 +276,8 @@ class DhanWebSocketClient:
                                 self.order_manager.broker_json = self.brokers_dict
                                 self.order_manager.lot_size = lot_size
                                 self.order_manager.order_status = status
+                                self.order_manager.dhan_master_order_no = order_no
+                                
 
                                 self.order_manager.place_sell_orders()
 
