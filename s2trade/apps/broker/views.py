@@ -1167,7 +1167,7 @@ class FetchFund(APIView):
             funds = [] 
             
             for user in users:
-
+                print(user.client_id)
                 if user.broker.broker_name==Brokers.BrokerNames.ANGELONE:
 
                     client_id = user.client_id
@@ -1189,15 +1189,20 @@ class FetchFund(APIView):
                     funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': net_balance})
                     
                 if user.broker.broker_name==Brokers.BrokerNames.DHAN:
+                    
                     client_id = user.client_id
                     access_token = user.access_token
                         
                     dhan = dhanhq(client_id, access_token)
 
                     response = dhan.get_fund_limits()
-
-                    available_balance = response['data']['availabelBalance']
-                    user.fund = available_balance
+                    available_balance = user.fund
+                    if(response.get("status") == "success"):
+                        available_balance = response['data']['availabelBalance']
+                        user.fund = available_balance
+                    else:    
+                        user.fund = user.fund
+                        
                     user.save()
 
                     funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': available_balance}) 
@@ -1221,6 +1226,7 @@ class FetchFund(APIView):
             return ok_response(data=funds, message='Fund fetch successfully.')
         
         except Exception as e:
+            print(e)
             return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Fund cannot fetch", error_details=str(e))
         
 
