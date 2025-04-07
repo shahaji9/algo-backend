@@ -1360,18 +1360,58 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
         return queryset 
 
 class BrokerOrdersAllUsersAPIView(APIView):
-    def process_orders(self, data):
+    def get_client(self,client_id):
+        User = UserDematAccountLog.objects.filter(client_id=client_id).first()
+        return User
+    def format_date(self,date_str):
+        if not date_str:
+            return None  # Return None if date is missing
+
+        # Try parsing different date formats
+        possible_formats = ["%Y-%m-%d %H:%M:%S", "%d%b%Y"]  # Example: '2025-04-03 14:30:00' or '03APR2025'
+        
+        for fmt in possible_formats:
+            try:
+                parsed_date = datetime.strptime(date_str, fmt)
+                return parsed_date.strftime("%Y-%m-%d %H:%M:%S")  # Standard output format
+            except ValueError:
+                continue  # Try the next format
+
+        return date_str  # Return original if no format matched
+    def process_orders(self, data,order_status):
         all_orders = []
-        order_id = 1  # Start ID from 1
 
         for item in data:
             if "orders" in item and isinstance(item["orders"], list):  # Ensure 'orders' exists and is a list
                 client_id = item.get("client_id", "Unknown")  # Get client ID, default to 'Unknown' if not present
+                broker_name = item.get("broker", "Unknown")  # Get broker name
+                id = 1
                 for order in item["orders"]:
-                    order["id"] = order_id  # Assign unique ID
-                    order["client_id"] = client_id  # Insert client_id
-                    all_orders.append(order)
-                    order_id += 1
+                    # order["id"] = order_id  # Assign unique ID
+                    # order["client_id"] = client_id  # Insert client_id
+                    # all_orders.append(order)
+                    # order_id += 1
+                    order_status = order_status.lower()
+                    o_status = order.get("orderStatus") or order.get("orderstatus")
+                    if  order_status == "" or order_status == o_status.lower(): 
+                        filtered_order = {
+                                                "id": id,
+                                                "broker_name": broker_name,
+                                                "client_id": client_id,
+                                                "client_name":self.get_client(client_id).full_name,
+                                                "order_id": order.get("orderId") or order.get("orderid"),
+                                                "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
+                                                "symbol_token": order.get("securityId") or order.get("symboltoken"),
+                                                "price": order.get("price") or order.get("price"),
+                                                "quantity": order.get("quantity") or order.get("quantity"),
+                                                "product_type": order.get("productType") or order.get("producttype"),
+                                                "order_status": order.get("orderStatus") or order.get("orderstatus") ,
+                                                "order_type": order.get("transactionType") or order.get("transactiontype"),
+                                                "exchange": order.get("exchangeSegment") or order.get("exchange"),
+                                                "create_time": self.format_date(order.get("createTime") or self.format_date(order.get("exchtime"))),
+                                            }
+                        all_orders.append(filtered_order)
+                        id += 1
 
         return all_orders
     def get(self, request):
@@ -1383,6 +1423,7 @@ class BrokerOrdersAllUsersAPIView(APIView):
                 return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No user accounts found.", error_details="No user accounts found.")
 
             orders = []  # List to store all fetched orders
+            order_status = self.request.query_params.get('order_status', "")
 
             for bk in users:
                 client_id = bk.client_id
@@ -1467,8 +1508,19 @@ class BrokerOrdersAllUsersAPIView(APIView):
                                 })
                         except Exception as e:
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
-            orders = self.process_orders(orders)
-            return ok_response(data=orders, message="Successfully fetched orders for all users.")
+            orders = self.process_orders(orders,order_status)
+            response_data = {
+                "filter": [
+                                { "value": "CANCELLED", "label": "CANCELLED" },
+                                { "value": "TRADED", "label": "TRADED / FILLED" },
+                                { "value": "TRANSIT", "label": "TRANSIT" },
+                                { "value": "REJECTED", "label": "REJECTED" },
+                                { "value": "PENDING", "label": "PENDING" },
+                                { "value": "EXPIRED", "label": "EXPIRED" }
+                         ],
+                "data": orders
+            }
+            return ok_response(data=response_data, message="Successfully fetched orders for all users.")
         
         except Exception as e:
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
@@ -1625,3 +1677,53 @@ class BrokerPositionsAllUsersAPIView(APIView):
         except Exception as e:
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
 
+
+    
+        
+class ExitDhanOrder(APIView):
+    def post(self, request):
+        try:
+            orders = request.data.get("orders", [])
+
+            if not orders:
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No orders provided", error_details=str(e))
+
+            results = []  # Store results for each order
+
+            for order in orders:
+                try:
+                    client_id = order["client_id"]
+                    security_id = order["security_id"]
+                    exchange_segment = order["exchange_segment"]
+                    quantity = order["quantity"]
+
+                    # Get broker credentials from your database
+                    user = UserDematAccount.objects.get(client_id=client_id)
+                    broker_name = user.broker.broker_name
+
+                    match broker_name:
+                        case Brokers.BrokerNames.DHAN:
+                            dhan = dhanhq(client_id, user.access_token)
+                            response = dhan.place_order(
+                                security_id=security_id,
+                                exchange_segment=exchange_segment,
+                                transaction_type=dhan.SELL,
+                                quantity=quantity,
+                                order_type=dhan.MARKET,
+                                product_type=dhan.INTRA,
+                            )
+                        case _:
+                            results.append({"client_id": client_id, "error": "Unsupported broker"})
+                            continue
+
+                    if response.get("status") == "success" or response.get("s") == "ok":
+                        results.append({"client_id": client_id, "status": "Exit order placed successfully"})
+                    else:
+                        results.append({"client_id": client_id, "error": response})
+
+                except Exception as e:
+                    results.append({"client_id": order.get("client_id", "Unknown"), "error": str(e)})
+            return ok_response(data=results, message="Successfully exit orders for all given users.")
+
+        except Exception as e:
+            return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
