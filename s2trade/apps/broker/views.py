@@ -1555,7 +1555,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
                 continue  # Try the next format
 
         return date_str  # Return original if no format matched
-    def process_orders(self, data):
+    def process_orders(self, data,order_status):
         all_orders = []
         id = 1  # Start ID from 1
         for item in data:
@@ -1564,29 +1564,34 @@ class BrokerPositionsAllUsersAPIView(APIView):
                 broker_name = item.get("broker", "Unknown")  # Get broker name
 
                 for order in item["orders"]:
-                    filtered_order = {
-                                            "id": id,
-                                            "broker_name": broker_name,
-                                            "client_id": client_id,
-                                            "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
-                                            "avg_value": order.get("buyAvg") or order.get("buyavgprice"),
-                                            "avg_trade_price": order.get("sellAvg") or order.get("sellavgprice"),
-                                            "quantity": order.get("buyQty") or order.get("buyqty"),
-                                            "product_type": order.get("productType") or order.get("producttype"),
-                                            "order_status": order.get("positionType") or self.check_position_status(int(order.get("netqty"))),
-                                            "order_type": "SELL" if order.get("sellQty") or order.get("sellqty") else "BUY",
-                                            "order_price": order.get("costPrice") or order.get("buyamount"),
-                                            # "order_id": order.get("securityId") or order.get("symboltoken"),
-                                            "exchange": order.get("exchangeSegment") or order.get("exchange"),
-                                            "pnl": order.get("realizedProfit") or order.get("pnl"),
-                                            "exp_date": self.format_date(order.get("drvExpiryDate") or order.get("expirydate")),
-                                        }
-                    all_orders.append(filtered_order)
-                    id += 1
+                    order_status = order_status.lower()
+                    o_status = order.get("positionType") or self.check_position_status(int(order.get("netqty")))
+                    if  order_status == "" or order_status == o_status.lower():
+                        filtered_order = {
+                                                "id": id,
+                                                "broker_name": broker_name,
+                                                "client_id": client_id,
+                                                "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
+                                                "avg_value": order.get("buyAvg") or order.get("buyavgprice"),
+                                                "avg_trade_price": order.get("sellAvg") or order.get("sellavgprice"),
+                                                "quantity": order.get("buyQty") or order.get("buyqty"),
+                                                "product_type": order.get("productType") or order.get("producttype"),
+                                                "order_status": order.get("positionType") or self.check_position_status(int(order.get("netqty"))),
+                                                "order_type": "SELL" if order.get("sellQty") or order.get("sellqty") else "BUY",
+                                                "order_price": order.get("costPrice") or order.get("buyamount"),
+                                                # "order_id": order.get("securityId") or order.get("symboltoken"),
+                                                "exchange": order.get("exchangeSegment") or order.get("exchange"),
+                                                "pnl": order.get("realizedProfit") or order.get("pnl"),
+                                                "exp_date": self.format_date(order.get("drvExpiryDate") or order.get("expirydate")),
+                                            }
+                        all_orders.append(filtered_order)
+                        id += 1
 
         return all_orders
     def get(self, request):
         try:
+            order_status = self.request.query_params.get('order_status', "")
+
             users = UserDematAccount.objects.all()  # Fetch all users
             if not users.exists():
                 return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No user accounts found.", error_details="No user accounts found.")
@@ -1676,9 +1681,16 @@ class BrokerPositionsAllUsersAPIView(APIView):
                                 })
                         except Exception as e:
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.FYERS, "error": str(e)})
-            orders = self.process_orders(orders)
-            
-            return ok_response(data=orders, message="Successfully fetched orders for all users.")
+            orders = self.process_orders(orders,order_status)
+            response_data = {
+                 "orderStatus": [
+                                    { "value": "OPEN", "label": "Open Positions" },
+                                    { "value": "CLOSED", "label": "Closed Positions" },
+                                    { "value": "LONG", "label": "Long Positions" }
+                                ],
+                "data": orders
+            }
+            return ok_response(data=response_data, message="Successfully fetched orders for all users.")
         
         except Exception as e:
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
