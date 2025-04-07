@@ -326,78 +326,86 @@ class CopyTradingDhanOrderManager:
             access_token = self.user.get("access_token")
             
             dhan = dhanhq(client_id, access_token)
-            exch_seg = self.get_exchange_segment()  # Common exchange segment logic
-            order_type = self.get_order_type()  # Common order type logic
-            payload = {
-                "security_id": self.dhan_token,
-                "exchange_segment": exch_seg,
-                "transaction_type": dhan.SELL,
-                "quantity": self.quantity,
-                "order_type": order_type,
-                "product_type": dhan.INTRA,
-                "price": self.live_ltp
-            }
+            existing_data = redis_client.get(f"{SELL_TYPE}_{self.dhan_master_order_no}")
+            if not existing_data:
 
-            print("Order Payload:", payload)
+                exch_seg = self.get_exchange_segment()  # Common exchange segment logic
+                order_type = self.get_order_type()  # Common order type logic
+                payload = {
+                    "security_id": self.dhan_token,
+                    "exchange_segment": exch_seg,
+                    "transaction_type": dhan.SELL,
+                    "quantity": self.quantity,
+                    "order_type": order_type,
+                    "product_type": dhan.INTRA,
+                    "price": self.live_ltp
+                }
 
-            if self.quantity >= 1:
-                if order_type == "STOP_LOSS":
-                        response = dhan.place_order(
-                        security_id=self.dhan_token,
-                        exchange_segment=exch_seg,
-                        transaction_type=dhan.SELL,
-                        quantity=self.quantity,
-                        order_type=order_type,
-                        product_type=dhan.INTRA,
-                        price=self.live_ltp,
-                        trigger_price=self.live_ltp + 0.5  # Required for STOP_LOSS order
+                print("Order Payload:", payload)
 
-                    )
-                else:  
-                        response = dhan.place_order(
+                if self.quantity >= 1:
+                    if order_type == "STOP_LOSS":
+                            response = dhan.place_order(
                             security_id=self.dhan_token,
                             exchange_segment=exch_seg,
                             transaction_type=dhan.SELL,
                             quantity=self.quantity,
                             order_type=order_type,
                             product_type=dhan.INTRA,
-                            price=self.live_ltp
+                            price=self.live_ltp,
+                            trigger_price=self.live_ltp + 0.5  # Required for STOP_LOSS order
+
                         )
+                    else:  
+                            response = dhan.place_order(
+                                security_id=self.dhan_token,
+                                exchange_segment=exch_seg,
+                                transaction_type=dhan.SELL,
+                                quantity=self.quantity,
+                                order_type=order_type,
+                                product_type=dhan.INTRA,
+                                price=self.live_ltp
+                            )
 
-                success(f"DHAN Sell Order Response : {response}")
-                success(f" Client: {client_id}")
-                print(f"{response}")
+                    success(f"DHAN Sell Order Response : {response}")
+                    success(f" Client: {client_id}")
+                    print(f"{response}")
 
-                order_id = response.get('data', {}).get('orderId')
-                message = response.get('data', {})
+                    order_id = response.get('data', {}).get('orderId')
+                    message = response.get('data', {})
 
-                if response.get('status') == "success":
+                    if response.get('status') == "success":
 
-                    cancelled_order_id = f"{client_id}_{order_id}"
+                        cancelled_order_id = f"{client_id}_{order_id}"
 
-                    existing_data = redis_client.get(f"{SELL_TYPE}_{self.dhan_master_order_no}")
-                    if existing_data:
-                        order_dict = json.loads(existing_data)
+                        existing_data = redis_client.get(f"{SELL_TYPE}_{self.dhan_master_order_no}")
+                        if existing_data:
+                            order_dict = json.loads(existing_data)
+                        else:
+                            order_dict = {}
+                        
+                        if Brokers.BrokerNames.DHAN.value not in order_dict:
+                            order_dict[Brokers.BrokerNames.DHAN.value] = []
+                        
+                        order_dict[Brokers.BrokerNames.DHAN.value].append(cancelled_order_id)  
+                        print("order_dict::::::::::::::::")
+                        print(order_dict)
+                        print("dhan_master_order_no::::")
+                        print(self.dhan_master_order_no)
+                        redis_client.set(f"{SELL_TYPE}_{self.dhan_master_order_no}", json.dumps(order_dict))
+                    
+                        copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                     else:
-                        order_dict = {}
-                    
-                    if Brokers.BrokerNames.DHAN.value not in order_dict:
-                        order_dict[Brokers.BrokerNames.DHAN.value] = []
-                    
-                    order_dict[Brokers.BrokerNames.DHAN.value].append(cancelled_order_id)  
-                    print("order_dict::::::::::::::::")
-                    print(order_dict)
-                    print("dhan_master_order_no::::")
-                    print(self.dhan_master_order_no)
-                    redis_client.set(f"{SELL_TYPE}_{self.dhan_master_order_no}", json.dumps(order_dict))
-                
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+                        copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
                 else:
-                    copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "SELL", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
-            else:
-                # quantity 0 then pass
-                error(f"Quantity is {self.quantity}.")
-                pass
+                    # quantity 0 then pass
+                    error(f"Quantity is {self.quantity}.")
+                    pass
+            else:    
+                message = "Traded Pending Sell Order."
+                order_id = None
+                copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+
 
         except Exception as e:
             error(f"Sell order placement failed: {e}")
