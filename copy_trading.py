@@ -17,7 +17,7 @@ from s2trade.settings import redis_client
 from s2trade.apps.broker.models import Brokers
 from copy_trading_handler import CopyTradingBrokerOrderProcessor
 from copy_trading_cancel_order import CancelBuyOrders, CancelSellOrders
-
+from copy_trading_modify_order import ModifyBuyOrders
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
 
@@ -35,7 +35,7 @@ class DhanWebSocketClient:
         self.order_manager = CopyTradingBrokerOrderProcessor()
         self.cancel_buy_order = CancelBuyOrders()
         self.cancel_sell_order = CancelSellOrders()
-
+        self.modify_buy_order = ModifyBuyOrders()
     def read_csv_file(self, file_path, column_name, value):
        
         """
@@ -237,6 +237,11 @@ class DhanWebSocketClient:
                                 self.cancel_buy_order.master_dhan_order_id = order_no
                                 self.cancel_buy_order.brokers_dict = self.brokers_dict
                                 self.cancel_buy_order.cancel_buy_broker_order()
+                            elif status == "Modified":  
+                                self.modify_buy_order.master_dhan_order_id = order_no
+                                self.modify_buy_order.brokers_dict = self.brokers_dict
+                                self.modify_buy_order.price = live_ltp
+                                self.modify_buy_order.modify_buy_broker_order() 
                             else:    
                                 self.order_manager.users = following_users
                                 self.order_manager.quantity = quantity
