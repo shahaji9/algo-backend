@@ -17,7 +17,8 @@ from s2trade.settings import redis_client
 from s2trade.apps.broker.models import Brokers
 from copy_trading_handler import CopyTradingBrokerOrderProcessor
 from copy_trading_cancel_order import CancelBuyOrders, CancelSellOrders
-from copy_trading_modify_order import ModifyBuyOrders
+from copy_trading_modified_order import ModifyBuyOrders, ModifiedSellOrder
+
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
 
@@ -33,9 +34,13 @@ class DhanWebSocketClient:
         self.brokers_dict = {}
 
         self.order_manager = CopyTradingBrokerOrderProcessor()
+
         self.cancel_buy_order = CancelBuyOrders()
         self.cancel_sell_order = CancelSellOrders()
-        self.modify_buy_order = ModifyBuyOrders()
+
+        self.modified_buy_order = ModifyBuyOrders()
+        self.modified_sell_order = ModifiedSellOrder()
+
     def read_csv_file(self, file_path, column_name, value):
        
         """
@@ -227,8 +232,7 @@ class DhanWebSocketClient:
                     self.brokers_dict.update(fyres_and_anglone)
                     
                     if not status == "Rejected": 
-                       
-                        
+                                               
                         if txn_type == "B":
                             signal = "BUY"
                             when_called = "BUY"
@@ -238,10 +242,10 @@ class DhanWebSocketClient:
                                 self.cancel_buy_order.brokers_dict = self.brokers_dict
                                 self.cancel_buy_order.cancel_buy_broker_order()
                             elif status == "Modified":  
-                                self.modify_buy_order.master_dhan_order_id = order_no
-                                self.modify_buy_order.brokers_dict = self.brokers_dict
-                                self.modify_buy_order.price = live_ltp
-                                self.modify_buy_order.modify_buy_broker_order() 
+                                self.modified_buy_order.master_dhan_order_id = order_no
+                                self.modified_buy_order.brokers_dict = self.brokers_dict
+                                self.modified_buy_order.price = live_ltp
+                                self.modified_buy_order.modify_buy_broker_order() 
                             else:    
                                 self.order_manager.users = following_users
                                 self.order_manager.quantity = quantity
@@ -268,6 +272,18 @@ class DhanWebSocketClient:
                                 self.cancel_sell_order.master_dhan_order_id = order_no
                                 self.cancel_sell_order.order_type = order_type
                                 self.cancel_sell_order.cancel_sell_broker_order()
+
+                            elif status == "Modified":
+                                self.modified_sell_order.master_dhan_order_id = order_no
+                                self.modified_sell_order.order_type = order_type
+                                self.modified_sell_order.quantity = quantity
+                                self.modified_sell_order.live_ltp = live_ltp
+                                self.modified_sell_order.disclosed_quantity = 0
+                                self.modified_sell_order.trigger_price = 0
+                                self.modified_sell_order.validity = "DAY"
+                                self.modified_sell_order.symbol = symbol
+                                self.modified_sell_order.modified_sell_broker_order()
+
                             else:    
                                 self.order_manager.users = following_users
                                 self.order_manager.quantity = quantity

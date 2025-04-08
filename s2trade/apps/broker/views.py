@@ -1564,6 +1564,8 @@ class BrokerPositionsAllUsersAPIView(APIView):
                 broker_name = item.get("broker", "Unknown")  # Get broker name
 
                 for order in item["orders"]:
+                    print("order:")
+                    print(order)
                     order_status = order_status.lower()
                     o_status = order.get("positionType") or self.check_position_status(int(order.get("netqty")))
                     if  order_status == "" or order_status == o_status.lower():
@@ -1572,6 +1574,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
                                                 "broker_name": broker_name,
                                                 "client_id": client_id,
                                                 "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
+                                                "security_id": order.get("securityId") or 0,
                                                 "avg_value": order.get("buyAvg") or order.get("buyavgprice"),
                                                 "avg_trade_price": order.get("sellAvg") or order.get("sellavgprice"),
                                                 "quantity": order.get("buyQty") or order.get("buyqty"),
@@ -1701,6 +1704,22 @@ class BrokerPositionsAllUsersAPIView(APIView):
 class ExitDhanOrder(APIView):
     def post(self, request):
         try:
+            # {
+            #   "orders": [
+            #     {
+            #       "client_id": "client1",
+            #       "security_id": "123456",
+            #       "exchange_segment": "NSE_FNO",
+            #       "quantity": 50
+            #     },
+            #     {
+            #       "client_id": "client2",
+            #       "security_id": "123456",
+            #       "exchange_segment": "NSE_FNO",
+            #       "quantity": 75
+            #     }
+            #   ]
+            # }
             orders = request.data.get("orders", [])
 
             if not orders:

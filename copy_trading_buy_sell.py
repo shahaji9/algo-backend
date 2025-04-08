@@ -403,6 +403,8 @@ class CopyTradingDhanOrderManager:
                     pass
             else:    
                 message = "Traded Pending Sell Order."
+                print("message:::")
+                print(message)
                 order_id = None
                 copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
 
