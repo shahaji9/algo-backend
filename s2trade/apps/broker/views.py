@@ -1386,13 +1386,14 @@ class BrokerOrdersAllUsersAPIView(APIView):
         return date_str  # Return original if no format matched
     def process_orders(self, data,order_status):
         all_orders = []
-
+        id = 1
         for item in data:
             if "orders" in item and isinstance(item["orders"], list):  # Ensure 'orders' exists and is a list
                 client_id = item.get("client_id", "Unknown")  # Get client ID, default to 'Unknown' if not present
                 broker_name = item.get("broker", "Unknown")  # Get broker name
-                id = 1
+                
                 for order in item["orders"]:
+                    
                     # order["id"] = order_id  # Assign unique ID
                     # order["client_id"] = client_id  # Insert client_id
                     # all_orders.append(order)
@@ -1400,6 +1401,8 @@ class BrokerOrdersAllUsersAPIView(APIView):
                     order_status = order_status.lower()
                     o_status = order.get("orderStatus") or order.get("orderstatus")
                     if  order_status == "" or order_status == o_status.lower(): 
+                        print("order::::")
+                        print(order)
                         filtered_order = {
                                                 "id": id,
                                                 "broker_name": broker_name,
@@ -1412,7 +1415,8 @@ class BrokerOrdersAllUsersAPIView(APIView):
                                                 "quantity": order.get("quantity") or order.get("quantity"),
                                                 "product_type": order.get("productType") or order.get("producttype"),
                                                 "order_status": order.get("orderStatus") or order.get("orderstatus") ,
-                                                "order_type": order.get("transactionType") or order.get("transactiontype"),
+                                                "transaction_type": order.get("transactionType") or order.get("transactiontype"),
+                                                "order_type": order.get("orderType") or order.get("ordertype"),
                                                 "exchange": order.get("exchangeSegment") or order.get("exchange"),
                                                 "create_time": self.format_date(order.get("createTime") or self.format_date(order.get("exchtime"))),
                                             }
@@ -1581,6 +1585,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
                                                 "product_type": order.get("productType") or order.get("producttype"),
                                                 "order_status": order.get("positionType") or self.check_position_status(int(order.get("netqty"))),
                                                 "order_type": "SELL" if order.get("sellQty") or order.get("sellqty") else "BUY",
+                                                
                                                 "order_price": order.get("costPrice") or order.get("buyamount"),
                                                 # "order_id": order.get("securityId") or order.get("symboltoken"),
                                                 "exchange": order.get("exchangeSegment") or order.get("exchange"),
