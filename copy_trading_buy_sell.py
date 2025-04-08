@@ -264,8 +264,25 @@ class CopyTradingDhanOrderManager:
             order_type = self.get_order_type()
 
             existing_data = redis_client.get(f"{BUY_TYPE}_{self.dhan_master_order_no}")
-            if not existing_data:
+            match_found = False
+            if existing_data:
+                order_dict = json.loads(existing_data)
+                dhan_orders = order_dict.get(Brokers.BrokerNames.DHAN.value, [])
+                
+                for order_entry in dhan_orders:
+                    if order_entry.startswith(f"{client_id}_"):
+                        print("Client Id Found In Redis.....................")
+                        match_found = True
+                        break
 
+            if match_found:
+                print(f"Order already exists for client: {client_id}")
+                message = "Traded Pending Order."
+                order_id = None
+                copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
+
+            else:
+                print(f"No existing order for client: {client_id}")
                 if self.quantity >= 1:
                     response = dhan.place_order(
                         security_id=self.dhan_token,
@@ -309,11 +326,8 @@ class CopyTradingDhanOrderManager:
                     # quantity 0 then pass
                     error(f"Quantity is {self.quantity}.")
                     pass
-            else:
-                message = "Traded Pending Order."
-                order_id = None
-                copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, message, "BUY", self.dhan_symbol, self.quantity, self.live_ltp, self.when_called, self.to_dict)
-
+            
+               
 
         except Exception as e:
             error(f"Buy order placement failed: {e}")
