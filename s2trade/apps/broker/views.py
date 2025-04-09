@@ -949,8 +949,8 @@ class BrokerLoginAPIView(APIView):
                         "create_cookie":True
                     }
 
-                    authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
-                
+                    authres = ses.post('https://api-t1.fyers.in/api/v3/token', json=authParam).json()
+                    
                     if 'Url' not in authres:
                         return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="Authorization failed", error_details=authParam)
                     
