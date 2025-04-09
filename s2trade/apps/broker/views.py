@@ -1208,20 +1208,20 @@ class FetchFund(APIView):
                     funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': available_balance}) 
 
                 if user.broker.broker_name==Brokers.BrokerNames.FYERS:
-                    pass
-                    # client_id = user.client_id + "-100"
-                    # access_token = user.access_token
-
-                    # fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
-
-                    # response = fyers.funds()
-
-                    # total_balance_equity = response['fund_limit'][0].get('equityAmount')
                     
-                    # user.fund = total_balance_equity
-                    # user.save()
+                    client_id = user.client_id + "-100"
+                    access_token = user.access_token
 
-                    # funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': total_balance_equity}) 
+                    fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+
+                    response = fyers.funds()
+
+                    total_balance_equity = response['fund_limit'][0].get('equityAmount')
+                    
+                    user.fund = total_balance_equity
+                    user.save()
+
+                    funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': total_balance_equity}) 
              
              
             return ok_response(data=funds, message='Fund fetch successfully.')
@@ -1496,7 +1496,7 @@ class BrokerOrdersAllUsersAPIView(APIView):
                             orders.append({"client_id": client_id, "broker": Brokers.BrokerNames.ANGELONE, "error": str(e)})
 
                     case Brokers.BrokerNames.FYERS:
-                        pass
+                     
                         try:
                             APP_ID = client_id
                             access_token = bk.access_token
