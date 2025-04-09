@@ -141,7 +141,7 @@ for user in users:
             if response.status_code == 200:
                 response_data = response.json()
                 logging.info(f"Successfully logged in user {user.id} with Access Token")
-                print(f"{GREEN} Succefully login user with Access Token")
+                print(f"{GREEN}{user.full_name } Succefully login user with Access Token")
 
                 user.access_token = response_data.get("access_token")
                 user.is_logged_in = True

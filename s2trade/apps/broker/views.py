@@ -1368,7 +1368,7 @@ class ViewUserDematAccountLogs(generics.ListAPIView):
 
 class BrokerOrdersAllUsersAPIView(APIView):
     def get_client(self,client_id):
-        User = UserDematAccountLog.objects.filter(client_id=client_id).first()
+        User = UserDematAccount.objects.filter(client_id=client_id).first()
         return User
     def format_date(self,date_str):
         if not date_str:
@@ -1385,6 +1385,77 @@ class BrokerOrdersAllUsersAPIView(APIView):
                 continue  # Try the next format
 
         return date_str  # Return original if no format matched
+    def get_fyers_order_status(self, status):
+        return {
+                    1: "Canceled",
+                    2: "Traded / Filled",
+                    3: "(Not used currently)",
+                    4: "Transit",
+                    5: "Rejected",
+                    6: "Pending",
+                    7: "Expired"
+                }.get(status, "Unknown Status")
+    def get_fyers_order_side(self, side):
+        return {
+                1: "BUY",
+                2: "SELL"
+        }.get(side, "Unknown Type") 
+    def get_fyers_order_type(self, type):
+        return {
+                1: "LIMIT",
+                2: "MARKET",
+                3: "STOPLOSS MARKET (SL-M)",
+                4: "STOPLOSS LIMIT (SL-L)"
+        }.get(type, "Unknown Type")   
+    
+    def get_fyers_order_exchange(self,segment):
+         return {
+        # CM Segment
+        '.': 'CM segment',
+        0: 'EQ (EQUITY)',
+        1: 'PREFSHARES',
+        2: 'DEBENTURES',
+        3: 'WARRANTS',
+        4: 'MISC (NSE, BSE)',
+        5: 'SGB',
+        6: 'G - Secs',
+        7: 'T - Bills',
+        8: 'MF',
+        9: 'ETF',
+        10: 'INDEX',
+        50: 'MISC (BSE)',
+
+        # FO Segment
+        11: 'FUTIDX',
+        12: 'FUTIVX',
+        13: 'FUTSTK',
+        14: 'OPTIDX',
+        15: 'OPTSTK',
+
+        # CD Segment
+        16: 'FUTCUR',
+        17: 'FUTIRT',
+        18: 'FUTIRC',
+        19: 'OPTCUR',
+        20: 'UNDCUR',
+        21: 'UNDIRC',
+        22: 'UNDIRT',
+        23: 'UNDIRD',
+        24: 'INDEX_CD',
+        25: 'FUTIRD',
+
+        # COM Segment
+        30: 'FUTCOM',
+        31: 'OPTFUT',
+        32: 'OPTCOM',
+        33: 'FUTBAS',
+        34: 'FUTBLN',
+        35: 'FUTENR',
+        36: 'OPTBLN',
+        37: 'OPTFUT (NCOM)',
+    }.get(segment, "Unknown Instrument Type")  
+         
+                 
     def process_orders(self, data,order_status):
         all_orders = []
         id = 1
@@ -1392,34 +1463,31 @@ class BrokerOrdersAllUsersAPIView(APIView):
             if "orders" in item and isinstance(item["orders"], list):  # Ensure 'orders' exists and is a list
                 client_id = item.get("client_id", "Unknown")  # Get client ID, default to 'Unknown' if not present
                 broker_name = item.get("broker", "Unknown")  # Get broker name
-                
+
                 for order in item["orders"]:
-                    
-                    # order["id"] = order_id  # Assign unique ID
-                    # order["client_id"] = client_id  # Insert client_id
-                    # all_orders.append(order)
-                    # order_id += 1
                     order_status = order_status.lower()
                     o_status = order.get("orderStatus") or order.get("orderstatus")
-                    if  order_status == "" or order_status == o_status.lower(): 
-                        print("order::::")
-                        print(order)
+                    if  order_status == "" or order_status == o_status.lower():                        
+                        exchange = order.get("exchangeSegment") or order.get("exchange")
+                        if broker_name == Brokers.BrokerNames.FYERS:
+                            exchange = self.get_fyers_order_exchange(order.get("instrument"))
+                                                     
                         filtered_order = {
                                                 "id": id,
                                                 "broker_name": broker_name,
                                                 "client_id": client_id,
                                                 "client_name":self.get_client(client_id).full_name,
-                                                "order_id": order.get("orderId") or order.get("orderid"),
-                                                "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol"),
-                                                "symbol_token": order.get("securityId") or order.get("symboltoken"),
-                                                "price": order.get("price") or order.get("price"),
-                                                "quantity": order.get("quantity") or order.get("quantity"),
-                                                "product_type": order.get("productType") or order.get("producttype"),
-                                                "order_status": order.get("orderStatus") or order.get("orderstatus") ,
-                                                "transaction_type": order.get("transactionType") or order.get("transactiontype"),
-                                                "order_type": order.get("orderType") or order.get("ordertype"),
-                                                "exchange": order.get("exchangeSegment") or order.get("exchange"),
-                                                "create_time": self.format_date(order.get("createTime") or self.format_date(order.get("exchtime"))),
+                                                "order_id": order.get("orderId") or order.get("orderid") or order.get("id"),
+                                                "trading_symbol": order.get("tradingSymbol") or order.get("tradingsymbol") or order.get("symbol"),
+                                                "symbol_token": order.get("securityId") or order.get("symboltoken") or order.get("fyToken"),
+                                                "price": order.get("price") or order.get("price") or order.get("limitPrice"),
+                                                "quantity": order.get("quantity") or order.get("quantity") or order.get("qty"),
+                                                "product_type": order.get("productType") or order.get("producttype") ,
+                                                "order_status": order.get("orderStatus") or order.get("orderstatus") or self.get_fyers_order_status(order.get("status")),
+                                                "transaction_type": order.get("transactionType") or order.get("transactiontype") or self.get_fyers_order_side(order.get("side")),
+                                                "order_type": order.get("orderType") or order.get("ordertype")or self.get_fyers_order_type(order.get("type")),
+                                                "exchange": exchange,
+                                                "create_time": self.format_date(order.get("createTime")) or self.format_date(order.get("exchtime")) or self.format_date(order.get("orderDateTime")),
                                             }
                         all_orders.append(filtered_order)
                         id += 1
@@ -1438,7 +1506,6 @@ class BrokerOrdersAllUsersAPIView(APIView):
 
             for bk in users:
                 client_id = bk.client_id
-
                 match bk.broker.broker_name:
                     case Brokers.BrokerNames.DHAN:
                         try:
@@ -1462,6 +1529,10 @@ class BrokerOrdersAllUsersAPIView(APIView):
 
                     case Brokers.BrokerNames.ANGELONE:
                         try:
+                            print("*"*100)
+                            
+                            print(client_id)   
+                            
                             client_code = client_id
                             access_token = bk.access_token
                             api_key = bk.broker_credentials.get("api_key")
@@ -1478,8 +1549,7 @@ class BrokerOrdersAllUsersAPIView(APIView):
 
                             refreshToken = data['data']['refreshToken']
                             smartApi.generateToken(refreshToken)
-                            response = smartApi.orderBook()
-
+                            response = smartApi.orderBook() 
                             if response.get("status") == True:
                                 orders.append({
                                     "client_id": client_id,
@@ -1523,14 +1593,35 @@ class BrokerOrdersAllUsersAPIView(APIView):
             orders = self.process_orders(orders,order_status)
             response_data = {
                 "filter": [
-                                { "value": "CANCELLED", "label": "CANCELLED" },
-                                { "value": "TRADED", "label": "TRADED / FILLED" },
-                                { "value": "TRANSIT", "label": "TRANSIT" },
-                                { "value": "REJECTED", "label": "REJECTED" },
-                                { "value": "PENDING", "label": "PENDING" },
-                                { "value": "EXPIRED", "label": "EXPIRED" },
-                                { "value": "COMPLETE", "label": "COMPLETE" }
-                         ],
+                            {
+                                "value": "TRADED",
+                                "label": "TRADED / FILLED"
+                            },
+                            {
+                                "value": "PENDING",
+                                "label": "PENDING"
+                            },
+                            {
+                                "value": "COMPLETE",
+                                "label": "COMPLETE"
+                            },
+                            {
+                                "value": "TRANSIT",
+                                "label": "TRANSIT"
+                            },
+                            {
+                                "value": "REJECTED",
+                                "label": "REJECTED"
+                            },
+                            {
+                                "value": "EXPIRED",
+                                "label": "EXPIRED"
+                            },
+                            {
+                                "value": "CANCELLED",
+                                "label": "CANCELLED"
+                            },
+                        ],
                 "data": orders
             }
             return ok_response(data=response_data, message="Successfully fetched orders for all users.")
