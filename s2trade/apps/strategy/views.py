@@ -21,10 +21,10 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 # Local App Imports
 from .serializers import (
     StrategySerializer, OrdersSerializer, MultiOrdersLogsSerializer, BrokerOrdersLogsSerializer,
-    ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer,MainIndexSerializer
+    ClientOrdersLogsSerializer, PickleDataSerializer, OptionMatchSerializer,MainIndexSerializer,CopyTradingOrdersSerializer
 )
 
-from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex, OptionMatch
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, MainIndex, OptionMatch,CopyTradingrOrderLogs
 from s2trade.apps.broker.models import IndicesMaster, Brokers, UserDematAccount
 
 # Utility Imports
@@ -824,3 +824,52 @@ class GetMainIndices(generics.ListAPIView):
             return queryset.filter(**filter_kwargs)
         
         return queryset    
+
+
+
+# View Orders
+class ViewCopyTradingOrders(generics.ListAPIView):
+    
+    serializer_class = CopyTradingOrdersSerializer
+    
+    def get_queryset(self):
+        queryset = CopyTradingrOrderLogs.objects.all().order_by('-id')
+        
+        symbol = self.request.query_params.get('symbol', None)
+        
+        if any([symbol]):
+            filter_kwargs = {}
+            
+            if symbol is not None:
+                filter_kwargs['symbol__istartswith'] = symbol
+                
+            return queryset.filter(**filter_kwargs)
+        
+        return queryset
+    
+# Get GetOrderLogs
+class GetCopyTradingOrderLogs(generics.RetrieveAPIView):
+    serializer_class = CopyTradingOrdersSerializer    
+    lookup_field = 'id'
+
+    def get_queryset(self):
+        # Fetch the symbol from the URL parameters
+        id = self.kwargs.get('id')  
+        print("id::::::::::::")
+        print(id)
+        return CopyTradingrOrderLogs.objects.filter(id=id).all()
+
+    def get(self, request, *args, **kwargs):
+        try:
+            
+            instance = self.get_object()
+        except Exception as e:
+            return error_response(status_code=404, message="Log not found.", error_details=str(e))
+
+        # Serialize the data
+        serializer = self.get_serializer(instance)
+        response_data = serializer.data
+
+        # Return the successful response
+        return ok_response(data=response_data, message="Successfully get log.")
+                        

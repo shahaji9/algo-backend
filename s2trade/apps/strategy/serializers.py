@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, OptionMatch,MainIndex
+from .models import Strategy, Orders, MultiOrdersLogs, BrokerOrderLogs, ClientOrders, OptionMatch,MainIndex,CopyTradingrOrderLogs
 
 # StrategySerializer
 class StrategySerializer(serializers.ModelSerializer):
@@ -134,3 +134,12 @@ class MainIndexSerializer(serializers.ModelSerializer):
     class Meta:
         fields = ('id', 'symbol','is_active','created_on', 'updated_on')
         model = MainIndex
+
+       
+
+# OrdersSerializer
+class CopyTradingOrdersSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        fields = ('id', 'broker', 'client_id', 'order_id', 'message', 'order_type', 'symbol','order_qty','live_ltp','when_called' ,'order_time','order_data')
+        model = CopyTradingrOrderLogs        

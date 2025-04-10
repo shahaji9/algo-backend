@@ -12,6 +12,8 @@ from .views import(
    GetMultiOrderLogs,
    GetBrokerOrderLogs,
    GetLocalOrderLogs,
+   ViewCopyTradingOrders,
+   GetCopyTradingOrderLogs,
 
    ViewPickleStrategy,
    GetTodaysProfitLoss,
@@ -31,6 +33,10 @@ urlpatterns = [
     # Order Logs
     path('view-orders-logs/', ViewOrders.as_view(), name='view-orders-logs'),
     path('get-orders-logs/<str:symbol>/', GetOrderLogs.as_view(), name='get-orders-logs'),
+    path('view-copy-trading-orders-logs/', ViewCopyTradingOrders.as_view(), name='view-copy-trading-orders-logs'),
+    path('get-copy-trading-orders-logs/<int:id>/', GetCopyTradingOrderLogs.as_view(), name='get-copy-trading-orders-logs'),
+    
+    
 
     # get Order Logs
     path('view-multi-orders-logs/', ViewMultiOrdersLogs.as_view(), name='view-multi-orders-logs'),
