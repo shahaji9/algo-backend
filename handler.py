@@ -89,23 +89,25 @@ class BrokerOrderProcessor:
                             
                             strategy = user.get("strategies")
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
+                            if not matching_strategy == []:
+                                user_quantity = matching_strategy[0].get("quantity")
 
+                                self.angelone.user = user
+                                self.angelone.angelone_symbol = angelone_symbol
+                                self.angelone.quantity = user_quantity
+                                self.angelone.order_type = self.order_type
+                                self.angelone.live_ltp = self.live_ltp
+                                self.angelone.stop_price = self.stop_price
+                                self.angelone.freeze_qty = self.freeze_qty
+                                self.angelone.when_called = self.when_called
+                                self.angelone.to_dict = self.to_dict
+                                self.angelone.exch_seg = exch_seg
+                                self.angelone.signal = self.signal
+                                self.angelone.angelone_token = angelone_token
 
-                            self.angelone.user = user
-                            self.angelone.angelone_symbol = angelone_symbol
-                            self.angelone.quantity = user_quantity
-                            self.angelone.order_type = self.order_type
-                            self.angelone.live_ltp = self.live_ltp
-                            self.angelone.stop_price = self.stop_price
-                            self.angelone.freeze_qty = self.freeze_qty
-                            self.angelone.when_called = self.when_called
-                            self.angelone.to_dict = self.to_dict
-                            self.angelone.exch_seg = exch_seg
-                            self.angelone.signal = self.signal
-                            self.angelone.angelone_token = angelone_token
-
-                            executor.submit(self.angelone.angelone_place_buy_order())
+                                executor.submit(self.angelone.angelone_place_buy_order())
+                            else:
+                                pass    
                    
                         if user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -118,44 +120,54 @@ class BrokerOrderProcessor:
                            
                             strategy = user.get("strategies")
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
+                            if not matching_strategy == []:
+                                user_quantity = matching_strategy[0].get("quantity")
+                          
 
-                            self.dhan.user = user
-                            self.dhan.dhan_symbol = dhan_symbol
-                            self.dhan.quantity = user_quantity
-                            self.dhan.order_type = self.order_type
-                            self.dhan.live_ltp = self.live_ltp
-                            self.dhan.stop_price = self.stop_price
-                            self.dhan.freeze_qty = self.freeze_qty
-                            self.dhan.when_called = self.when_called
-                            self.dhan.to_dict = self.to_dict
-                            self.dhan.exch_seg = exch_seg
-                            self.dhan.dhan_token = dhan_token
+                                self.dhan.user = user
+                                self.dhan.dhan_symbol = dhan_symbol
+                                self.dhan.quantity = user_quantity
+                                self.dhan.order_type = self.order_type
+                                self.dhan.live_ltp = self.live_ltp
+                                self.dhan.stop_price = self.stop_price
+                                self.dhan.freeze_qty = self.freeze_qty
+                                self.dhan.when_called = self.when_called
+                                self.dhan.to_dict = self.to_dict
+                                self.dhan.exch_seg = exch_seg
+                                self.dhan.dhan_token = dhan_token
 
-                            executor.submit(self.dhan.dhan_place_buy_order())
+                                executor.submit(self.dhan.dhan_place_buy_order())
+                            else:
+                                pass    
 
                         if user.get("broker_name") == Brokers.BrokerNames.FYERS:
 
                             print("*"*100)
                             print("FYERS execute")
-
+                            print(user)
                             strategy = user.get("strategies")
-                           
+                            print("strategy:::::::")
+                            print(strategy)
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
-
-                            self.fyers.user = user
-                            self.fyers.symbol = self.symbol
-                            self.fyers.quantity = user_quantity
-                            self.fyers.order_type = self.order_type
-                            self.fyers.live_ltp = self.live_ltp
-                            self.fyers.stop_price = self.stop_price
-                            self.fyers.freeze_qty = self.freeze_qty
-                            self.fyers.when_called = self.when_called
-                            self.fyers.to_dict = self.to_dict
-                            self.fyers.signal = self.signal
+                            print("matching_strategy:::")
+                            print(matching_strategy)
+                            if not matching_strategy == []:
+                                user_quantity = matching_strategy[0].get("quantity")
                             
-                            executor.submit(self.fyers.fyers_place_buy_orders())
+                                self.fyers.user = user
+                                self.fyers.symbol = self.symbol
+                                self.fyers.quantity = user_quantity
+                                self.fyers.order_type = self.order_type
+                                self.fyers.live_ltp = self.live_ltp
+                                self.fyers.stop_price = self.stop_price
+                                self.fyers.freeze_qty = self.freeze_qty
+                                self.fyers.when_called = self.when_called
+                                self.fyers.to_dict = self.to_dict
+                                self.fyers.signal = self.signal
+                                
+                                executor.submit(self.fyers.fyers_place_buy_orders())
+                            else:
+                                pass    
 
                         else:
                             pass
@@ -251,30 +263,34 @@ class BrokerOrderProcessor:
                             strategy = user.get("strategies")
 
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
-                            current_quantity = matching_strategy[0].get("current_quantity")
-
-
-                            if self.when_called == "BOOK_50":
-                               remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
-
-                            if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
-                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
+                            if not matching_strategy == []:
                             
-                            self.angelone.user = user
-                            self.angelone.angelone_symbol = angelone_symbol
-                            self.angelone.quantity = remain_quntity
-                            self.angelone.order_type = self.order_type
-                            self.angelone.live_ltp = self.live_ltp
-                            self.angelone.stop_price = self.stop_price
-                            self.angelone.freeze_qty = self.freeze_qty
-                            self.angelone.when_called = self.when_called
-                            self.angelone.to_dict = self.to_dict
-                            self.angelone.signal = self.signal
-                            self.angelone.exch_seg = exch_seg
-                            self.angelone.angelone_token = angelone_token
+                                user_quantity = matching_strategy[0].get("quantity")
+                                current_quantity = matching_strategy[0].get("current_quantity")
 
-                            executor.submit(self.angelone.angelone_place_sell_order())
+
+                                if self.when_called == "BOOK_50":
+                                    remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+
+                                if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
+                                    remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
+                                
+                                self.angelone.user = user
+                                self.angelone.angelone_symbol = angelone_symbol
+                                self.angelone.quantity = remain_quntity
+                                self.angelone.order_type = self.order_type
+                                self.angelone.live_ltp = self.live_ltp
+                                self.angelone.stop_price = self.stop_price
+                                self.angelone.freeze_qty = self.freeze_qty
+                                self.angelone.when_called = self.when_called
+                                self.angelone.to_dict = self.to_dict
+                                self.angelone.signal = self.signal
+                                self.angelone.exch_seg = exch_seg
+                                self.angelone.angelone_token = angelone_token
+
+                                executor.submit(self.angelone.angelone_place_sell_order())
+                            else:
+                                pass    
 
                         elif user.get("broker_name") == Brokers.BrokerNames.DHAN:
 
@@ -285,56 +301,64 @@ class BrokerOrderProcessor:
                             strategy = user.get("strategies")
 
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
-                            current_quantity = matching_strategy[0].get("current_quantity")
+                            if not matching_strategy == []:
+                            
+                                user_quantity = matching_strategy[0].get("quantity")
+                                current_quantity = matching_strategy[0].get("current_quantity")
 
 
-                            if self.when_called == "BOOK_50":
-                                remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
+                                if self.when_called == "BOOK_50":
+                                    remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)
 
-                            if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
-                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
+                                if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
+                                    remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
-                            self.dhan.user = user
-                            self.dhan.dhan_symbol = dhan_symbol
-                            self.dhan.quantity = remain_quntity
-                            self.dhan.order_type = self.order_type
-                            self.dhan.live_ltp = self.live_ltp
-                            self.dhan.stop_price = self.stop_price
-                            self.dhan.freeze_qty = self.freeze_qty
-                            self.dhan.when_called = self.when_called
-                            self.dhan.to_dict = self.to_dict
-                            self.dhan.exch_seg = exch_seg
-                            self.dhan.dhan_token = dhan_token
+                                self.dhan.user = user
+                                self.dhan.dhan_symbol = dhan_symbol
+                                self.dhan.quantity = remain_quntity
+                                self.dhan.order_type = self.order_type
+                                self.dhan.live_ltp = self.live_ltp
+                                self.dhan.stop_price = self.stop_price
+                                self.dhan.freeze_qty = self.freeze_qty
+                                self.dhan.when_called = self.when_called
+                                self.dhan.to_dict = self.to_dict
+                                self.dhan.exch_seg = exch_seg
+                                self.dhan.dhan_token = dhan_token
 
-                            executor.submit(self.dhan.dhan_place_sell_order())
+                                executor.submit(self.dhan.dhan_place_sell_order())
+                            else:
+                                pass    
 
                         elif user.get("broker_name") == Brokers.BrokerNames.FYERS:
                             
                             strategy = user.get("strategies")
                             matching_strategy = [s for s in strategy if s["symbol"] == self.symbol]
-                            user_quantity = matching_strategy[0].get("quantity")
-                            current_quantity = matching_strategy[0].get("current_quantity")
+                            if not matching_strategy == []:
+                            
+                                user_quantity = matching_strategy[0].get("quantity")
+                                current_quantity = matching_strategy[0].get("current_quantity")
 
 
-                            if self.when_called == "BOOK_50":
-                                remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)   
+                                if self.when_called == "BOOK_50":
+                                    remain_quntity = update_strategy_and_calculate(user_quantity, self._lot_size, self.symbol, user)   
 
-                            if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
-                                remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
+                                if self.when_called == "FULL_EXIT" or self.when_called == "SL_FIRST" or self.when_called == "SL_SECOND":
+                                    remain_quntity = update_strategy_full_exit(current_quantity, self.symbol, user)
 
-                            self.fyers.user = user
-                            self.fyers.symbol = self.symbol
-                            self.fyers.quantity = remain_quntity
-                            self.fyers.order_type = self.order_type
-                            self.fyers.live_ltp = self.live_ltp
-                            self.fyers.stop_price = self.stop_price
-                            self.fyers.freeze_qty = self.freeze_qty
-                            self.fyers.when_called = self.when_called
-                            self.fyers.to_dict = self.to_dict
-                            self.fyers.signal = self.signal
+                                self.fyers.user = user
+                                self.fyers.symbol = self.symbol
+                                self.fyers.quantity = remain_quntity
+                                self.fyers.order_type = self.order_type
+                                self.fyers.live_ltp = self.live_ltp
+                                self.fyers.stop_price = self.stop_price
+                                self.fyers.freeze_qty = self.freeze_qty
+                                self.fyers.when_called = self.when_called
+                                self.fyers.to_dict = self.to_dict
+                                self.fyers.signal = self.signal
 
-                            executor.submit(self.fyers.fyers_place_sell_orders())
+                                executor.submit(self.fyers.fyers_place_sell_orders())
+                            else:
+                                pass    
                         
                         else:
                             pass

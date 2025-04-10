@@ -228,7 +228,8 @@ for user in users:
                 "create_cookie": True
             }
 
-            authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
+            # authres = ses.post('https://api.fyers.in/api/v2/token', json=authParam).json()
+            authres = ses.post('https://api-t1.fyers.in/api/v3/token', json=authParam).json()
 
             if 'Url' not in authres:
                 error_message = f"Authorization failed: {authParam}"
