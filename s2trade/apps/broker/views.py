@@ -1465,8 +1465,11 @@ class BrokerOrdersAllUsersAPIView(APIView):
                 broker_name = item.get("broker", "Unknown")  # Get broker name
 
                 for order in item["orders"]:
+                    
                     order_status = order_status.lower()
-                    o_status = order.get("orderStatus") or order.get("orderstatus")
+                    
+                    o_status = order.get("orderStatus") or order.get("orderstatus") or self.get_fyers_order_status(order.get("status"))
+                    
                     if  order_status == "" or order_status == o_status.lower():                        
                         exchange = order.get("exchangeSegment") or order.get("exchange")
                         if broker_name == Brokers.BrokerNames.FYERS:
