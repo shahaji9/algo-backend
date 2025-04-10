@@ -1825,7 +1825,7 @@ class ExitDhanOrder(APIView):
             orders = request.data.get("orders", [])
 
             if not orders:
-                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No orders provided", error_details=str(e))
+                return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No orders provided", error_details="No orders provided")
 
             results = []  # Store results for each order
 
@@ -1849,6 +1849,8 @@ class ExitDhanOrder(APIView):
                                 transaction_type=dhan.SELL,
                                 quantity=quantity,
                                 order_type=dhan.MARKET,
+                                price=0,  # Required even for MARKET orders
+
                                 product_type=dhan.INTRA,
                             )
                         case _:
@@ -1866,3 +1868,65 @@ class ExitDhanOrder(APIView):
 
         except Exception as e:
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
+
+
+class CancelDhanOrdersView(APIView):
+    def post(self, request):
+        orders = request.data.get("orders", [])
+        if not orders:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No orders provided", error_details="No orders provided")
+        
+        cancel_results = []
+
+        for data in orders:
+            client_id = data.get("client_id")
+            order_id = data.get("order_id")
+
+            if not client_id or not order_id:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": "Missing client_id or order_id"
+                })
+                continue
+
+            try:
+                # Fetch user credentials from DB
+                user = UserDematAccount.objects.get(client_id=client_id)
+                dhan = dhanhq(client_id, user.access_token)
+
+                # Cancel the order using dhanhq lib
+                response = dhan.cancel_order(order_id)
+
+                if response.get("status") == "success":
+                    cancel_results.append({
+                        "client_id": client_id,
+                        "order_id": order_id,
+                        "status": "success",
+                        "message": response.get("remarks", "Order canceled")
+                    })
+                else:
+                    cancel_results.append({
+                        "client_id": client_id,
+                        "order_id": order_id,
+                        "status": "failed",
+                        "message": response.get("message", "Cancel failed")
+                    })
+
+            except UserDematAccount.DoesNotExist:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": "Client not found"
+                })
+            except Exception as e:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": str(e)
+                })
+        
+        return ok_response(data=cancel_results, message="Successfully cancel pending orders for all given users.") 
