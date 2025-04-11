@@ -1853,6 +1853,7 @@ class ExitDhanOrder(APIView):
 
                                 product_type=dhan.INTRA,
                             )
+                            print(response)
                         case _:
                             results.append({"client_id": client_id, "error": "Unsupported broker"})
                             continue
@@ -1930,3 +1931,128 @@ class CancelDhanOrdersView(APIView):
                 })
         
         return ok_response(data=cancel_results, message="Successfully cancel pending orders for all given users.") 
+    
+    
+# Cancel Pending Orders
+class CancelPendingOrdersView(APIView):
+    def post(self, request):
+        orders = request.data.get("orders", [])
+        if not orders:
+            return error_response(status_code=status.HTTP_400_BAD_REQUEST, message="No orders provided", error_details="No orders provided")
+        
+        cancel_results = []
+
+        for data in orders:
+            client_id = data.get("client_id")
+            order_id = data.get("order_id")
+
+            if not client_id or not order_id:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": "Missing client_id or order_id"
+                })
+                continue
+
+            try:
+                
+                # Fetch user credentials from DB
+                user = UserDematAccount.objects.get(client_id=client_id)
+                
+                if user.broker.broker_name == Brokers.BrokerNames.FYERS:
+                    APP_ID = client_id
+                    access_token = user.access_token
+                    APP_TYPE = user.broker_credentials.get("app_type")
+
+                    client_id = f'{APP_ID}-{APP_TYPE}'
+                    
+                    # Initialize the FyersModel instance with your client_id, access_token, and enable async mode
+                    fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
+                    response = fyers.cancel_order({"id": order_id})
+                    if response.get("s") == "ok":
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "success",
+                            "message": response.get("message", "Order canceled")
+                        })
+                    else:
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "failed",
+                            "message": response.get("message", "Cancel failed")
+                        })
+                elif user.broker.broker_name == Brokers.BrokerNames.DHAN:
+                    dhan = dhanhq(client_id, user.access_token)
+                
+                    # Cancel the order using dhanhq lib
+                    response = dhan.cancel_order(order_id)
+
+                    if response.get("status") == "success":
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "success",
+                            "message": "Order canceled"
+                        })
+                    else:
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "failed",
+                            "message": response.get("message", "Cancel failed")
+                        })
+                elif  user.broker.broker_name == Brokers.BrokerNames.ANGELONE:
+                    client_code = client_id
+                    access_token = user.access_token
+                    api_key = user.broker_credentials.get("api_key")
+                    password = user.broker_credentials.get("password")
+                    totp_secret = user.broker_credentials.get("totp_key")
+
+                    smartApi = SmartConnect(api_key)
+                    totp = pyotp.TOTP(totp_secret).now()
+                    data = smartApi.generateSession(client_code, password, totp)
+
+                    if not data['status']:
+                        continue
+
+                    refreshToken = data['data']['refreshToken']
+                    smartApi.generateToken(refreshToken)
+                    response = smartApi.cancelOrder(order_id,"NORMAL")  
+                     
+                    if response.get("status") == True:
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "success",
+                            "message": "Order canceled"
+                        })
+                    else:
+                        cancel_results.append({
+                            "client_id": client_id,
+                            "order_id": order_id,
+                            "status": "failed",
+                            "message": "Cancel failed"
+                        }) 
+                else:
+                    pass            
+
+            except UserDematAccount.DoesNotExist:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": "Client not found"
+                })
+            except Exception as e:
+                cancel_results.append({
+                    "client_id": client_id,
+                    "order_id": order_id,
+                    "status": "failed",
+                    "message": str(e)
+                })
+        
+        return ok_response(data=cancel_results, message="Successfully cancel pending orders for all given users.")     
+    
