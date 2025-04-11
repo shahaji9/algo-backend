@@ -1803,7 +1803,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
 
     
         
-class ExitDhanOrder(APIView):
+class ExitOpenOrder(APIView):
     def post(self, request):
         try:
             # {
@@ -1811,14 +1811,19 @@ class ExitDhanOrder(APIView):
             #     {
             #       "client_id": "client1",
             #       "security_id": "123456",
+            #       "symbol": "Symbol"
             #       "exchange_segment": "NSE_FNO",
-            #       "quantity": 50
+            #       "quantity": 50,
+            #       "product_type":"MARGIN",
             #     },
             #     {
             #       "client_id": "client2",
             #       "security_id": "123456",
+            #       "symbol": "Symbol"
             #       "exchange_segment": "NSE_FNO",
             #       "quantity": 75
+            #       "product_type":"MARGIN",
+            
             #     }
             #   ]
             # }
@@ -1835,7 +1840,9 @@ class ExitDhanOrder(APIView):
                     security_id = order["security_id"]
                     exchange_segment = order["exchange_segment"]
                     quantity = order["quantity"]
-
+                    product_type = order["product_type"]
+                    symbol = order["symbol"]
+                    
                     # Get broker credentials from your database
                     user = UserDematAccount.objects.get(client_id=client_id)
                     broker_name = user.broker.broker_name
@@ -1850,18 +1857,96 @@ class ExitDhanOrder(APIView):
                                 quantity=quantity,
                                 order_type=dhan.MARKET,
                                 price=0,  # Required even for MARKET orders
-
-                                product_type=dhan.INTRA,
+                                product_type=product_type,
+                                validity='DAY',
+                                disclosed_quantity=0,
+                                trigger_price=0,
+                                after_market_order=False,
+                                amo_time='OPEN',
+                                tag='EXIT_ORDER'
                             )
+                            print("*"*100)
+                            print("Exit position Response::::::::::::::::::::")
                             print(response)
+                            print("*"*100)
+                            if response.get("status") == "success" or response.get("s") == "ok":
+                                results.append({"client_id": client_id, "status": "Exit order placed successfully"})
+                            else:
+                                results.append({"client_id": client_id, "error": response})
+                        
+                        case Brokers.BrokerNames.FYERS:
+                            APP_ID = user.get("client_id")
+                            APP_TYPE = user.get("broker_credentials", {}).get("app_type") 
+                            client_id = f'{APP_ID}-{APP_TYPE}' if APP_ID and APP_TYPE else None
+                            access_token = user.get("access_token")
+
+                            fyers = fyersModel.FyersModel(client_id=client_id, token=access_token, is_async=False, log_path="")
+                            data = {
+                            "symbol": symbol,
+                            "qty": int(quantity),
+                            "type": 2,
+                            "side": -1,  # -1 indicates a sell order
+                            "productType": product_type,
+                            "limitPrice": 0,
+                            "stopPrice": 0,
+                            "validity": "DAY",
+                            "disclosedQty": 0,
+                            "offlineOrder": False,
+                            "orderTag": "tag1",
+                            }  
+                            response = fyers.place_order(data=data)
+                            print("*"*100)
+                            print("Exit position Response::::::::::::::::::::")
+                            print(response)
+                            print("*"*100)
+                            if response.get("s") == "ok":
+                                 results.append({"client_id": client_id, "status": "Exit order placed successfully"})
+                            else:
+                                results.append({"client_id": client_id, "error": response})
+                                
+                        case Brokers.BrokerNames.ANGELONE:
+                            client_id = user.get("client_id")
+                            api_key = user.get("broker_credentials").get("api_key")
+                            totp_key = user.get("broker_credentials").get("totp_key")
+                            password = user.get("broker_credentials").get("password")
+
+                            totp = pyotp.TOTP(totp_key).now()
+                            smartApi = SmartConnect(api_key)
+                            smartApi.generateSession(client_id, password, totp)  
+                            
+                            orderparams = {
+                                "variety": "NORMAL",
+                                "tradingsymbol": symbol,
+                                "symboltoken":security_id,
+                                "transactiontype": "SELL",
+                                "exchange":exchange_segment,
+                                "ordertype": "MARKET",
+                                "producttype": product_type,
+                                "duration": "DAY",
+                                "price": 0,
+                                "squareoff": "0",
+                                "stoploss": "0",
+                                "quantity": int(quantity)
+                            }   
+
+                            response = smartApi.placeOrderFullResponse(orderparams)
+                            print("*"*100)
+                            print("Exit position Response::::::::::::::::::::")
+                            print(response)
+                            print("*"*100)
+                            if response.get("message") == "SUCCESS":
+                                results.append({"client_id": client_id, "status": "Exit order placed successfully"})
+                            else:
+                                results.append({"client_id": client_id, "error": response})
+                                
                         case _:
                             results.append({"client_id": client_id, "error": "Unsupported broker"})
                             continue
 
-                    if response.get("status") == "success" or response.get("s") == "ok":
-                        results.append({"client_id": client_id, "status": "Exit order placed successfully"})
-                    else:
-                        results.append({"client_id": client_id, "error": response})
+                    # if response.get("status") == "success" or response.get("s") == "ok":
+                    #     results.append({"client_id": client_id, "status": "Exit order placed successfully"})
+                    # else:
+                    #     results.append({"client_id": client_id, "error": response})
 
                 except Exception as e:
                     results.append({"client_id": order.get("client_id", "Unknown"), "error": str(e)})

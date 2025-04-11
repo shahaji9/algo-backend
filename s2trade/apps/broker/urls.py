@@ -41,7 +41,7 @@ from .views import (
     ViewFollowers,
 
     ViewUserDematAccountLogs,
-    ExitDhanOrder,
+    ExitOpenOrder,
     CancelDhanOrdersView,
     CancelPendingOrdersView
 )
@@ -87,7 +87,7 @@ urlpatterns = [
     path('broker-orders/', BrokerOrdersAPIView.as_view(), name='broker-orders'),
     path('broker-orders-all-user/', BrokerOrdersAllUsersAPIView.as_view(), name='broker-orders-all-user'),
     path('broker-positions-all-user/', BrokerPositionsAllUsersAPIView.as_view(), name='broker-positions-all-user'),
-    path('broker-exit-position-user/', ExitDhanOrder.as_view(), name='broker-exit-position-user'),
+    path('broker-exit-position-user/', ExitOpenOrder.as_view(), name='broker-exit-position-user'),
     path('dhan-cancel-pending-order/', CancelDhanOrdersView.as_view(), name='dhan-cancel-pending-order'),
     path('cancel-pending-order/', CancelPendingOrdersView.as_view(), name='cancel-pending-order'),
 
