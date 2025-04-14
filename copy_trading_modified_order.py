@@ -31,7 +31,7 @@ def error(message):
 # ModifiedBuyOrder
 
 
-# CancelBuyOrders
+# ModifyBuyOrders
 class ModifyBuyOrders:
 
     def __init__(self, master_dhan_order_id=None, brokers_dict=None,price = None):
@@ -109,7 +109,7 @@ class ModifyBuyOrders:
             print(payload)
             dhan = dhanhq(client_id, access_token)
             response = dhan.modify_order(order_id, order_type, leg_name, quantity_to_buy, self.price, self.price, quantity_to_buy, "DAY")
-            # response = dhan.cancel_order(order_id)
+           
             print(response)
             copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, "Modified Buy Pending Order.", "BUY", symbol, quantity_to_buy, self.price, "BUY", payload)
             
@@ -130,7 +130,7 @@ class ModifyBuyOrders:
             # Parse the existing JSON data from Redis
             order_dict = json.loads(existing_data)
             
-            # Dictionary to map broker names to cancel methods
+            # Dictionary to map broker names to modify methods
             broker_modify_methods = {
                 Brokers.BrokerNames.DHAN: self.modify_dhan_order,
             }
@@ -212,7 +212,9 @@ class ModifiedSellOrder:
             response = dhan.modify_order(order_id, order_type, leg_name, quantity_to_sell, self.live_ltp, float(self.live_ltp + 0.5), 0, "DAY")
             print("response::")
             print(response)
-            cancel_order_logs.delay(order_id, broker, client_id, response)
+            copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, "Modified Buy Pending Order.", "BUY", self.symbol, quantity_to_sell, self.live_ltp, "SELL", payload)
+            
+            # cancel_order_logs.delay(order_id, broker, client_id, response)
 
         else:
             user_data = None
@@ -233,8 +235,8 @@ class ModifiedSellOrder:
             # Parse the existing JSON data from Redis
             order_dict = json.loads(existing_data)
             
-            # Dictionary to map broker names to cancel methods
-            broker_cancel_methods = {
+            # Dictionary to map broker names to modify methods
+            broker_modify_methods = {
                 Brokers.BrokerNames.ANGELONE: self.modified_angleone_order,
                 Brokers.BrokerNames.DHAN: self.modified_dhan_order,
                 Brokers.BrokerNames.FYERS: self.modified_fyers_order
@@ -242,12 +244,12 @@ class ModifiedSellOrder:
 
             # Loop through the order dictionary to process each broker's orders
             for broker, orders in order_dict.items():
-                cancel_method = broker_cancel_methods.get(broker)
+                modify_method = broker_modify_methods.get(broker)
                 
-                if cancel_method:
+                if modify_method:
                     for order in orders:
                         client_id, order_id = self._parse_order(order)
-                        cancel_method(order, broker, client_id, order_id)
+                        modify_method(order, broker, client_id, order_id)
                 else:
                     print(f"Unsupported broker: {broker}")
         else:

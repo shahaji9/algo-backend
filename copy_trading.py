@@ -18,6 +18,9 @@ from s2trade.apps.broker.models import Brokers
 from copy_trading_handler import CopyTradingBrokerOrderProcessor
 from copy_trading_cancel_order import CancelBuyOrders, CancelSellOrders
 from copy_trading_modified_order import ModifyBuyOrders, ModifiedSellOrder
+from s2trade.apps.strategy.tasks import copy_trading_logs
+from s2trade.apps.strategy.tasks import cancel_order_logs
+
 
 # Logging Setup
 logging.basicConfig(level=logging.INFO)
@@ -240,11 +243,15 @@ class DhanWebSocketClient:
                             if status == "Cancelled":
                                 self.cancel_buy_order.master_dhan_order_id = order_no
                                 self.cancel_buy_order.brokers_dict = self.brokers_dict
+                                cancel_order_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, order_data)
+                                
                                 self.cancel_buy_order.cancel_buy_broker_order()
                             elif status == "Modified":  
                                 self.modified_buy_order.master_dhan_order_id = order_no
                                 self.modified_buy_order.brokers_dict = self.brokers_dict
                                 self.modified_buy_order.price = live_ltp
+                                copy_trading_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, "Modified Buy Pending Order.", "BUY", symbol, quantity, live_ltp, "BUY", order_data)
+                                
                                 self.modified_buy_order.modify_buy_broker_order() 
                             else:    
                                 self.order_manager.users = following_users
@@ -261,6 +268,7 @@ class DhanWebSocketClient:
                                 self.order_manager.dhan_master_order_no = order_no
                                 self.order_manager.order_status = status
                                 print("self.order_manager.order_status:::::",self.order_manager.order_status)
+                                copy_trading_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, "", "BUY", symbol, quantity, live_ltp, when_called, order_data)
                                 self.order_manager.place_buy_orders()
 
                         elif txn_type =="S":
@@ -271,6 +279,8 @@ class DhanWebSocketClient:
                             if status == "Cancelled":
                                 self.cancel_sell_order.master_dhan_order_id = order_no
                                 self.cancel_sell_order.order_type = order_type
+                                cancel_order_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, order_data)
+                                
                                 self.cancel_sell_order.cancel_sell_broker_order()
 
                             elif status == "Modified":
@@ -282,6 +292,8 @@ class DhanWebSocketClient:
                                 self.modified_sell_order.trigger_price = 0
                                 self.modified_sell_order.validity = "DAY"
                                 self.modified_sell_order.symbol = symbol
+                                copy_trading_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, "Modified SELL Pending Order.", "SELL", symbol, quantity, live_ltp, "SELL", order_data)
+                                
                                 self.modified_sell_order.modified_sell_broker_order()
 
                             else:    
@@ -298,7 +310,8 @@ class DhanWebSocketClient:
                                 self.order_manager.lot_size = lot_size
                                 self.order_manager.order_status = status
                                 self.order_manager.dhan_master_order_no = order_no
-                                
+                               
+                                copy_trading_logs.delay(order_no, Brokers.BrokerNames.DHAN, follower_id, "", "SELL", symbol, quantity, live_ltp, when_called, order_data)
 
                                 self.order_manager.place_sell_orders()
 

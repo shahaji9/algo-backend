@@ -1181,10 +1181,14 @@ class FetchFund(APIView):
                     smartApi.generateSession(client_id, password, totp)
 
                     response = smartApi.rmsLimit()
-
-                    net_balance = response['data']['net']
-                    user.fund = net_balance
-                    user.save()
+                    print("response::::::::::::",response)
+                    if response.get("success" )== False:
+                        user.fund = user.fund
+                        user.save()
+                    else:    
+                        net_balance = response['data']['net']
+                        user.fund = net_balance
+                        user.save()
                     
                     funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': net_balance})
                     
@@ -1215,13 +1219,19 @@ class FetchFund(APIView):
                     fyers = fyersModel.FyersModel(client_id=client_id, is_async=False, token=access_token, log_path="")
 
                     response = fyers.funds()
-
-                    total_balance_equity = response['fund_limit'][0].get('equityAmount')
                     
-                    user.fund = total_balance_equity
-                    user.save()
+                    if(response.get("s") == "error"):
+                        user.fund = user.fund
+                        user.save()
+                        
+                        
+                    else:    
+                        total_balance_equity = response['fund_limit'][0].get('equityAmount')
+                        
+                        user.fund = total_balance_equity
+                        user.save()
 
-                    funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': total_balance_equity}) 
+                        funds.append({'broker': user.broker.broker_name, 'user': user.full_name, 'fund': total_balance_equity}) 
              
              
             return ok_response(data=funds, message='Fund fetch successfully.')
@@ -1801,7 +1811,7 @@ class BrokerPositionsAllUsersAPIView(APIView):
             return error_response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, message="Internal Server Error", error_details=str(e))
 
 
-    
+#Exit Open Positions    
         
 class ExitOpenOrder(APIView):
     def post(self, request):

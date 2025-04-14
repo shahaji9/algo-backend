@@ -58,28 +58,45 @@ class StrategySerializer(serializers.ModelSerializer):
         
         
         if obj.current_sl_status:
-            return "#F08080"   
+            return "#fca5a5"   
         if obj.book_50_status and obj.full_exit_status:
-            return "#9b81bb"
+            return "#e9d5ff"
         if obj.full_exit_status:
-            return "#8EC7D9"
+            return "#bfdbfe"
         if obj.book_50_status:
-            return "#FFD580"   
+            return "#fef9c3"   
         if obj.buy_status:
-            return "#20B2AA"
+            return "#bbf7d0"
         if obj.signal == "BUY":
-            return "#90EE90"
+            return "#a7f3d0"
         
-        return "#D3D3D3"    
+        return "#e4e4e7"    
         
         
 
 # OrdersSerializer
 class OrdersSerializer(serializers.ModelSerializer):
-
+    row_color = serializers.SerializerMethodField()
     class Meta:
-        fields = ('id', 'signal', 'symbol', 'quantity', 'live_ltp', 'when_called', 'order_data', 'created_on')
+        fields = ('id', 'signal', 'symbol', 'quantity', 'live_ltp', 'when_called', 'row_color','order_data', 'created_on')
         model = Orders
+    
+    def get_row_color(self,obj):
+        
+        if obj.when_called == "SL_SECOND":
+            return "#fca5a5"
+        # if obj.when_called == "book_50" and obj.when_called == "full_exit":
+        #     return "#e9d5ff"
+        if obj.when_called == "full_exit":
+            return "#bfdbfe"
+        if obj.when_called == "book_50":
+            return "#fef9c3"
+        if obj.when_called == "buy":
+            return "#bbf7d0"
+        if obj.when_called == "SL_FIRST":
+            return "#fecaca"
+         
+            
 
 # MultiOrdersLogsSerializer
 class MultiOrdersLogsSerializer(serializers.ModelSerializer):
