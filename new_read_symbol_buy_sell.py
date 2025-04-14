@@ -427,7 +427,7 @@ class StrategyHandler:
         self.strategy.current_quantity = self.quantity - self.quantity 
         list_symbol = self.symbol.split(":")  
         exchange = list_symbol[0]
-
+        print("11111111111111")    
         # ----------------------------
         # buy or long section  start
         # ----------------------------
@@ -442,8 +442,8 @@ class StrategyHandler:
                     # book_full_quantity = lot_size_full * strategy.lot_size
                     book_full_quantity = lot_size_full
                     _ORDER_TYPE = "MARKET" 
-
                 self.strategy.current_quantity = self.quantity - lot_size_full
+                print("22222222222")
 
                 self.order_manager.symbol = self.symbol
                 self.order_manager.quantity = int(book_full_quantity)
@@ -455,7 +455,7 @@ class StrategyHandler:
                 self.order_manager.to_dict = self. strategy.to_dict()
                 self.order_manager.signal = self.signal
                 self.order_manager.broker_json = self.broker_json
-
+                print("33333333333")
                 self.order_manager.place_sell_orders()
                 
                 # self.order_manager.place_sell_orders(symbol,int(book_full_quantity),_ORDER_TYPE,float(price),float(0),freeze_qty,  when_called, strategy.to_dict(),signal, broker_json)
@@ -567,7 +567,7 @@ class MainExecution:
         while True:
             print("ॐ महालक्ष्मयै नमो नमः")
             import time
-            time.sleep(2)
+            # time.sleep(1)
             try:
                 keys = redis_client.keys('SYMBOL_*')
             
@@ -599,115 +599,97 @@ class MainExecution:
                                 print(f"Error: LTP for {symbol} not found in Redis.")
                                 live_ltp = None
                             
-                            sl_second = strategy_data.get("sl_second", "")
-                            sl_first = strategy_data.get("sl_first", "")
-                
-                            quantity = strategy_data.get("current_quantity")
-                            full_exit_status = strategy_data.get("full_exit_status")
-                            _full_exit = strategy_data.get("full_exit")
-                            is_active_50 = strategy_data.get("is_active_50")
-                            _book_50 = strategy_data.get("book_50")
-                            lot_size = strategy_data.get("lot_size")
-                            freeze_qty = strategy_data.get("freeze_qty")
-                            derivative_type = strategy_data.get("derivative_type")
-                            capital = strategy_data.get("capital")
-                            book_50_status = strategy_data.get("book_50_status")
-                            strategy_active = strategy_data.get("strategy_active")
-                            target = strategy_data.get("target")
-                            broker_json = strategy_data.get("broker_json")
+                            if not live_ltp == None:
+                                sl_second = strategy_data.get("sl_second", "")
+                                sl_first = strategy_data.get("sl_first", "")
+                    
+                                quantity = strategy_data.get("current_quantity")
+                                full_exit_status = strategy_data.get("full_exit_status")
+                                _full_exit = strategy_data.get("full_exit")
+                                is_active_50 = strategy_data.get("is_active_50")
+                                _book_50 = strategy_data.get("book_50")
+                                lot_size = strategy_data.get("lot_size")
+                                freeze_qty = strategy_data.get("freeze_qty")
+                                derivative_type = strategy_data.get("derivative_type")
+                                capital = strategy_data.get("capital")
+                                book_50_status = strategy_data.get("book_50_status")
+                                strategy_active = strategy_data.get("strategy_active")
+                                target = strategy_data.get("target")
+                                broker_json = strategy_data.get("broker_json")
 
-                            buffer_value = strategy_data.get("buffer_value",0)                      
-                            buffer_value = buffer_value + entry
+                                buffer_value = strategy_data.get("buffer_value",0)                      
+                                buffer_value = buffer_value + entry
 
-                            if quantity:
-                                quantity = int(quantity)
-                            else:
-                                quantity = 0
+                                if quantity:
+                                    quantity = int(quantity)
+                                else:
+                                    quantity = 0
 
-                            print(f"SD Symbol = {symbol}, SD LTP = {live_ltp}")
+                                print(f"SD Symbol = {symbol}, SD LTP = {live_ltp}")
 
 
-                            if not strategy_active:
-                                
-                                try:
-                                    # Load the pickle file once
-                                    with open(f"picklefile/{symbol}.pkl", "rb") as file:
-                                        df = pickle.load(file)
-
-                                    # Check for nearest LTP row
-                                    row = self.check_ltp_nearest(df, live_ltp)
+                                if not strategy_active:
                                     
-                                    if row is not None and not row.empty:
-                                        # Extract the first row once
-                                        row_data = row.iloc[0]
-                                        
-                                        symbol_value = row_data['symbol']
-                                        pkl_strategy = Strategy.objects.filter(symbol=symbol_value, is_active=True).first()
+                                    try:
+                                        # Load the pickle file once
+                                        with open(f"picklefile/{symbol}.pkl", "rb") as file:
+                                            df = pickle.load(file)
 
-                                        if pkl_strategy:
-                                            # Use direct assignments with float conversions
-                                            pkl_strategy.order_type = row_data['order_type']
-                                            pkl_strategy.derivative_type = row_data['derivative_type']
-                                            pkl_strategy.entry = float(row_data['entry']) if row_data['entry'] not in ('', None) else None
-                                            pkl_strategy.sl_first = float(row_data['sl_first']) if row_data['sl_first'] not in ('', None) else None
-                                            pkl_strategy.target = float(row_data['target']) if row_data['target'] not in ('', None) else None
-                                            pkl_strategy.sl_second = float(row_data['sl_second']) if row_data['sl_second'] not in ('', None) else None
-                                            pkl_strategy.full_exit = float(row_data['full_exit']) if row_data['full_exit'] not in ('', None) else None
-                                            pkl_strategy.book_50 = float(row_data['book_50']) if row_data['book_50'] not in ('', None) else None
-                                            pkl_strategy.capital = float(row_data['capital']) if row_data['capital'] not in ('', None) else None
-                                            pkl_strategy.buffer_value = float(row_data['buffer_value']) if row_data['buffer_value'] not in ('', 0) else 0
-                                            pkl_strategy.loop = True if row_data['loop'] == 'True' else False if row_data['loop'] == 'False' else None
+                                        # Check for nearest LTP row
+                                        row = self.check_ltp_nearest(df, live_ltp)
+                                        
+                                        if row is not None and not row.empty:
+                                            # Extract the first row once
+                                            row_data = row.iloc[0]
                                             
-                                            # Update strategy_active and save
-                                            pkl_strategy.strategy_active = True
-                                            pkl_strategy.save()
+                                            symbol_value = row_data['symbol']
+                                            pkl_strategy = Strategy.objects.filter(symbol=symbol_value, is_active=True).first()
 
-                                except FileNotFoundError:
-                                    print(f"File {symbol}.pkl not found, skipping the strategy.")  
-                                    pass      
-                            else:
-                                pass
-                             
-                            if quantity > 0:
+                                            if pkl_strategy:
+                                                # Use direct assignments with float conversions
+                                                pkl_strategy.order_type = row_data['order_type']
+                                                pkl_strategy.derivative_type = row_data['derivative_type']
+                                                pkl_strategy.entry = float(row_data['entry']) if row_data['entry'] not in ('', None) else None
+                                                pkl_strategy.sl_first = float(row_data['sl_first']) if row_data['sl_first'] not in ('', None) else None
+                                                pkl_strategy.target = float(row_data['target']) if row_data['target'] not in ('', None) else None
+                                                pkl_strategy.sl_second = float(row_data['sl_second']) if row_data['sl_second'] not in ('', None) else None
+                                                pkl_strategy.full_exit = float(row_data['full_exit']) if row_data['full_exit'] not in ('', None) else None
+                                                pkl_strategy.book_50 = float(row_data['book_50']) if row_data['book_50'] not in ('', None) else None
+                                                pkl_strategy.capital = float(row_data['capital']) if row_data['capital'] not in ('', None) else None
+                                                pkl_strategy.buffer_value = float(row_data['buffer_value']) if row_data['buffer_value'] not in ('', 0) else 0
+                                                pkl_strategy.loop = True if row_data['loop'] == 'True' else False if row_data['loop'] == 'False' else None
+                                                
+                                                # Update strategy_active and save
+                                                pkl_strategy.strategy_active = True
+                                                pkl_strategy.save()
 
-                                strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
-                               
-                                # If live LTP is less than or equal to buy price, set signal to BUY
-                                if sl_first < float(live_ltp) < entry and signal != "BUY":
-                                    strategy.signal = "BUY"
-                                    strategy.save()
+                                    except FileNotFoundError:
+                                        print(f"File {symbol}.pkl not found, skipping the strategy.")  
+                                        pass      
+                                else:
+                                    pass
+                                
+                                if quantity > 0:
 
-                                # Check for Buy signal and active long strategy
-                                if signal == 'BUY':
-                                    if buy_status:
-                                        
-                                        # If buy_status is True
-                                        if full_exit_status:
-                                            # Waiting for new position for buy/sell zone
-                                            print("step 2")
-                                        else:
-                                            if live_ltp >= _full_exit and full_exit_status:
+                                    strategy = Strategy.objects.filter(symbol=symbol, is_active=True).first()
+                                
+                                    # If live LTP is less than or equal to buy price, set signal to BUY
+                                    if sl_first < float(live_ltp) < entry and signal != "BUY":
+                                        strategy.signal = "BUY"
+                                        strategy.save()
 
-                                                when_called ="FULL_EXIT"
-
-                                                self.strategy_handler.signal = signal
-                                                self.strategy_handler.symbol = symbol
-                                                self.strategy_handler.quantity = quantity
-                                                self.strategy_handler.strategy = strategy
-                                                self.strategy_handler.live_ltp = live_ltp
-                                                self.strategy_handler.derivative_type = derivative_type
-                                                self.strategy_handler._lot_size = lot_size
-                                                self.strategy_handler.freeze_qty = freeze_qty
-                                                self.strategy_handler.when_called = when_called
-                                                self.strategy_handler.broker_json = broker_json
-
-                                                self.strategy_handler.full_exit()
-                                                strategy.save()
-
+                                    # Check for Buy signal and active long strategy
+                                    if signal == 'BUY':
+                                        if buy_status:
+                                            
+                                            # If buy_status is True
+                                            if full_exit_status:
+                                                # Waiting for new position for buy/sell zone
+                                                print("step 2")
                                             else:
-                                                if live_ltp >= target:
+                                                if live_ltp >= _full_exit and full_exit_status:
 
-                                                    when_called = "FULL_EXIT"
+                                                    when_called ="FULL_EXIT"
 
                                                     self.strategy_handler.signal = signal
                                                     self.strategy_handler.symbol = symbol
@@ -721,79 +703,115 @@ class MainExecution:
                                                     self.strategy_handler.broker_json = broker_json
 
                                                     self.strategy_handler.full_exit()
-                                                    strategy.save() 
-
-                                                elif book_50_status:
-                                                    if live_ltp <= sl_second:
-
-                                                        print("Executing the second stop loss order.")
-                                                        when_called = "SL_SECOND"
-
-                                                        self.strategy_handler.signal = signal
-                                                        self.strategy_handler.symbol = symbol
-                                                        self.strategy_handler.quantity = quantity
-                                                        self.strategy_handler.strategy = strategy
-                                                        self.strategy_handler.live_ltp = live_ltp
-                                                        self.strategy_handler.derivative_type = derivative_type
-                                                        self.strategy_handler._lot_size = lot_size
-                                                        self.strategy_handler.freeze_qty = freeze_qty
-                                                        self.strategy_handler.when_called = when_called
-                                                        self.strategy_handler.broker_json = broker_json
-
-                                                        self.strategy_handler.stop_loss()
-
-                                                        orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
-                                                        strategy.save()
-
-                                                elif live_ltp <= sl_first:
-                                                        
-                                                        print("Executing the first stop loss order.")
-
-                                                        when_called = "SL_FIRST"
-
-                                                        self.strategy_handler.signal = signal
-                                                        self.strategy_handler.symbol = symbol
-                                                        self.strategy_handler.quantity = quantity
-                                                        self.strategy_handler.strategy = strategy
-                                                        self.strategy_handler.live_ltp = live_ltp
-                                                        self.strategy_handler.derivative_type = derivative_type
-                                                        self.strategy_handler._lot_size = lot_size
-                                                        self.strategy_handler.freeze_qty = freeze_qty
-                                                        self.strategy_handler.when_called = when_called
-                                                        self.strategy_handler.broker_json = broker_json
-
-                                                        self.strategy_handler.stop_loss()
-                                                        orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
-                                                        strategy.save()
-
-                                                elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
-
-                                                    when_called = "BOOK_50"
-
-                                                    self.strategy_handler.signal = signal
-                                                    self.strategy_handler.symbol = symbol
-                                                    self.strategy_handler.quantity = quantity
-                                                    self.strategy_handler.strategy = strategy
-                                                    self.strategy_handler.live_ltp = live_ltp
-                                                    self.strategy_handler.derivative_type = derivative_type
-                                                    self.strategy_handler._lot_size = lot_size
-                                                    self.strategy_handler.freeze_qty = freeze_qty
-                                                    self.strategy_handler.when_called = when_called
-                                                    self.strategy_handler.broker_json = broker_json
-
-                                                    self.strategy_handler.book_50()
                                                     strategy.save()
 
-                                    else:
-                                        if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
+                                                else:
+                                                    if live_ltp >= target:
 
-                                            print("W"*100)
+                                                        when_called = "FULL_EXIT"
 
-                                            if buy_status:
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.when_called = when_called
+                                                        self.strategy_handler.broker_json = broker_json
 
-                                                print(f"{symbol} - already bought")
+                                                        self.strategy_handler.full_exit()
+                                                        strategy.save() 
 
-                                                if full_exit_status:
+                                                    elif book_50_status:
+                                                        if live_ltp <= sl_second:
+
+                                                            print("Executing the second stop loss order.")
+                                                            when_called = "SL_SECOND"
+
+                                                            self.strategy_handler.signal = signal
+                                                            self.strategy_handler.symbol = symbol
+                                                            self.strategy_handler.quantity = quantity
+                                                            self.strategy_handler.strategy = strategy
+                                                            self.strategy_handler.live_ltp = live_ltp
+                                                            self.strategy_handler.derivative_type = derivative_type
+                                                            self.strategy_handler._lot_size = lot_size
+                                                            self.strategy_handler.freeze_qty = freeze_qty
+                                                            self.strategy_handler.when_called = when_called
+                                                            self.strategy_handler.broker_json = broker_json
+
+                                                            self.strategy_handler.stop_loss()
+
+                                                            orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
+                                                            strategy.save()
+
+                                                    elif live_ltp <= sl_first:
+                                                            
+                                                            print("Executing the first stop loss order.")
+
+                                                            when_called = "SL_FIRST"
+
+                                                            self.strategy_handler.signal = signal
+                                                            self.strategy_handler.symbol = symbol
+                                                            self.strategy_handler.quantity = quantity
+                                                            self.strategy_handler.strategy = strategy
+                                                            self.strategy_handler.live_ltp = live_ltp
+                                                            self.strategy_handler.derivative_type = derivative_type
+                                                            self.strategy_handler._lot_size = lot_size
+                                                            self.strategy_handler.freeze_qty = freeze_qty
+                                                            self.strategy_handler.when_called = when_called
+                                                            self.strategy_handler.broker_json = broker_json
+                                                            print("SLLLLLLLLLLLLL")
+                                                            self.strategy_handler.stop_loss()
+                                                            orders_logs.delay(signal, symbol, quantity, live_ltp, when_called, strategy.to_dict())
+                                                            strategy.save()
+
+                                                    elif is_active_50 and live_ltp >= _book_50 and not book_50_status:
+
+                                                        when_called = "BOOK_50"
+
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.when_called = when_called
+                                                        self.strategy_handler.broker_json = broker_json
+
+                                                        self.strategy_handler.book_50()
+                                                        strategy.save()
+
+                                        else:
+                                            if live_ltp >= entry and live_ltp <= buffer_value and buy_status == None:
+
+                                                print("W"*100)
+
+                                                if buy_status:
+
+                                                    print(f"{symbol} - already bought")
+
+                                                    if full_exit_status:
+
+                                                        when_called = "BUY"
+
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = buffer_value
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.broker_json = broker_json
+                                                        self.strategy_handler.when_called = when_called
+                                                    
+                                                        self.strategy_handler.buy()
+                                                        strategy.save()
+                                                else:
 
                                                     when_called = "BUY"
 
@@ -807,73 +825,72 @@ class MainExecution:
                                                     self.strategy_handler.freeze_qty = freeze_qty
                                                     self.strategy_handler.broker_json = broker_json
                                                     self.strategy_handler.when_called = when_called
-                                                   
+                                                
                                                     self.strategy_handler.buy()
                                                     strategy.save()
                                             else:
-
-                                                when_called = "BUY"
-
-                                                self.strategy_handler.signal = signal
-                                                self.strategy_handler.symbol = symbol
-                                                self.strategy_handler.quantity = quantity
-                                                self.strategy_handler.strategy = strategy
-                                                self.strategy_handler.live_ltp = buffer_value
-                                                self.strategy_handler.derivative_type = derivative_type
-                                                self.strategy_handler._lot_size = lot_size
-                                                self.strategy_handler.freeze_qty = freeze_qty
-                                                self.strategy_handler.broker_json = broker_json
-                                                self.strategy_handler.when_called = when_called
-                                               
-                                                self.strategy_handler.buy()
-                                                strategy.save()
-                                        else:
-                                            print("A"*100)        
-                                            
+                                                print("A"*100)        
                                                 
-                                        
-                                # Check for Sell signal and active short strategy
-                                elif signal == 'SELL':
-                                    if buy_status:
-                                        # If buy_status is True
-                                        if full_exit_status:
-                                            print("sell step 2")
-                                        else:
-                                            if live_ltp <= _full_exit:
-
-                                                self.strategy_handler.signal = signal
-                                                self.strategy_handler.symbol = symbol
-                                                self.strategy_handler.quantity = quantity
-                                                self.strategy_handler.strategy = strategy
-                                                self.strategy_handler.live_ltp = live_ltp
-                                                self.strategy_handler.derivative_type = derivative_type
-                                                self.strategy_handler._lot_size = lot_size
-                                                self.strategy_handler.freeze_qty = freeze_qty
-                                                self.strategy_handler.broker_json = broker_json
-
-                                                self.strategy_handler.full_exit()
-                                                strategy.save()
-
+                                                    
+                                            
+                                    # Check for Sell signal and active short strategy
+                                    elif signal == 'SELL':
+                                        if buy_status:
+                                            # If buy_status is True
+                                            if full_exit_status:
+                                                print("sell step 2")
                                             else:
-                                                if live_ltp >= sl_first:
+                                                if live_ltp <= _full_exit:
 
                                                     self.strategy_handler.signal = signal
                                                     self.strategy_handler.symbol = symbol
                                                     self.strategy_handler.quantity = quantity
                                                     self.strategy_handler.strategy = strategy
-                                                    self.strategy_handler.sl_first = sl_first
                                                     self.strategy_handler.live_ltp = live_ltp
                                                     self.strategy_handler.derivative_type = derivative_type
                                                     self.strategy_handler._lot_size = lot_size
                                                     self.strategy_handler.freeze_qty = freeze_qty
                                                     self.strategy_handler.broker_json = broker_json
 
-                                                    self.strategy_handler.stop_loss()
-                                                    orders_logs.delay(signal, symbol, quantity, live_ltp, "sl_first", strategy.to_dict())
+                                                    self.strategy_handler.full_exit()
                                                     strategy.save()
 
-                                                if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
-                                                    
+                                                else:
+                                                    if live_ltp >= sl_first:
+
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.sl_first = sl_first
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.broker_json = broker_json
+
+                                                        self.strategy_handler.stop_loss()
+                                                        orders_logs.delay(signal, symbol, quantity, live_ltp, "sl_first", strategy.to_dict())
+                                                        strategy.save()
+
+                                                    if is_active_50.strip().upper() == "YES" and live_ltp >= _book_50:
+                                                        
+                                                        self.strategy_handler.signal = signal
+                                                        self.strategy_handler.symbol = symbol
+                                                        self.strategy_handler.quantity = quantity
+                                                        self.strategy_handler.strategy = strategy
+                                                        self.strategy_handler.live_ltp = live_ltp
+                                                        self.strategy_handler.derivative_type = derivative_type
+                                                        self.strategy_handler._lot_size = lot_size
+                                                        self.strategy_handler.freeze_qty = freeze_qty
+                                                        self.strategy_handler.broker_json =  broker_json
+
+                                                        self.strategy_handler.book_50()
+                                                        strategy.save()
+                                        else:
+                                            if buy_status:
+                                                print(f"{symbol} - already sold")
+                                                if strategy.full_exit_status:
                                                     self.strategy_handler.signal = signal
                                                     self.strategy_handler.symbol = symbol
                                                     self.strategy_handler.quantity = quantity
@@ -884,12 +901,9 @@ class MainExecution:
                                                     self.strategy_handler.freeze_qty = freeze_qty
                                                     self.strategy_handler.broker_json =  broker_json
 
-                                                    self.strategy_handler.book_50()
+                                                    self.strategy_handler.buy()
                                                     strategy.save()
-                                    else:
-                                        if buy_status:
-                                            print(f"{symbol} - already sold")
-                                            if strategy.full_exit_status:
+                                            else:
                                                 self.strategy_handler.signal = signal
                                                 self.strategy_handler.symbol = symbol
                                                 self.strategy_handler.quantity = quantity
@@ -902,23 +916,10 @@ class MainExecution:
 
                                                 self.strategy_handler.buy()
                                                 strategy.save()
-                                        else:
-                                            self.strategy_handler.signal = signal
-                                            self.strategy_handler.symbol = symbol
-                                            self.strategy_handler.quantity = quantity
-                                            self.strategy_handler.strategy = strategy
-                                            self.strategy_handler.live_ltp = live_ltp
-                                            self.strategy_handler.derivative_type = derivative_type
-                                            self.strategy_handler._lot_size = lot_size
-                                            self.strategy_handler.freeze_qty = freeze_qty
-                                            self.strategy_handler.broker_json =  broker_json
 
-                                            self.strategy_handler.buy()
-                                            strategy.save()
-
-                                else:
-                                    print("Strategy is inactive or symbol not found.")
-                                    print(strategy)
+                                    else:
+                                        print("Strategy is inactive or symbol not found.")
+                                        print(strategy)
 
                         else:
                             print("Symbol list not found......")
