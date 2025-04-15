@@ -7,7 +7,7 @@ from fyers_apiv3 import fyersModel
 class BrokersSerializer(serializers.ModelSerializer):
     
     class Meta:
-        fields = ('id', 'broker_name')
+        fields = ('id', 'broker_name','is_active')
         model = Brokers
 
 # UserDematAccountSerializer

@@ -365,8 +365,8 @@ class DeleteBroker(generics.RetrieveDestroyAPIView):
 # ViewUserDematAccount
 class ViewUserDematAccount(generics.ListAPIView):
 
-    authentication_classes = [JWTAuthentication]
-    permission_classes = (IsAuthenticated,)
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = (IsAuthenticated,)
     
     serializer_class = UserDematAccountSerializer
     
@@ -879,6 +879,10 @@ class BrokerLoginAPIView(APIView):
                     
                     user.access_token = data['data']['refreshToken']
                     user.is_logged_in = True
+                    expiry = datetime.now().replace(hour=23, minute=59, second=59, microsecond=0)
+                    
+                    bk.token_added_date = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+                    bk.token_expiry_date = expiry.strftime("%Y-%m-%dT%H:%M:%S")
                     user.save()
 
                 elif broker == Brokers.BrokerNames.FYERS:
@@ -965,10 +969,15 @@ class BrokerLoginAPIView(APIView):
 
                     print("*"*100)
                     print("access_token")
-                    
+                    print("datetime.now()::::::::::::::::::::")
+                    print(datetime.now())
                     if access_token:
+                        expiry = datetime.now().replace(hour=23, minute=59, second=59, microsecond=0)
+
                         bk.access_token = access_token
                         bk.is_logged_in = True
+                        bk.token_added_date = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+                        bk.token_expiry_date = expiry.strftime("%Y-%m-%dT%H:%M:%S")
                         bk.save()  
 
                         serializer = UserDematAccountSerializer(bk)
