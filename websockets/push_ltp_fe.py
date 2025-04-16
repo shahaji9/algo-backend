@@ -49,6 +49,9 @@ class LTPClient:
         """Broadcast data to all connected WebSocket clients."""
         try:
             if connected_clients:
+                for c in connected_clients:
+                    print("client::::::::::",c.remote_address)
+
                 message = json.dumps(data)
                 print(f"Broadcasting data to {len(connected_clients)} client(s).")
                 await asyncio.gather(*(client.send(message) for client in connected_clients))
