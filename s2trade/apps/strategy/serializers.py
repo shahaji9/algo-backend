@@ -66,9 +66,9 @@ class StrategySerializer(serializers.ModelSerializer):
         if obj.book_50_status:
             return "#fef9c3"   
         if obj.buy_status:
-            return "#bbf7d0"
+            return "#14B8A6"
         if obj.signal == "BUY":
-            return "#a7f3d0"
+            return "#6EE7B7"
         
         return "#e4e4e7"    
         

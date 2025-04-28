@@ -74,6 +74,7 @@ class BrokerOrderProcessor:
             
             if users:
                 for user in users:
+                    
                     if not user.get("strategies") == []:
                         
                         if user.get("broker_name") == Brokers.BrokerNames.ANGELONE:
