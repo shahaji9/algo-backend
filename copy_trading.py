@@ -62,51 +62,62 @@ class DhanWebSocketClient:
     def extract_token_from_result(self, result, token_column):
         """
         Extract token from filtered result and handle missing values.
+        Returns None if result is None / empty / column missing.
         """
-        if result.empty or pd.isna(result[token_column].iloc[0]):
+        if result is None or result.empty:
+            return None
+        if token_column not in result.columns:
+            return None
+        if pd.isna(result[token_column].iloc[0]):
             return None
         return result[token_column].iloc[0]
-    
+
+    @staticmethod
+    def _to_scalar(value):
+        """Coerce numpy scalar to plain python scalar; pass through None."""
+        if value is None:
+            return None
+        return value.item() if hasattr(value, "item") else value
 
     def extract_token(self, trade_token):
+        # Reset per-message so prior orders' broker data does not leak across.
+        brokers = {}
 
         # Process Fyers CSV
         fyer_result = self.read_csv_file("symbolmaster/fyers_for_sym_master.csv", 'exToken', int(trade_token))
-
         if fyer_result is None:
-            logging.error(f"Message : File not found: fyers_for_sym_master.csv")
+            logging.error("File not found: symbolmaster/fyers_for_sym_master.csv")
 
         f_symbol = self.extract_token_from_result(fyer_result, 'symTicker')
-        f_token = self.extract_token_from_result(fyer_result, 'exToken').item()
+        f_token = self._to_scalar(self.extract_token_from_result(fyer_result, 'exToken'))
         f_exch_seg = self.extract_token_from_result(fyer_result, 'exSymbol')
 
         if f_symbol is None or f_token is None:
-            logging.error(f"Message : Symbol or Token not found Invalid data in FYERS")
+            logging.error(f"FYERS row not found for exToken={trade_token}")
 
-        self.brokers_dict[Brokers.BrokerNames.FYERS.value] = {'symbol': f_symbol, 'token': f_token, 'exch_seg': f_exch_seg}
-        
-
-        exToken_value = self.extract_token_from_result(fyer_result, 'exToken')
-        if exToken_value is None:
-            logging.error(f"Message : exToken not found: Invalid exToken for the given trade_symbol")
+        brokers[Brokers.BrokerNames.FYERS.value] = {
+            'symbol': f_symbol, 'token': f_token, 'exch_seg': f_exch_seg,
+        }
 
         # Process AngelOne CSV
         angel_result = self.read_csv_file("symbolmaster/angelone_for_sym_master.csv", 'token', str(trade_token))
         if angel_result is None:
-            logging.error(f"Message : File not found ngelone_for_sym_master.csv")
+            logging.error("File not found: symbolmaster/angelone_for_sym_master.csv")
 
         symbol = self.extract_token_from_result(angel_result, 'symbol')
         token = self.extract_token_from_result(angel_result, 'token')
         exch_seg = self.extract_token_from_result(angel_result, 'exch_seg')
-        lotsize = self.extract_token_from_result(angel_result, 'lotsize').item()
-
+        lotsize = self._to_scalar(self.extract_token_from_result(angel_result, 'lotsize'))
 
         if symbol is None or token is None:
-            logging.error(f"Message : Symbol or Token not found Invalid data in AngelOne")
+            logging.error(f"ANGELONE row not found for token={trade_token}")
 
-        self.brokers_dict[Brokers.BrokerNames.ANGELONE.value] = {'symbol': symbol, 'token': token, 'exch_seg': exch_seg, 'lotsize':lotsize}
+        brokers[Brokers.BrokerNames.ANGELONE.value] = {
+            'symbol': symbol, 'token': token, 'exch_seg': exch_seg, 'lotsize': lotsize,
+        }
 
-        return self.brokers_dict
+        self.brokers_dict = brokers
+        return brokers
        
 
     async def connect(self):
@@ -209,7 +220,6 @@ class DhanWebSocketClient:
             follower_id = order_data.get("clientId")
             security_id = order_data.get("security_id")
             symbol = order_data.get("symbol")
-            security_id = order_data.get("security_id")
             exchange = order_data.get("exchange")
             txn_type = order_data.get("txn_type")
             quantity = order_data.get("quantity")

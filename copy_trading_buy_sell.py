@@ -454,9 +454,8 @@ class CopyTradingFyersOrderManager:
         self.stop_price =  stop_price
         self.freeze_qty  = freeze_qty
         self.when_called = when_called
-        self.to_dict = when_called 
+        self.to_dict = to_dict
         self.signal = signal
-        self.live_ltp = live_ltp
         self.dhan_master_order_no = dhan_master_order_no
 
     # Place BUY order 
@@ -497,8 +496,7 @@ class CopyTradingFyersOrderManager:
                 order_id = response.get("id")
                 message = response.get("message")
 
-                if response.get("s") == "error":   
-                # if response.get("s") == "ok":
+                if response.get("s") == "ok":
                     cancelled_order_id = f"{client_id}_{order_id}"
 
                     existing_data = redis_client.get(f"{BUY_TYPE}_{self.dhan_master_order_no}")

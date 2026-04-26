@@ -278,8 +278,11 @@ class CopyTradingBrokerOrderProcessor:
                             ord_type = "STOPLOSS_LIMIT"
 
                         data = json.loads(redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.ANGELONE}_{angelone_symbol}_{client_id}") else None
+                        if not data:
+                            print(f"ANGELONE Sell skipped: no buy state in redis for {client_id} / {angelone_symbol}")
+                            continue
                         quantity_to_sell = data.get("quantity_to_sell")
-                        
+
                         self.angelone.user = user
                         self.angelone.angelone_symbol = angelone_symbol
                         self.angelone.quantity = int(quantity_to_sell)
@@ -307,6 +310,9 @@ class CopyTradingBrokerOrderProcessor:
                         exch_seg = self.broker_json.get(Brokers.BrokerNames.DHAN).get("exch_seg")
 
                         data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{dhan_symbol}_{client_id}") else None
+                        if not data:
+                            print(f"DHAN Sell skipped: no buy state in redis for {client_id} / {dhan_symbol}")
+                            continue
                         quantity_to_sell = data.get("quantity_to_sell")
 
                         self.dhan.user = user
@@ -339,7 +345,7 @@ class CopyTradingBrokerOrderProcessor:
                         
                         if self.order_type == "MKT":
                             ord_type = 2
-                            self.price = 0
+                            self.live_ltp = 0  # Fyers MARKET orders require limitPrice = 0
 
                         if self.order_type == "SL-M":
                             ord_type = 3
@@ -349,9 +355,12 @@ class CopyTradingBrokerOrderProcessor:
 
                         
                         data = json.loads(redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.FYERS}_{fyers_symbol}_{client_id}") else None
+                        if not data:
+                            print(f"FYERS Sell skipped: no buy state in redis for {client_id} / {fyers_symbol}")
+                            continue
                         quantity_to_sell = data.get("quantity_to_sell")
 
-                        self.fyers.live_ltp = self.live_ltp 
+                        self.fyers.live_ltp = self.live_ltp
                         self.fyers.symbol = fyers_symbol
                         self.fyers.signal = self.signal
                         self.fyers.quantity = int(quantity_to_sell)

@@ -28,5 +28,6 @@ urlpatterns = [
     path('api/broker/', include('s2trade.apps.broker.urls')),
     path('api/strategy/', include('s2trade.apps.strategy.urls')),
     path('api/permission_management/', include('s2trade.apps.permission_management.urls')),
-
+    path('api/logs/', include('s2trade.apps.logs.urls')),
+    path('api/configurations/', include('s2trade.apps.configurations.urls')),
 ]

@@ -174,50 +174,52 @@ class ModifiedSellOrder:
     def modified_dhan_order(self, order, broker, client_id, order_id):
 
         user_data = redis_client.get(f"demat_users_{client_id}")
+        if not user_data:
+            logging.warning(f"No demat record for client_id={client_id}; skipping modify.")
+            return
 
-        redis_client.set(f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}", json.dumps({'quantity_to_sell': int(self.quantity)}))
+        # Refresh per-symbol qty cache only after we know the demat exists,
+        # otherwise we leave orphan keys for accounts that were removed.
+        redis_client.set(
+            f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}",
+            json.dumps({'quantity_to_sell': int(self.quantity)}),
+        )
 
-        if user_data:
-            user_data = json.loads(user_data.decode('utf-8'))
-            client_id = user_data.get("client_id")
-            access_token = user_data.get("access_token")
+        user_data = json.loads(user_data.decode('utf-8'))
+        client_id = user_data.get("client_id")
+        access_token = user_data.get("access_token")
 
-            if self.order_type == "LMT":
-                order_type = "LIMIT"
-                leg_name = "TARGET_LEG"
-            elif self.order_type == "SL":
-                leg_name = "NA" 
-                order_type = "STOP_LOSS"
-                
-                 
-            quantity_to_sell = 0    
-            data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}") else None
-            
-            if data:
-                quantity_to_sell = data.get("quantity_to_sell", 0)    
-            payload = {
-                        "dhanClientId": client_id,
-                        "orderId": order_id,
-                        "orderType": order_type,
-                        "legName": leg_name,
-                        "quantity": quantity_to_sell,
-                        "price": self.live_ltp,
-                        "disclosedQuantity": quantity_to_sell,
-                        "triggerPrice": float(self.live_ltp + 0.5),
-                        "validity": "DAY"
-                        }
-            print("payload:::")
-            print(payload)
-            dhan = dhanhq(client_id, access_token)
-            response = dhan.modify_order(order_id, order_type, leg_name, quantity_to_sell, self.live_ltp, float(self.live_ltp + 0.5), 0, "DAY")
-            print("response::")
-            print(response)
-            copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, "Modified Buy Pending Order.", "BUY", self.symbol, quantity_to_sell, self.live_ltp, "SELL", payload)
-            
-            # cancel_order_logs.delay(order_id, broker, client_id, response)
-
+        if self.order_type == "LMT":
+            order_type = "LIMIT"
+            leg_name = "TARGET_LEG"
+        elif self.order_type == "SL":
+            order_type = "STOP_LOSS"
+            leg_name = "NA"
         else:
-            user_data = None
+            logging.warning(f"Unsupported order_type for modify: {self.order_type}; skipping.")
+            return
+
+        quantity_to_sell = 0
+        data = json.loads(redis_client.get(f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}")) if redis_client.get(f"{Brokers.BrokerNames.DHAN}_{self.symbol}_{client_id}") else None
+        if data:
+            quantity_to_sell = data.get("quantity_to_sell", 0)
+
+        payload = {
+            "dhanClientId": client_id,
+            "orderId": order_id,
+            "orderType": order_type,
+            "legName": leg_name,
+            "quantity": quantity_to_sell,
+            "price": self.live_ltp,
+            "disclosedQuantity": quantity_to_sell,
+            "triggerPrice": float(self.live_ltp + 0.5),
+            "validity": "DAY",
+        }
+        print("payload:::", payload)
+        dhan = dhanhq(client_id, access_token)
+        response = dhan.modify_order(order_id, order_type, leg_name, quantity_to_sell, self.live_ltp, float(self.live_ltp + 0.5), 0, "DAY")
+        print("response::", response)
+        copy_trading_logs.delay(order_id, Brokers.BrokerNames.DHAN, client_id, "Modified Sell Pending Order.", "SELL", self.symbol, quantity_to_sell, self.live_ltp, "SELL", payload)
 
     def modified_fyers_order(self, order, broker, client_id, order_id):
        pass
